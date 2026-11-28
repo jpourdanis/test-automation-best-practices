@@ -1,63 +1,25 @@
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
-const http = require('http')
 const { launchSafe } = require('./safe-browser')
-const { loadConfig, BudgetExceededError, GuardTrippedError } = require('./policy')
+const { BudgetExceededError, GuardTrippedError } = require('./policy')
+const { startTestServer, prodConfig } = require('./test-server')
 
 jest.setTimeout(60000)
 
-const PAGE = `<!doctype html><html><body>
-<button id="post" onclick="fetch('/api/colors',{method:'POST',body:'{}'}).then(r=>document.title='status:'+r.status).catch(()=>document.title='blocked')">post</button>
-<button id="get" onclick="fetch('/api/colors').then(r=>document.title='status:'+r.status)">get</button>
-<button id="beacon" onclick="navigator.sendBeacon('/_vercel/insights/view','{}');document.title='beacon-sent'">beacon</button>
-</body></html>`
-
-let server
+let srv
 let baseUrl
-const hits = { POST: 0, GET: 0, BEACON: 0 }
-let failNextGets = 0
+let hits
 
 beforeAll(async () => {
-  server = http.createServer((req, res) => {
-    if (req.url.startsWith('/_vercel')) {
-      hits.BEACON++
-      return res.end('ok')
-    }
-    if (req.url.startsWith('/api/colors')) {
-      hits[req.method] = (hits[req.method] || 0) + 1
-      if (req.method === 'GET' && failNextGets > 0) {
-        failNextGets--
-        res.statusCode = 500
-        return res.end('{}')
-      }
-      res.setHeader('content-type', 'application/json')
-      return res.end('[]')
-    }
-    res.setHeader('content-type', 'text/html')
-    res.end(PAGE)
-  })
-  await new Promise((r) => server.listen(0, '127.0.0.1', r))
-  baseUrl = `http://127.0.0.1:${server.address().port}`
+  srv = await startTestServer()
+  baseUrl = srv.baseUrl
+  hits = srv.hits
 })
 
-afterAll(() => new Promise((r) => server.close(r)))
+afterAll(() => srv.close())
 
-beforeEach(() => {
-  hits.POST = 0
-  hits.GET = 0
-  hits.BEACON = 0
-  failNextGets = 0
-})
-
-// Treat the loopback test server as production.
-function prodConfig() {
-  const c = loadConfig()
-  c.environments.local.hosts = []
-  c.environments.production.hosts = ['127.0.0.1']
-  c.limits.minApiIntervalMs = 0
-  return c
-}
+beforeEach(() => srv.reset())
 
 const outDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'explore-'))
 
@@ -136,7 +98,7 @@ test('aborts same-origin POST beacons and logs them', async () => {
 test('stops after three production 5xx', async () => {
   const s = await open()
   try {
-    failNextGets = 3
+    srv.state.failNextGets = 3
     for (let i = 0; i < 3; i++) {
       await s.act(`get ${i}`, () => s.page.click('#get'))
       await titleBecomes(s, 'status:500')
