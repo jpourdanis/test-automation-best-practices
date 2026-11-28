@@ -12,7 +12,7 @@
         "--output-dir",
         "reports/exploratory/.mcp-output",
         "--allowed-origins",
-        "http://localhost:3000;https://test-automation-best-practices.vercel.app"
+        "http://localhost:3000"
       ]
     }
   }

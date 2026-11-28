@@ -1,9 +1,0 @@
-{
-  "environments": {
-    "local": { "hosts": ["localhost", "127.0.0.1"], "suffixes": [".local"] },
-    "preview": { "suffixes": ["-jpourdanis-projects.vercel.app"] },
-    "production": { "hosts": ["test-automation-best-practices.vercel.app"] }
-  },
-  "readOnlyOperations": ["GET /api/colors", "GET /api/colors/{name}"],
-  "limits": { "maxActions": 300, "minApiIntervalMs": 1000, "fiveXXStopThreshold": 3 }
-}
