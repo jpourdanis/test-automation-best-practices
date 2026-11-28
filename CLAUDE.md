@@ -100,6 +100,15 @@ npm run test:e2e:ios       # WebdriverIO + Appium on iOS
 npm run test:e2e:android   # WebdriverIO + Appium on Android
 ```
 
+### Exploratory Testing (Playwright MCP)
+
+`.mcp.json` registers the Playwright MCP server (`@playwright/mcp`, headless Chromium) so Claude can drive a real
+browser step by step. Approve the project MCP server when Claude Code prompts for it.
+
+- Local: install its browser once with `npx @playwright/mcp@0.0.86 install-browser chromium`.
+- Cloud sessions: set `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/opt/pw-browsers/chromium` to use the preinstalled Chromium.
+- Reports go to `reports/exploratory/` (gitignored). Design: `docs/superpowers/specs/2026-11-28-exploratory-tester-agent-design.md`.
+
 ### Performance Testing
 
 ```bash
