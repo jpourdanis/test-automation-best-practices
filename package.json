@@ -108,7 +108,8 @@
     "security:scan:container:api": "docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v $(pwd)/.trivyignore:/.trivyignore aquasec/trivy:0.69.3 image --ignorefile /.trivyignore test-automation-best-practices-api:latest",
     "security:scan": "npm run security:audit && npm run security:scan:code",
     "test:browserstack": "cross-env BROWSERSTACK=true browserstack-node-sdk playwright test",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:explore-harness": "jest --config .claude/skills/exploratory-testing/scripts/jest.config.js"
   },
   "optionalDependencies": {
     "@esbuild/linux-arm64": "0.28.2",
