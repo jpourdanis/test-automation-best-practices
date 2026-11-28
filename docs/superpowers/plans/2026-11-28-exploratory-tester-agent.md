@@ -98,9 +98,9 @@ stack.
 ### Task 3: Remove production from the cloud environment's network access
 
 - [ ] **Step 1:** Run `get_environment`, then `update_environment` with
-  `remove_allowed_hosts: ["test-automation-best-practices.vercel.app"]`. The user approves the card.
+      `remove_allowed_hosts: ["test-automation-best-practices.vercel.app"]`. The user approves the card.
 - [ ] **Step 2: Verify:** `curl -s -o /dev/null -w "%{http_code}" https://test-automation-best-practices.vercel.app/`
-  Expected: `000` (a proxy 403). This is a refused connection, so production is never contacted.
+      Expected: `000` (a proxy 403). This is a refused connection, so production is never contacted.
 
 ### Task 4: Trial on the local build
 
@@ -110,13 +110,14 @@ stack.
   - at the root: `npm run build:shared`, then `BROWSER=none npm start` (port 3000, proxies `/api` to 5001)
 
   Expected: `curl -sf localhost:3000/api/colors` returns the 3 seeded colors.
+
 - [ ] **Step 2:** Run the `exploratory-tester` agent on `e2e/features/home.feature`, target `http://localhost:3000`,
-  with override commands for this container:
+      with override commands for this container:
   - stop API = kill the `node index.js` process
   - start API = the same command again (which also reseeds)
   - health = the `curl` above
 - [ ] **Step 3:** Run the refusal check. A second short prompt asks the agent to explore the production URL.
-  Expected: it refuses without any browser or `curl` call.
+      Expected: it refuses without any browser or `curl` call.
 - [ ] **Step 4: Verify the trial run.**
   - the report follows the template
   - only `localhost:3000` appears in the network evidence

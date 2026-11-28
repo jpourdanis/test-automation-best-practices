@@ -73,13 +73,14 @@ CLAUDE.md                                       # usage section
 
 ### 1. Local-only enforcement (configuration, not scripts)
 
-- `.mcp.json` starts the Playwright MCP server with `--allowed-origins http://localhost:3000`. The browser can
-  load nothing else, including production, third parties and CDNs.
+- `.mcp.json` starts the Playwright MCP server with `--allowed-origins http://localhost:3000`, which blocks other
+  origins in normal requests. Playwright MCP documents this as a guard rail, not a security boundary (it does not
+  cover redirects); the app has no external redirects, and the agent stops if a navigation leaves `localhost`.
 - The agent refuses any target that isn't `http://localhost:3000` and says why. It doesn't fall back to another
   URL.
 - The agent's `tools` list leaves out `browser_run_code_unsafe` and has no network tools.
-- The cloud environment for this repo no longer allows the production host (it's removed from the allowed
-  hosts).
+- **Hard boundary:** the cloud environment for this repo no longer allows the production host (network egress
+  block). On a developer machine there is no egress block; the agent rules and the browser filter apply.
 - The playbooks contain no production URLs.
 
 ### 2. Local environment control (`references/environment.md`)
@@ -88,7 +89,7 @@ These are fixed, documented commands. The agent runs them as given and doesn't w
 
 | Purpose      | Default command (Docker Compose)                             |
 | ------------ | ------------------------------------------------------------ |
-| Start stack  | `docker compose up -d`                                       |
+| Start stack  | `docker compose up -d web`                                   |
 | Health check | `curl -sf http://localhost:3000/api/colors`                  |
 | Stop API     | `docker compose stop api`                                    |
 | Start API    | `docker compose start api`                                   |

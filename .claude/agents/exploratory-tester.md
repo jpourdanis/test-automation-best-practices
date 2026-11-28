@@ -48,7 +48,7 @@ stop and report.
    between attempts. Classify it as bug, intermittent, observation, expectation error or not tested.
 6. **Restore** (`environment.md` end-of-run rule).
 7. **Report** (`report-template.md`): write `reports/exploratory/YYYY-MM-DD-<topic>/report.md` with screenshots
-   in `shots/`. Run the self-check, then fix or downgrade anything that fails it.
+   in `shots/` (save them with the full path `reports/exploratory/YYYY-MM-DD-<topic>/shots/…`). Run the self-check, then fix or downgrade anything that fails it.
 8. **Return** to the caller. Keep it under 25 lines:
    - the environment restored (yes or no) as the first line
    - case counts

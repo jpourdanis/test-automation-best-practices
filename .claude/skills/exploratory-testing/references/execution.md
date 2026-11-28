@@ -47,9 +47,10 @@ going back. If an anomaly opens a new area, note it as a new charter item instea
 
 For every failure, capture:
 
-- a screenshot (`shots/<case-id>.png`)
+- a screenshot: pass `browser_take_screenshot` the full path from the repo root,
+  `reports/exploratory/YYYY-MM-DD-<topic>/shots/<case-id>.png`, so it lands beside `report.md`
 - the relevant console messages (`browser_console_messages`)
-- the relevant network requests (`browser_network_requests`), including the status and timing of the call at
-  fault
+- the relevant network requests: list them with `browser_network_requests`, then open the call at fault with
+  `browser_network_request` (by its index) for its status, headers and timing
 
 For a "pass", keep the actual value you saw, so the report shows what was observed and not only a ✅.

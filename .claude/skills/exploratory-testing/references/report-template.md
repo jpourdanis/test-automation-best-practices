@@ -10,7 +10,7 @@ Fill in every section. If a section is empty, write "None" and say why.
 
 ## Summary
 
-<N> cases: <pass> pass · <fail> fail · <info> info · <not tested> not tested. <B> bugs (<S1..S4 counts>).
+<N> cases: <pass> pass · <fail> fail · <obs> observation · <info> info · <not tested> not tested (these add up to N). <B> bugs (<S1..S4 counts>).
 Top risks: <1–3 lines>.
 **Confidence:** High | Medium | Low, because <coverage reached, reproduction rates, what's missing>.
 
@@ -21,11 +21,13 @@ URL · commit · how the stack runs (Docker Compose / other) · browser and view
 ## Risk assessment
 
 | REQ | Title | Likelihood | Impact | Score | Order |
+| --- | ----- | ---------- | ------ | ----- | ----- |
 
 ## Charter and results
 
 Per REQ: SFDIPOT areas, then
 | ID | Type | Technique | Case | Expected (oracle) | Actual | Result |
+| -- | ---- | --------- | ---- | ----------------- | ------ | ------ |
 Result is one of ✅ pass · ❌ fail · ⚠️ observation · ℹ️ info · ⛔ not tested
 
 ## Defects
@@ -55,11 +57,14 @@ Questions for the product owner.
 ## Not tested and residual risk
 
 | Area | Reason (e.g. needs network simulation, budget, out of scope) | Risk | How to cover |
+| ---- | ------------------------------------------------------------ | ---- | ------------ |
 
 ## Environment changes made and restored
 
 | When | Change (e.g. API stopped, 3 colors deleted) | Restored by | Verified |
-Data at end: <health-check output> → matches seed: yes | no
+| ---- | ------------------------------------------- | ----------- | -------- |
+
+Data at end: <health-check output> → matches seed: yes/no
 
 ## Suggested follow-ups (opt-in)
 

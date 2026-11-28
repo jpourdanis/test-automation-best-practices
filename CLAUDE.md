@@ -105,9 +105,10 @@ npm run test:e2e:android   # WebdriverIO + Appium on Android
 The `exploratory-tester` agent (`.claude/agents/exploratory-tester.md`, playbooks in
 `.claude/skills/exploratory-testing/`) explores the **local build at `http://localhost:3000`** against
 requirements, by real browser interaction through the Playwright MCP server. It writes no scripts and never touches
-production. `.mcp.json` lets the browser load only `http://localhost:3000`.
+production. `.mcp.json` restricts the browser to `http://localhost:3000` (a guard rail, not a security boundary —
+it does not cover redirects); in the cloud environment the production host is also blocked at the network level.
 
-- Start the stack (`docker compose up -d`), then ask Claude to "use the exploratory-tester agent on
+- Start the stack (`docker compose up -d web` — not plain `up`, which also starts the Playwright test runner), then ask Claude to "use the exploratory-tester agent on
   `e2e/features/home.feature`".
 - To test failure paths it may stop and start the API and reseed (`docker compose restart api`). It always restores
   the stack at the end.

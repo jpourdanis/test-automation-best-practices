@@ -40,8 +40,8 @@ Not just the first page. Use the MCP browser tools only, with no generated code.
 
 ## Performance (observational)
 
-- `browser_network_requests`: flag any API call slower than 1 s, failed requests, and duplicate calls for one
-  action.
+- `browser_network_requests` lists the calls (failed requests, duplicate calls for one action); open a call with
+  `browser_network_request` (by its index) to read its timing, and flag any API call slower than 1 s.
 - Visible jank, layout shifts, or a slow first render seen in screenshots.
 - One slow reading is an observation, not a bug. Core Web Vitals scoring is left to the k6 and Lighthouse tooling.
 
@@ -49,8 +49,9 @@ Not just the first page. Use the MCP browser tools only, with no generated code.
 
 - Switch to every supported locale (EN, ES, EL) with the language selector.
 - Check static and **dynamic** text: error messages, the current-color label, dialogs.
-- Look for untranslated strings, text that overflows or gets cut off, and a correct `lang` on the page (from the
-  snapshot).
+- Look for untranslated strings and text that overflows or gets cut off.
+- The page `lang` attribute isn't visible in snapshots and can't be read without running JS. Check that the code sets
+  it on language change (`src/App.tsx`, `changeLanguage`), and report the runtime check as ⛔ not tested.
 
 ## Responsive
 
