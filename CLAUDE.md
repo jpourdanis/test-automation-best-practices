@@ -109,6 +109,14 @@ browser step by step. Approve the project MCP server when Claude Code prompts fo
 - Cloud sessions: set `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/opt/pw-browsers/chromium` to use the preinstalled Chromium.
 - Reports go to `reports/exploratory/` (gitignored). Design: `docs/superpowers/specs/2026-11-28-exploratory-tester-agent-design.md`.
 
+**Exploratory tester agent** (`.claude/agents/exploratory-tester.md`, playbooks in `.claude/skills/exploratory-testing/`):
+ask Claude to "use the exploratory-tester agent on `<requirements>` against `<url>`". Production is read-only, enforced
+by a request guard (MCP mode: `scripts/mcp-guard.js`; harness mode: `scripts/safe-browser.js`).
+
+```bash
+npm run test:explore-harness   # guard + policy tests (must pass before any production run)
+```
+
 ### Performance Testing
 
 ```bash
@@ -150,7 +158,7 @@ npm run generate:client    # Generate TypeScript API client from OpenAPI spec
 
 - TypeScript-first package built with tsup
 - Exports Zod schemas, shared types, and a generated API client
-- Locales (EN/ES/EL) consumed by both frontend and mobile — `packages/shared/locales/`
+- Locales (EN/ES/EL) consumed by both frontend and mobile — `packages/shared/src/locales/`
 - `generate:client` regenerates the API client from `server/openapi.json`
 
 ### Frontend (`src/`)
