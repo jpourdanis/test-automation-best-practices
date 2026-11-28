@@ -1,65 +1,63 @@
 # Quality dimensions
 
 Check these on each **distinct state** the charter reaches, such as loaded, error, dialog open and each locale.
-Not just the first page.
+Not just the first page. Use the MCP browser tools only, with no generated code.
 
 ## Accessibility (WCAG 2.2 AA)
 
-- **axe-core:** load it from `node_modules`, never a CDN, because the guard blocks off-origin requests. In
-  harness mode use `session.runAxe()`. In MCP mode:
-  `browser_run_code_unsafe` with
-  `async (page) => { await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' }); return page.evaluate(() => axe.run(document, { resultTypes: ['violations'] }).then(r => r.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.length })))) }`.
-- **Keyboard only:**
-  - every control can be reached with Tab and works with Enter or Space
+- **Keyboard only** (`browser_press_key`: Tab, Shift+Tab, Enter, Space, Escape):
+  - every control can be reached and works
   - the focus order is logical, with no keyboard trap
   - Escape closes dialogs, and focus goes back to the control that opened it
-- **Visible focus** on every interactive element.
-- **Names and roles:** every control has an accessible name, buttons are buttons, and `aria-pressed`/`aria-live`
-  are used correctly (check with `browser_snapshot`).
+- **Visible focus:** take a screenshot with focus on each kind of control.
+- **Names, roles and states** (`browser_snapshot`, which is the accessibility tree):
+  - every control has an accessible name
+  - buttons are buttons
+  - `pressed`/`expanded`/`live` states match what's on screen
 - **Contrast:** at least 4.5:1 for text, and 3:1 for large text (≥ 24 px, or ≥ 18.66 px bold) and for UI
-  components.
+  components. Take colours from the code (CSS, or `readableOn()` in `src/ColorPicker.tsx`) and compute the
+  ratio. If the colours can't be pinned down, report it as an observation with a screenshot.
+- **Automated rule scans** (axe) are covered by `e2e/tests/a11y.spec.ts`. Mention it in the report, and don't
+  try to replicate it.
 
-## Security (passive only, active probes on `local` only)
+## Security (passive)
 
-- **Response headers** (`curl -sI <url>` is allowed, because it's a read):
+- **Headers:** `curl -sI http://localhost:3000` (localhost only). Check for:
   - `Content-Security-Policy`
-  - `Strict-Transport-Security`
+  - `Strict-Transport-Security` (expected to be absent on local HTTP, so note it as "verify on deploy")
   - `X-Content-Type-Options: nosniff`
-  - frame protection (`X-Frame-Options` or CSP `frame-ancestors`)
+  - frame protection
   - `Referrer-Policy`
-- Mixed content: no `http:` subresources on an `https:` page.
-- Secrets: look for tokens or keys in the console, `localStorage`/`sessionStorage`, the HTML or public source
-  maps. Report where you found one, but **never** its value.
-- Error messages: they shouldn't leak stack traces, internal hostnames or database errors.
-- External links with `target=_blank` have `rel="noopener"`.
 
-## Performance (observational, not load testing)
+  Note that the dev server and the production server may send different headers.
 
-Measure after the page settles (harness `session.webVitals()`, or read `PerformanceObserver` entries with
-`browser_evaluate`). Compare against Core Web Vitals "good" thresholds:
+- **Console** (`browser_console_messages`): no tokens or keys printed, and no stack traces leaking internals.
+- **Page:** no secrets in visible text or the snapshot. Report where you found one, but never its value. External
+  links with `target=_blank` have `rel="noopener"` (visible in the snapshot or code).
+- **Error messages** shown to users don't reveal internals (hostnames, database errors, stack traces).
+- Input handling: try special characters, very long strings, and HTML-like text such as `<b>x</b>` in forms.
+  Check they're rejected or shown as plain text, never rendered as markup.
 
-| Metric | Good     |
-| ------ | -------- |
-| LCP    | ≤ 2.5 s  |
-| CLS    | ≤ 0.1    |
-| INP    | ≤ 200 ms |
-| TTFB   | ≤ 0.8 s  |
+## Performance (observational)
 
-Also note any API call slower than 1 s (`browser_network_requests`). Report a single measurement as a single
-sample. One slow reading is an observation, not a bug.
+- `browser_network_requests`: flag any API call slower than 1 s, failed requests, and duplicate calls for one
+  action.
+- Visible jank, layout shifts, or a slow first render seen in screenshots.
+- One slow reading is an observation, not a bug. Core Web Vitals scoring is left to the k6 and Lighthouse tooling.
 
 ## Internationalisation
 
-- Switch to every supported locale (EN, ES, EL). Look for untranslated strings, text that overflows or gets cut
-  off, and a correct `<html lang>`.
-- Dynamic text (error messages, the current-color label) is translated too, not only static labels.
+- Switch to every supported locale (EN, ES, EL) with the language selector.
+- Check static and **dynamic** text: error messages, the current-color label, dialogs.
+- Look for untranslated strings, text that overflows or gets cut off, and a correct `lang` on the page (from the
+  snapshot).
 
 ## Responsive
 
-Check three viewports: **375×700** (mobile), **768×1024** (tablet) and **1280×800** (desktop).
+`browser_resize` to **375×700** (mobile), **768×1024** (tablet) and **1280×800** (desktop). For each, check:
 
 - no horizontal scroll
-- every control is reachable and at least 24×24 px (WCAG 2.5.8)
+- every control is reachable and at least 24×24 px
 - nothing overlaps
 
 ## Health
@@ -67,5 +65,7 @@ Check three viewports: **375×700** (mobile), **768×1024** (tablet) and **1280�
 On every happy path:
 
 - no console errors
-- no failed requests, except the ones the guard blocked, which are expected
+- no failed requests
 - no uncaught exceptions
+
+When the API is stopped on purpose, errors are expected. Record them as evidence, not as health failures.

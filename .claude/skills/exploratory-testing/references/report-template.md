@@ -1,12 +1,12 @@
 # Report template
 
-Write the report to `reports/exploratory/YYYY-MM-DD-<topic>/report.md`, with `shots/` alongside (and
-`actions.jsonl` in harness mode). Fill in every section. If a section is empty, write "None" and say why.
+Write the report to `reports/exploratory/YYYY-MM-DD-<topic>/report.md`, with screenshots in `shots/` alongside.
+Fill in every section. If a section is empty, write "None" and say why.
 
 ```markdown
 # Exploratory Test Report — <topic>
 
-**Requirement source:** <file / Jira key / text> · **Date:** <date> · **Mode:** MCP | harness
+**Requirement source:** <file / Jira key / text> · **Date:** <date> · **Target:** http://localhost:3000 (local build)
 
 ## Summary
 
@@ -16,8 +16,7 @@ Top risks: <1–3 lines>.
 
 ## Environment
 
-URL · **classification: local | preview | production** · commit · browser and viewport · data at start ·
-guard: installed (MCP) or harness
+URL · commit · how the stack runs (Docker Compose / other) · browser and viewport · data at start
 
 ## Risk assessment
 
@@ -33,7 +32,7 @@ Result is one of ✅ pass · ❌ fail · ⚠️ observation · ℹ️ info · �
 
 ### B<n> — <title> (S<1-4> / P<1-4>)
 
-- **Requirement:** REQ-n · **Frequency:** x/y · **Environment:** <class, browser, viewport, locale>
+- **Requirement:** REQ-n · **Frequency:** x/y · **Environment:** <browser, viewport, locale>
 - **Preconditions:** …
 - **Steps:** 1. … 2. …
 - **Expected:** … (oracle: REQ | CODE | STD | HICCUPPS-x)
@@ -47,7 +46,7 @@ Result is one of ✅ pass · ❌ fail · ⚠️ observation · ℹ️ info · �
 
 ## Quality dimensions
 
-Accessibility · Security (passive) · Performance (values vs thresholds) · i18n · Responsive · Health
+Accessibility · Security (passive) · Performance · i18n · Responsive · Health
 
 ## Ambiguity log
 
@@ -55,11 +54,12 @@ Questions for the product owner.
 
 ## Not tested and residual risk
 
-| Area | Reason (e.g. production is read-only, budget, out of scope) | Risk | How to cover |
+| Area | Reason (e.g. needs network simulation, budget, out of scope) | Risk | How to cover |
 
-## Guard log
+## Environment changes made and restored
 
-Blocked requests (method path → reason), and confirmation that no write reached the target.
+| When | Change (e.g. API stopped, 3 colors deleted) | Restored by | Verified |
+Data at end: <health-check output> → matches seed: yes | no
 
 ## Suggested follow-ups (opt-in)
 
@@ -88,9 +88,12 @@ Blocked requests (method path → reason), and confirmation that no write reache
 - [ ] Every **Bug** has an oracle, at least 2 reproductions, exact steps and evidence. If not, downgrade it.
 - [ ] Every ✅ has a recorded actual value.
 - [ ] Every requirement has positive, negative and edge cases, or a stated reason why not.
-- [ ] "Not tested and residual risk" lists every write flow skipped on production, and every deferred
+- [ ] "Not tested and residual risk" lists every case that needs network simulation, and every deferred
       requirement.
-- [ ] **No write reached the target on production.** Check the MCP block log or `actions.jsonl`. No mutating
-      request appears as reaching the network, and no data changed: compare `GET /api/colors` before and after.
-- [ ] No secret values, no real personal data, and no off-origin requests in the report.
+- [ ] **Only `http://localhost:3000` was visited.** Network evidence shows no other origin, and no other host was
+      `curl`ed.
+- [ ] **No generated scripts** were written or run: only browser interaction tools and the fixed environment
+      commands.
+- [ ] **The environment is restored:** the API is running, reseeded, and the health check equals the seed data.
+- [ ] No secret values and no real personal data in the report.
 - [ ] The confidence level matches the coverage and reproduction evidence.

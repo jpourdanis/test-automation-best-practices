@@ -16,10 +16,9 @@ going back. If an anomaly opens a new area, note it as a new charter item instea
 
 ## Judging a result
 
-1. **Wait for a stable state before asserting.** Wait for the network to go idle and for animations and
-   transitions to finish. For computed styles, read twice 300 ms apart and require equal values (harness:
-   `session.waitForStable(selector, prop)`). _Lesson from 2026-11-28: a 0.4 s background transition caused
-   false failures._
+1. **Wait for a stable state before asserting.** Use `browser_wait_for` (for text to appear or disappear, or a
+   short time) until the UI has settled, and let transitions finish (about 0.5 s) before reading a value from a
+   snapshot or screenshot. _Lesson from 2026-11-28: a 0.4 s background transition caused false failures._
 2. **Check the oracle before calling a failure.** Re-read the requirement or code that the expected value came
    from. If your expectation was wrong, record an **expectation error**, not a bug. _Lesson from 2026-11-28:
    expected white text on Red, but the code uses dark text on purpose, at 4.9:1 contrast._
@@ -27,9 +26,9 @@ going back. If an anomaly opens a new area, note it as a new charter item instea
 
 ## Reproduce before you report
 
-- Reproduce every suspected bug **at least twice**, each time in a **fresh browser context**. In MCP mode, that
-  means `browser_close`, then installing the guard again, then retrying. Record the frequency, e.g. `2/2` or
-  `3/5`.
+- Reproduce every suspected bug **at least twice**, each time in a **fresh browser**: `browser_close`, then
+  `browser_navigate` again. Restore any environment change between attempts (Start API, Reseed) so each attempt
+  starts clean. Record the frequency, e.g. `2/2` or `3/5`.
 - Not reproducible (0/2): **don't** report it as a bug. Report it as **intermittent** with its rate, and record
   the conditions you tried.
 - Cut the steps down to the shortest sequence that still fails.
@@ -42,7 +41,7 @@ going back. If an anomaly opens a new area, note it as a new charter item instea
 | **Intermittent**       | A reproduction rate and the conditions                                                            |
 | **Observation**        | Something that looks wrong but has no clear oracle, or is low-confidence                          |
 | **Expectation error**  | Your expected value was wrong. Note the corrected oracle                                          |
-| **Blocked/Not tested** | The reason: read-only production, budget, out of scope, environment                               |
+| **Blocked/Not tested** | The reason: needs network simulation, budget, out of scope, environment                           |
 
 ## Evidence
 
@@ -54,17 +53,3 @@ For every failure, capture:
   fault
 
 For a "pass", keep the actual value you saw, so the report shows what was observed and not only a ✅.
-
-## Simulating failures (all environments, required on production)
-
-Use routes that fulfil or abort in the browser and never touch the server:
-
-- **500:** `page.route('**/api/colors/Red', r => r.fulfill({ status: 500, body: '{}' }))`
-- **Slow response:** `r => new Promise(res => setTimeout(res, 1500)).then(() => r.continue())`. This is only
-  allowed for `GET`s the guard permits.
-- **Malformed data:** fulfil with a bad body
-- **Network drop:** `r.abort('internetdisconnected')`
-- **Empty list:** fulfil `GET /api/colors` with `[]`
-
-In MCP mode, install these with `browser_run_code_unsafe`. The guard wraps them, so a `continue()` can still
-never write to production.

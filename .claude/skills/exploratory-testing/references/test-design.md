@@ -48,6 +48,25 @@ tested and residual risk".
 - untranslated or overflowing text
 - zoom to 200%
 
+## 3a. Negative cases on the real local system
+
+There's no request mocking. Produce failures with the real stack, using the fixed commands in
+`environment.md`:
+
+| Failure                  | How                                                                 |
+| ------------------------ | ------------------------------------------------------------------- |
+| API down                 | Stop API, then interact (and load the page fresh), then Start API   |
+| Empty data               | Delete every item through the app, then reload                      |
+| Duplicates               | Add a name that already exists                                      |
+| Invalid input            | Submit invalid values: empty, too long, bad hex, special characters |
+| Concurrent change        | Change data in a second tab (`browser_tabs`), then act in the first |
+| Rapid repeats            | Double-click, or repeat an action quickly                           |
+| Reload, back and forward | `browser_navigate` again, or `browser_navigate_back`                |
+
+Cases that would need **network simulation** (slow, out-of-order or malformed responses) can't be produced this
+way. List them under "Not tested — needs network simulation", with a suggested Playwright spec using
+`page.route()` (see `e2e/tests/network-mocking.spec.ts`). Don't write scripts to get round this.
+
 ## 4. Coverage heuristic: SFDIPOT
 
 For each requirement, mark the areas the cases cover. Any area left blank is either deliberately out of scope
@@ -79,7 +98,7 @@ A case with no oracle is exploration. Record what happens, and file anything odd
 REQ-1 Change background color (@jira:UI-456) · risk 3×3=9 · SFDIPOT: F D I T P
 | ID   | Type     | Technique         | Steps                               | Expected (oracle)                         |
 | P1   | positive | EP                | Click Turquoise after Red           | text #1abc9c, bg rgb(26,188,156) (REQ)    |
-| N1   | negative | error guessing    | GET /api/colors/Red → 500 (simulated)| alert shown, bg unchanged (CODE)          |
+| N1   | negative | error guessing    | Stop API, click Red                | alert shown, bg unchanged (CODE)          |
 | E1   | edge     | state transition  | Click Red (slow) then Yellow        | Yellow wins: last click wins (HICCUPPS-U) |
 ```
 

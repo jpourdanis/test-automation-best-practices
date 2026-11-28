@@ -100,22 +100,22 @@ npm run test:e2e:ios       # WebdriverIO + Appium on iOS
 npm run test:e2e:android   # WebdriverIO + Appium on Android
 ```
 
-### Exploratory Testing (Playwright MCP)
+### Exploratory Testing (local build only)
 
-`.mcp.json` registers the Playwright MCP server (`@playwright/mcp`, headless Chromium) so Claude can drive a real
-browser step by step. Approve the project MCP server when Claude Code prompts for it.
+The `exploratory-tester` agent (`.claude/agents/exploratory-tester.md`, playbooks in
+`.claude/skills/exploratory-testing/`) explores the **local build at `http://localhost:3000`** against
+requirements, by real browser interaction through the Playwright MCP server. It writes no scripts and never touches
+production. `.mcp.json` lets the browser load only `http://localhost:3000`.
 
-- Local: install its browser once with `npx @playwright/mcp@0.0.86 install-browser chromium`.
-- Cloud sessions: set `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/opt/pw-browsers/chromium` to use the preinstalled Chromium.
-- Reports go to `reports/exploratory/` (gitignored). Design: `docs/superpowers/specs/2026-11-28-exploratory-tester-agent-design.md`.
-
-**Exploratory tester agent** (`.claude/agents/exploratory-tester.md`, playbooks in `.claude/skills/exploratory-testing/`):
-ask Claude to "use the exploratory-tester agent on `<requirements>` against `<url>`". Production is read-only, enforced
-by a request guard (MCP mode: `scripts/mcp-guard.js`; harness mode: `scripts/safe-browser.js`).
-
-```bash
-npm run test:explore-harness   # guard + policy tests (must pass before any production run)
-```
+- Start the stack (`docker compose up -d`), then ask Claude to "use the exploratory-tester agent on
+  `e2e/features/home.feature`".
+- To test failure paths it may stop and start the API and reseed (`docker compose restart api`). It always restores
+  the stack at the end.
+- Approve the project MCP server when Claude Code prompts. Locally, install its browser once with
+  `npx @playwright/mcp@0.0.86 install-browser chromium`. In cloud sessions, set
+  `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/opt/pw-browsers/chromium`.
+- Reports go to `reports/exploratory/` (gitignored). Design:
+  `docs/superpowers/specs/2026-11-28-exploratory-tester-agent-design.md`.
 
 ### Performance Testing
 
