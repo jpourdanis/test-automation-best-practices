@@ -95,8 +95,13 @@ blocker, and the agent never just waits. _(CodeRabbit finding 1.)_
 
 **Production rules (read-only):**
 
-- No request that changes state: the harness aborts any non-`GET`/`HEAD`/`OPTIONS` request to the target, and the
-  agent never runs a mutating `curl`.
+- No request that changes state. Two layers, both enforced by the harness:
+  1. **Method block:** abort any non-`GET`/`HEAD`/`OPTIONS` request to the target.
+  2. **Endpoint allowlist:** API requests to the target are allowed only if they match a read-only operation listed
+     in `config.json`. That list is generated from `server/openapi.json` (the `GET` operations), and the builder
+     reviews it to confirm none of those operations change state. Anything not on the list is aborted, even if it is
+     a `GET`. Static assets on the same origin are allowed.
+- The agent never runs a mutating `curl`.
 - Negative and edge cases that need failures or odd data are simulated with request interception inside the test
   browser. The real server is never touched.
 - Flows that need writes (add/delete color) are **marked "not tested — production is read-only"** and listed as
