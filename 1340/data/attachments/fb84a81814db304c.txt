@@ -1,0 +1,58 @@
+2026-11-29 05:04:03 - info: [BrowserstackCLI] Starting as child process with session ID: 22d58627-d8f8-4785-bb54-bb04425ae461
+2026-11-29 05:04:03 - info: [BrowserstackCLI] startChild: client and channel already exist, stopping here
+2026-11-29 05:04:03 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: created instance for target=5220:0, state=AutomationFrameworkState.CREATE
+2026-11-29 05:04:03 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: saved instance contextId=86db41b9c0c39ebe7c2c6b2b71f3c6cd076b0202139bbb6de3f030a2d55d2b79 target=5220:0
+2026-11-29 05:04:06 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: instance already exists
+2026-11-29 05:04:06 - info: [GrpcClient] Sending DriverInit
+2026-11-29 05:04:06 - info: [GrpcClient] DriverInit request successful
+2026-11-29 05:04:06 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: instance already exists
+2026-11-29 05:04:06 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: instance already exists
+2026-11-29 05:04:06 - info: [GrpcClient] Sending TestSessionEvent
+2026-11-29 05:04:06 - info: [GrpcClient] TestSessionEvent request successful
+2026-11-29 05:04:06 - info: [ObservabilityModule] onBeforeTest: TEST REPORTING AND ANALYTICS sync done
+[NETWORK INFO] should not have any automatically detectable accessibility issues: 200 GET https://test-automation-best-practices.vercel.app/api/colors
+[NETWORK INFO] should not have any automatically detectable accessibility issues: 200 GET https://test-automation-best-practices.vercel.app/api/colors/Turquoise
+2026-11-29 05:04:11 - info: Automate test case execution has ended. Processing for accessibility testing is underway. 
+2026-11-29 05:04:11 - warn: Not a valid Accessibility Automation session for playwright-page, cannot perform scan with retry.
+2026-11-29 05:04:11 - warn: Not a valid Accessibility Automation session for playwright-page, cannot save accessibility results with retry.
+2026-11-29 05:04:11 - info: Accessibility testing for this test case has ended.
+2026-11-29 05:04:11 - info: [Accessibility] afterTestHook state: accessibilityPlatform=false, bstackA11yShouldScan=true
+2026-11-29 05:04:11 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: instance already exists
+2026-11-29 05:04:11 - info: [PlaywrightDriverModule] testId: b7be152566087f10fae4-0450478b5c26b4d4fa45
+2026-11-29 05:04:11 - info: [PlaywrightDriverModule] testData from onAfterTest: {
+  test_framework_name: 'Playwright',
+  test_framework_version: '1.65.1',
+  test_logs: [],
+  test_hooks_finished: {},
+  test_hooks_started: {},
+  test_uuid: '92d75ec7-d2df-5510-9f2a-f980fe6f6d51',
+  test_result: 'pending',
+  automate_session_name: 'Accessibility Tests - should not have any automatically detectable accessibility issues',
+  test_file_path: '/home/runner/work/test-automation-best-practices/test-automation-best-practices/e2e/tests/a11y.spec.ts',
+  test_id: 'b7be152566087f10fae4-0450478b5c26b4d4fa45',
+  test_name: 'should not have any automatically detectable accessibility issues',
+  test_location: '/home/runner/work/test-automation-best-practices/test-automation-best-practices/e2e/tests/a11y.spec.ts',
+  test_code: 'async ({\n' +
+    '    homePage,\n' +
+    '    page\n' +
+    '  }) => {\n' +
+    '    // Wait for the main elements to render\n' +
+    '    await (0, _baseFixtures.expect)(homePage.header).toBeVisible();\n' +
+    '\n' +
+    '    // Run Axe to check for accessibility violations\n' +
+    '    const accessibilityScanResults = await new _playwright.default({\n' +
+    '      page\n' +
+    '    }).analyze();\n' +
+    '\n' +
+    '    // Verify there are no violations\n' +
+    '    (0, _baseFixtures.expect)(accessibilityScanResults.violations).toEqual([]);\n' +
+    '  }',
+  test_tags: [],
+  test_started_at: '2026-11-29T05:04:03.493Z',
+  test_scope: 'Accessibility Tests - should not have any automatically detectable accessibility issues',
+  test_scopes: [ 'Accessibility Tests' ],
+  test_rerun_name: ' bs-chrome-win11 tests/a11y.spec.ts Accessibility Tests should not have any automatically detectable accessibility issues'
+}
+2026-11-29 05:04:11 - info: [GrpcClient] Sending TestSessionEvent
+2026-11-29 05:04:11 - info: [GrpcClient] TestSessionEvent request successful
+2026-11-29 05:04:11 - error: [PlaywrightDriverModule] markSessionStatus: page closed and no hashed_id — session will remain UNMARKED
