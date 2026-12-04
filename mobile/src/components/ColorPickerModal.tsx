@@ -13,8 +13,7 @@ import {
 import Slider from '@react-native-community/slider'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useTranslation } from 'react-i18next'
-import { hslToRgb, rgbToHex, readableOn } from '../colorUtils'
-import { CreateColorSchema, STRICT_NAME_REGEX } from '@color-app/shared'
+import { CreateColorSchema, STRICT_NAME_REGEX, hslToRgb, rgbToHex, readableOn } from '@color-app/shared'
 
 interface Props {
   visible: boolean

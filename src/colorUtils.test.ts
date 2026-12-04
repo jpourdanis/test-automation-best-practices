@@ -1,4 +1,4 @@
-import { hslToRgb, rgbToHex, hexToRgb, rgbToHsl, readableOn } from './colorUtils'
+import { hslToRgb, rgbToHex, hexToRgb, rgbToHsl, readableOn } from '@color-app/shared'
 
 describe('colorUtils', () => {
   describe('hslToRgb', () => {

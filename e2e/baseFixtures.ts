@@ -5,6 +5,15 @@ import { generateUUID } from './helper'
 import { HomePage } from './pages/HomePage'
 import * as allure from 'allure-js-commons'
 
+// Browser globals used for Istanbul coverage collection (set by babel-plugin-istanbul
+// in the instrumented build, and by context.exposeFunction below).
+declare global {
+  interface Window {
+    __coverage__?: unknown
+    collectIstanbulCoverage: (coverageJSON: string) => void
+  }
+}
+
 /**
  * Directory where Istanbul will store coverage data
  * Uses the current working directory to create a .nyc_output folder
@@ -91,9 +100,7 @@ export const test = baseTest.extend<{ homePage: HomePage; allureBddMapper: void 
   context: async ({ context }, use) => {
     // Add script to collect coverage data before page unload
     await context.addInitScript(() =>
-      window.addEventListener('beforeunload', () =>
-        (window as any).collectIstanbulCoverage(JSON.stringify((window as any).__coverage__))
-      )
+      window.addEventListener('beforeunload', () => window.collectIstanbulCoverage(JSON.stringify(window.__coverage__)))
     )
 
     // Create directory for coverage data if it doesn't exist
@@ -105,7 +112,7 @@ export const test = baseTest.extend<{ homePage: HomePage; allureBddMapper: void 
     await context.exposeFunction('collectIstanbulCoverage', (coverageJSON: string) => {
       if (coverageJSON) {
         const coverage = JSON.parse(coverageJSON)
-        const remapped: Record<string, any> = {}
+        const remapped: Record<string, { path: string }> = {}
 
         // CRITICAL FIX: Use the host workspace path if in CI, otherwise use local cwd
         const hostWorkspace = process.env.HOST_WORKSPACE_PATH || process.cwd()
@@ -114,7 +121,7 @@ export const test = baseTest.extend<{ homePage: HomePage; allureBddMapper: void 
         for (const [key, value] of Object.entries(coverage)) {
           // Replaces the internal Docker path with the correct host path
           const newPath = key.replace(/^\/app\/src\//, srcDir + '/')
-          const entry = value as any
+          const entry = value as { path: string }
           entry.path = newPath
           remapped[newPath] = entry
         }
@@ -132,7 +139,7 @@ export const test = baseTest.extend<{ homePage: HomePage; allureBddMapper: void 
 
     // After tests complete, collect coverage data from all open pages
     for (const page of context.pages()) {
-      await page.evaluate(() => (window as any).collectIstanbulCoverage(JSON.stringify((window as any).__coverage__)))
+      await page.evaluate(() => window.collectIstanbulCoverage(JSON.stringify(window.__coverage__)))
     }
   }
 })

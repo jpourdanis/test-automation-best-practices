@@ -1,9 +1,10 @@
 /**
- * Utility functions for color conversions and calculations.
+ * Color conversion and contrast helpers shared by the web app, the mobile app
+ * and the E2E suite.
  */
 
-type RGB = [number, number, number]
-type HSL = [number, number, number]
+export type RGB = [number, number, number]
+export type HSL = [number, number, number]
 
 const COLOR_CONSTANTS = {
   MAX_HUE: 360,

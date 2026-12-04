@@ -42,7 +42,7 @@
     "saving": "Guardando\u2026",
     "errors": {
       "nameRequired": "El nombre es obligatorio",
-      "nameInvalid": "Solo letras, números, espacios y +",
+      "nameInvalid": "Solo letras, números y espacios",
       "nameDuplicate": "\"{{name}}\" ya existe",
       "hexFormat": "Usa el formato #RRGGBB"
     }

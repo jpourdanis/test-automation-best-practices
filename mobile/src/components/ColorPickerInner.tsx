@@ -16,8 +16,7 @@ import { useTranslation } from 'react-i18next'
 // until after Reanimated's native runtime is fully initialised.
 import ColorPicker, { Panel3, LuminanceSlider, Preview } from 'reanimated-color-picker'
 import type { ColorFormatsObject } from 'reanimated-color-picker'
-import { STRICT_NAME_REGEX } from '@color-app/shared'
-import { readableOn } from '../colorUtils'
+import { STRICT_NAME_REGEX, readableOn } from '@color-app/shared'
 
 export interface ColorPickerInnerProps {
   existingNames: string[]

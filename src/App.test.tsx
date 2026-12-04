@@ -1,11 +1,14 @@
+import React from 'react'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import App from './App'
 
 // Mock fetch globally
-;(global as any).fetch = jest.fn()
-const mockFetch = (global as any).fetch as jest.Mock
+globalThis.fetch = jest.fn() as unknown as typeof fetch
+const mockFetch = globalThis.fetch as unknown as jest.Mock
 
-const en: any = {
+type Dict = { [key: string]: string | Dict }
+
+const en: Dict = {
   title: 'Color Chooser App',
   instructions: 'Edit <code>src/App.js</code> and save to reload.',
   learnReact: 'Learn React',
@@ -33,7 +36,7 @@ const en: any = {
     saving: 'Saving\u2026',
     errors: {
       nameRequired: 'Name is required',
-      nameInvalid: 'Letters, numbers, spaces, + only',
+      nameInvalid: 'Letters, numbers and spaces only',
       nameDuplicate: '"{{name}}" already exists',
       hexFormat: 'Use format #RRGGBB'
     }
@@ -46,7 +49,7 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, options?: Record<string, string>) => {
       const keys = key.split('.')
-      let result: any = en
+      let result: string | Dict = en
       for (const k of keys) {
         if (result && typeof result === 'object' && result[k] !== undefined) {
           result = result[k]
@@ -61,7 +64,15 @@ jest.mock('react-i18next', () => ({
     },
     i18n: { changeLanguage: mockChangeLanguage, resolvedLanguage: 'en' }
   }),
-  Trans: ({ i18nKey, children, values }: any) => {
+  Trans: ({
+    i18nKey,
+    children,
+    values
+  }: {
+    i18nKey: string
+    children?: React.ReactNode
+    values?: Record<string, string>
+  }) => {
     if (i18nKey === 'instructions') {
       return (
         <span>
@@ -82,14 +93,11 @@ jest.mock('react-i18next', () => ({
 }))
 
 // Mock canvas — JSDOM does not implement it
-HTMLCanvasElement.prototype.getContext = jest.fn(
-  () =>
-    ({
-      scale: jest.fn(),
-      putImageData: jest.fn(),
-      createImageData: jest.fn((w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }))
-    }) as any
-)
+HTMLCanvasElement.prototype.getContext = jest.fn(() => ({
+  scale: jest.fn(),
+  putImageData: jest.fn(),
+  createImageData: jest.fn((w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }))
+})) as unknown as HTMLCanvasElement['getContext']
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -240,7 +248,7 @@ describe('Frontend Unit Tests', () => {
     })
 
     test('text color on dark background is white', async () => {
-      // #000000 → luminance 0 → '#fff'
+      // #000000 → luminance 0 → '#ffffff'
       mockFetch.mockResolvedValueOnce(mockList([{ name: 'Black', hex: '#000000' }]))
       const { container } = render(<App />)
       await screen.findByRole('button', { name: 'Change background to Black' })
@@ -250,7 +258,7 @@ describe('Frontend Unit Tests', () => {
     })
 
     test('text color on light background is dark', async () => {
-      // #ffffff → luminance 1 → '#111'
+      // #ffffff → luminance 1 → '#111111'
       mockFetch.mockResolvedValueOnce(mockList([{ name: 'White', hex: '#ffffff' }]))
       const { container } = render(<App />)
       await screen.findByRole('button', { name: 'Change background to White' })
