@@ -74,6 +74,7 @@ Every pattern here solves a real problem that teams hit in production:
   - [Part 2 — Comprehensive Test Coverage](#part-2--comprehensive-test-coverage)
   - [Part 3 — CI/CD & Execution Strategy](#part-3--cicd--execution-strategy)
   - [Part 4 — Quality Gates & Reporting](#part-4--quality-gates--reporting)
+- [AI-Assisted Test Automation](#ai-assisted-test-automation)
 - [Project Structure](#project-structure)
 - [Contributing](#contributing)
 
@@ -1769,9 +1770,7 @@ projects: isBrowserStack
       { name: 'bs-pixel-7', use: { ...devices['Pixel 7'] }, testIgnore: BS_IGNORE },
       { name: 'bs-iphone-15', use: { ...devices['iPhone 15'] }, testIgnore: BS_IGNORE }
     ]
-  : [
-      /* local Chrome / BDD / cross-browser projects */
-    ]
+  : [/* local Chrome / BDD / cross-browser projects */]
 ```
 
 ```yaml
@@ -2517,6 +2516,78 @@ npx semantic-release --dry-run
 
 ---
 
+## AI-Assisted Test Automation
+
+AI coding agents can speed up writing, refactoring and debugging tests, but only when they work from the same standards a senior engineer would. This repository gives agents that context explicitly (project instructions, a vendored best-practices skill and an automated CI-fix agent) while keeping a human reviewer and the test suite as the final judges.
+
+### 1. Project Context Files
+
+| File          | Read by                                       | Purpose                                                                                                    |
+| ------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `CLAUDE.md`   | Claude Code                                   | Architecture, commands, key config files and env vars, so the agent runs the right scripts in the monorepo |
+| `AGENTS.md`   | Codex, Cursor and other AGENTS.md-aware tools | Shared, tool-agnostic agent instructions                                                                   |
+| `LEAN-CTX.md` | lean-ctx MCP server                           | Context-compression tool rules, loaded on demand                                                           |
+
+Keep these files short and factual, and update them in the same PR as the code they describe. Stale instructions are worse than none.
+
+### 2. Skills — Packaged Best Practices
+
+`.claude/skills/playwright-best-practices/` vendors the MIT-licensed [currents-dev/playwright-best-practices](https://github.com/currents-dev/playwright-best-practices-skill) skill. `SKILL.md` is a routing index: Claude Code reads its `description` to decide when the skill applies, then opens only the reference files relevant to the task (for example `core/locators.md` when fixing selectors or `debugging/flaky-tests.md` when chasing a flake).
+
+```
+.claude/skills/playwright-best-practices/
+├── SKILL.md               # Entry point: activity → reference-file routing + validation loop
+├── core/                  # Locators, assertions & waiting, POM, fixtures, config, tags
+├── testing-patterns/      # API, visual, a11y, security, i18n, forms, ...
+├── advanced/              # Auth, network mocking, clock mocking, multi-user
+├── debugging/             # Flaky tests, console errors, trace viewer
+├── infrastructure-ci-cd/  # GitHub Actions, sharding, coverage, reporting
+└── ...                    # Architecture, frameworks, browser APIs
+```
+
+**Using it**
+
+- **Automatically:** Claude Code loads the skill whenever you ask for Playwright work (writing tests, fixing flakes, reviewing config).
+- **Explicitly:** `/playwright-best-practices analyze the existing e2e suite and suggest changes`
+- **Check it's registered:** run `/skills` in Claude Code.
+
+**Adding or updating skills**
+
+- Create `.claude/skills/<name>/SKILL.md` with `name` and `description` frontmatter, then commit it so everyone who clones the repo gets the same skill.
+- Vendor (copy) skills rather than symlinking them, so they work in fresh clones and in CI.
+- To update a vendored skill, copy the new upstream version over it and review the diff like any other dependency bump.
+
+### 3. Agents
+
+**Interactive: Claude Code.** The recommended loop for AI-assisted test work:
+
+1. **Analyze:** ask the agent to audit the suite against the skill. Findings should cite `file:line` and the reference file they come from.
+2. **Plan:** group the findings into small, independent PRs (for example flakiness → locators/POM → config/CI).
+3. **Implement:** one PR at a time.
+4. **Validate:** follow the skill's Test Validation Loop. Run `npx playwright test --reporter=list`, then `--repeat-each=5` on the changed tests, plus `npm run lint` and the unit tests.
+5. **Review:** a human reviews the diff. CI gates (coverage, mutation testing, Allure flaky detection) have the final word.
+
+**Automated: Codex AI Pipeline Fixer** (`.github/workflows/gemini-pipeline-fixer.yml`)
+
+When a collaborator adds the `AI-Fix` label to a same-repository PR, the workflow:
+
+1. Fetches the logs of the failed workflow run (`gh run view --log-failed`, trimmed to the last 1,200 lines).
+2. Runs [`openai/codex-action`](https://github.com/openai/codex-action) with a bounded prompt that treats the logs as evidence, not truth.
+3. Commits any fix to the PR branch as `codex[bot]` and posts a summary comment.
+
+Status labels (`ai-fix-running`, then a completion label) track progress. Fork PRs never receive the API secret.
+
+### 4. Guardrails for AI-Generated Tests
+
+- **Review every diff.** Treat agent output like a PR from a new team member.
+- **Don't let "fixes" weaken tests.** Reject changes that loosen assertions, add `waitForTimeout`, raise timeouts or retries, or add `test.skip` to make CI green. The skill lists all of these as anti-patterns.
+- **Never accept snapshot updates blindly.** Review visual diffs in the HTML report before running `--update-snapshots`.
+- **Evidence before "done".** Require the agent to run the tests and show the output before it claims success.
+- **Keep secrets out of prompts.** The pipeline fixer only runs on same-repository PRs labelled by a collaborator.
+- **Let the gates catch hollow tests.** Mutation testing (Stryker) and the coverage thresholds catch tests that pass but assert nothing, a common failure mode of generated tests.
+
+---
+
 ## Project Structure
 
 ```
@@ -2589,8 +2660,13 @@ packages/shared/                        # Monorepo shared package (@color-app/sh
 .github/workflows/
 ├── ci.yml               # Full CI/CD pipeline
 ├── release.yml          # semantic-release — runs on push to main
-└── dependabot.yml       # Automated dependency updates
+├── dependabot.yml       # Automated dependency updates
+└── gemini-pipeline-fixer.yml  # Codex AI Pipeline Fixer (triggered by the AI-Fix label)
 .releaserc.json          # semantic-release plugin chain & branch config
+.claude/skills/
+└── playwright-best-practices/  # Vendored Claude Code skill (see AI-Assisted Test Automation)
+CLAUDE.md                # Project instructions for Claude Code
+AGENTS.md                # Tool-agnostic AI agent instructions
 ```
 
 ---
