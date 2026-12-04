@@ -1,1 +1,0 @@
-[NETWORK ERROR] check Turquoise ( #1abc9c) is the default background color.: HEAD https://test-automation-best-practices-fdp5hyacu-jpourdanis-projects.vercel.app/ - net::ERR_ABORTED
