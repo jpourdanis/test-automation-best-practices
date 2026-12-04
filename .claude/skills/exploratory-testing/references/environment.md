@@ -32,7 +32,11 @@ The seed data is Turquoise `#1abc9c`, Red `#e74c3c` and Yellow `#f1c40f`. Record
   to 120 s. If it still fails, stop and report the blocker. Never switch to another URL.
 - **Deliberate changes are allowed:** stopping or starting the API, and changing data through the app (adding,
   deleting, duplicates). Note each change in the report's "Environment changes" section as you make it.
-- **Synthetic data only:** use names like `qa-test-<n>`. Never real personal data or credentials.
-- **End-of-run rule (always, even after a stop condition):** run Start API, then Reseed, then the health check.
-  The output must equal the seed data. Record the result in the report. If it can't be restored, say so as the
-  first line of your summary.
+- **Synthetic data only:** use names like `qa test <n>` (names allow only letters, numbers and spaces, so a
+  hyphenated name would fail validation instead of testing creation). Never real personal data or credentials.
+- **Wait for readiness after Start API or Reseed:** the server reconnects to MongoDB and reseeds on startup, so an
+  immediate health check can fail or see partial data. Retry the health check every 5 s for up to 120 s until it
+  returns the seed data. Use the same wait between reproduction attempts.
+- **End-of-run rule (always, even after a stop condition):** run Start API, then Reseed, then wait for readiness
+  as above. The output must equal the seed data. Record the result in the report. If it can't be restored within
+  120 s, say so as the first line of your summary.
