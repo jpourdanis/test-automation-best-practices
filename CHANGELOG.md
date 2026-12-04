@@ -1,3 +1,10 @@
+## [1.2.5](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.2.4...v1.2.5) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** lift security overrides so the audit gates pass ([46227ab](https://github.com/jpourdanis/test-automation-best-practices/commit/46227ab17f516e6c73954d544c505bd44ec19490))
+
 ## [1.2.4](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.2.3...v1.2.4) (2026-11-29)
 
 
