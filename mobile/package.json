@@ -79,7 +79,7 @@
     "@xmldom/xmldom": "^0.8.10",
     "zod": "^4.6.6",
     "serialize-javascript": "^7.0.5",
-    "ws": "^8.21.0",
+    "ws": "^8.23.0",
     "undici": "^6.27.0",
     "shell-quote": "^1.10.0",
     "postcss": "^8.5.18",
@@ -92,6 +92,7 @@
     "nanoid": "^5.1.16",
     "react-test-renderer": "19.2.3",
     "@puppeteer/browsers": "^3.2.3",
-    "node-forge": "^1.4.3"
+    "node-forge": "^1.4.4",
+    "cross-spawn": "^7.1.2"
   }
 }
