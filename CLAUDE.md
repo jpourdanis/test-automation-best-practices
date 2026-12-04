@@ -221,15 +221,14 @@ Four services: `mongo` → `api` → `web` → `playwright`. The `playwright` se
 
 Seven workflow files:
 
-| Workflow                    | Purpose                                                                              |
-| --------------------------- | ------------------------------------------------------------------------------------ |
-| `ci.yml`                    | Main pipeline: MegaLinter, SonarCloud, Jest, E2E, Percy, k6, Trivy, mutation, Allure |
-| `release.yml`               | Semantic release (runs after CI success on `main`)                                   |
-| `mobile-build.yml`          | iOS/Android builds on GitHub runners (via `mobile-native-build.yml`)                 |
-| `mobile-native-build.yml`   | Reusable local native build (prebuild + Gradle/xcodebuild), no EAS credits           |
-| `mobile-e2e.yml`            | Mobile E2E tests with WebdriverIO + Appium                                           |
-| `browserstack.yml`          | BrowserStack cloud cross-browser testing                                             |
-| `gemini-pipeline-fixer.yml` | CI pipeline maintenance automation                                                   |
+| Workflow                  | Purpose                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| `ci.yml`                  | Main pipeline: MegaLinter, SonarCloud, Jest, E2E, Percy, k6, Trivy, mutation, Allure |
+| `release.yml`             | Semantic release (runs after CI success on `main`)                                   |
+| `mobile-build.yml`        | iOS/Android builds on GitHub runners (via `mobile-native-build.yml`)                 |
+| `mobile-native-build.yml` | Reusable local native build (prebuild + Gradle/xcodebuild), no EAS credits           |
+| `mobile-e2e.yml`          | Mobile E2E tests with WebdriverIO + Appium                                           |
+| `browserstack.yml`        | BrowserStack cloud cross-browser testing                                             |
 
 ## Key Configuration Files
 

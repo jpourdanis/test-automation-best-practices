@@ -10,12 +10,18 @@ module.exports = function (app) {
       pathFilter: '/api',
       target,
       changeOrigin: true,
-      onProxyReq: (proxyReq, req, res) => {
-        console.log(`[React Proxy] Forwarding request to ${target}${proxyReq.path}`)
-      },
-      onError: (err, req, res) => {
-        console.error(`[React Proxy Error] Failed to reach ${target}:`, err.message)
-        res.status(504).json({ error: 'Proxy Error', message: err.message, target })
+      // http-proxy-middleware v3+ takes event handlers under `on`; the v2
+      // `onProxyReq` / `onError` options are silently ignored.
+      on: {
+        proxyReq: (proxyReq) => {
+          console.log(`[React Proxy] Forwarding request to ${target}${proxyReq.path}`)
+        },
+        error: (err, req, res) => {
+          console.error(`[React Proxy Error] Failed to reach ${target}:`, err.message)
+          if (res.headersSent || typeof res.writeHead !== 'function') return
+          res.writeHead(504, { 'Content-Type': 'application/json' })
+          res.end(JSON.stringify({ error: 'Proxy Error', message: err.message, target }))
+        }
       }
     })
   )

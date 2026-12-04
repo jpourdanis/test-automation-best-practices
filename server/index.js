@@ -91,24 +91,22 @@ const swaggerOptions = {
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions)
 
+/**
+ * Returns middleware that answers 405 Method Not Allowed (with an Allow header)
+ * for any method not listed, instead of letting the request fall through to 404.
+ */
+const allowMethods = (path, methods) => (req, res, next) => {
+  if (methods.includes(req.method)) return next()
+  res.setHeader('Allow', methods.join(', '))
+  return res.status(405).json({ error: `Method ${req.method} not allowed on ${path}` })
+}
+
 // Serve Swagger UI at /api-docs (with 405 handler)
-app.all('/api-docs', (req, res, next) => {
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET')
-    return res.status(405).json({ error: `Method ${req.method} not allowed on /api-docs` })
-  }
-  next()
-})
+app.all('/api-docs', allowMethods('/api-docs', ['GET']))
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec))
 
 // Serve OpenAPI spec as JSON at /openapi.json (with 405 handler)
-app.all('/openapi.json', (req, res, next) => {
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET')
-    return res.status(405).json({ error: `Method ${req.method} not allowed on /openapi.json` })
-  }
-  next()
-})
+app.all('/openapi.json', allowMethods('/openapi.json', ['GET']))
 app.get('/openapi.json', (req, res) => {
   res.setHeader('Content-Type', 'application/json')
   res.send(swaggerSpec)
@@ -225,10 +223,6 @@ if (require.main === module) {
 // API Endpoints
 // ===========================================================================
 
-// ---------------------------------------------------------------------------
-// 405 Method Not Allowed Handler
-// ---------------------------------------------------------------------------
-
 // Validates the Bearer token in the Authorization header against RESEED_API_TOKEN env var.
 const authenticateApiToken = (req, res, next) => {
   const authHeader = req.headers.authorization
@@ -239,42 +233,11 @@ const authenticateApiToken = (req, res, next) => {
   next()
 }
 
-/**
- * Middleware to catch methods that are not explicitly defined on existing routes
- * and return 405 Method Not Allowed instead of 404 Not Found.
- * Placed BEFORE routes to allow for strict method validation.
- */
-const allowedMethods = {
-  '/api/colors': ['GET', 'POST'],
-  '/api/colors/:name': ['GET', 'PUT', 'DELETE'],
-  '/api/reseed': ['POST'],
-  '/openapi.json': ['GET'],
-  '/api-docs': ['GET']
-}
-
-app.all('/api/colors', (req, res, next) => {
-  if (!allowedMethods['/api/colors'].includes(req.method)) {
-    res.setHeader('Allow', allowedMethods['/api/colors'].join(', '))
-    return res.status(405).json({ error: `Method ${req.method} not allowed on /api/colors` })
-  }
-  next()
-})
-
-app.all('/api/colors/:name', (req, res, next) => {
-  if (!allowedMethods['/api/colors/:name'].includes(req.method)) {
-    res.setHeader('Allow', allowedMethods['/api/colors/:name'].join(', '))
-    return res.status(405).json({ error: `Method ${req.method} not allowed on /api/colors/:name` })
-  }
-  next()
-})
-
-app.all('/api/reseed', (req, res, next) => {
-  if (!allowedMethods['/api/reseed'].includes(req.method)) {
-    res.setHeader('Allow', allowedMethods['/api/reseed'].join(', '))
-    return res.status(405).json({ error: `Method ${req.method} not allowed on /api/reseed` })
-  }
-  next()
-})
+// Strict method validation, placed BEFORE the routes so unsupported methods
+// get 405 Method Not Allowed instead of 404 Not Found.
+app.all('/api/colors', allowMethods('/api/colors', ['GET', 'POST']))
+app.all('/api/colors/:name', allowMethods('/api/colors/:name', ['GET', 'PUT', 'DELETE']))
+app.all('/api/reseed', allowMethods('/api/reseed', ['POST']))
 
 // ---------------------------------------------------------------------------
 // GET /api/colors – List all colors
@@ -569,7 +532,7 @@ app.delete('/api/colors/:name', async (req, res) => {
       return res.status(404).json({ error: 'Color not found' })
     }
 
-    res.json({ message: `Color "${req.params.name}" deleted successfully` })
+    res.json({ message: `Color "${name}" deleted successfully` })
   } catch {
     res.status(500).json({ error: 'Failed to delete color' })
   }
