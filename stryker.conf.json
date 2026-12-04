@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.stryker-mutator.io/stryker-config.schema.json",
-  "mutate": ["src/App.tsx", "src/ColorPicker.tsx:1-97", "src/ColorPicker.tsx:183-379", "src/ConfirmDialog.tsx"],
+  "mutate": ["src/App.tsx", "src/ColorPicker.tsx:1-29", "src/ColorPicker.tsx:115-313", "src/ConfirmDialog.tsx"],
   "ignorePatterns": [
     "mobile",
     "server",
@@ -15,7 +15,8 @@
   "ignoreStatic": true,
   "testRunner": "jest",
   "jest": {
-    "projectType": "create-react-app"
+    "projectType": "custom",
+    "configFile": "jest.config.js"
   },
   "coverageAnalysis": "perTest",
   "reporters": ["progress", "clear-text", "html"],

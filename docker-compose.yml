@@ -5,7 +5,7 @@ services:
       context: .
       target: app
       args:
-        - USE_BABEL_PLUGIN_ISTANBUL=1
+        - INSTRUMENT_COVERAGE=1
       cache_from:
         - type=gha,scope=app
       cache_to:

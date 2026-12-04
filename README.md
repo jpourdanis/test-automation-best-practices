@@ -97,7 +97,7 @@ Every pattern here solves a real problem that teams hit in production:
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-**Frontend** (`src/`) — React 19 + TypeScript color-picker. On load it fetches `/api/colors`, renders each as a button, and updates the header background color on click. Instrumented with `babel-plugin-istanbul` for E2E coverage collection.
+**Frontend** (`src/`) — React 19 + TypeScript color-picker. On load it fetches `/api/colors`, renders each as a button, and updates the header background color on click. Built with Vite; the E2E image is instrumented with `vite-plugin-istanbul` (`INSTRUMENT_COVERAGE=1`) for coverage collection.
 
 **Backend** (`server/`) — Express 5 REST API. Zod validates every request body. Mongoose persists to MongoDB. Swagger serves the OpenAPI spec at `/api-docs`. Seeds three default colors (Turquoise, Red, Yellow) on startup.
 
@@ -214,14 +214,14 @@ npm run workflow:dev         # Trigger EAS workflow (both platforms)
 
 #### Unit Tests (Jest + React Testing Library for Native)
 
-**Files:** [`mobile/src/colorUtils.test.ts`](mobile/src/colorUtils.test.ts) · [`mobile/src/components/ColorPickerInner.test.tsx`](mobile/src/components/ColorPickerInner.test.tsx) · [`mobile/src/components/ColorPickerModal.test.tsx`](mobile/src/components/ColorPickerModal.test.tsx) · [`mobile/src/components/ConfirmDialog.test.tsx`](mobile/src/components/ConfirmDialog.test.tsx)
+**Files:** [`mobile/src/components/ColorPickerInner.test.tsx`](mobile/src/components/ColorPickerInner.test.tsx) · [`mobile/src/components/ColorPickerModal.test.tsx`](mobile/src/components/ColorPickerModal.test.tsx) · [`mobile/src/components/ConfirmDialog.test.tsx`](mobile/src/components/ConfirmDialog.test.tsx)
 
 The unit suite uses **Jest** with the `react-native` preset and **@testing-library/react-native** to render and query components natively — no browser, no device. It mirrors the web test strategy: pure utility functions are covered directly, and component tests fire user events and assert rendered output.
 
-**Color utility coverage** — `colorUtils.ts` exposes HSL → RGB → hex conversion chains and a WCAG luminance-based `readableOn()` helper. Tests exercise every HSL sector (0° red, 30° orange, 60° yellow, 120° green, 180° cyan, 240° blue) to catch off-by-one errors in the colour-wheel maths:
+**Color utility coverage** — the shared color helpers (`packages/shared/src/color`, used by web, mobile and the E2E suite) expose HSL → RGB → hex conversion chains and a WCAG luminance-based `readableOn()` helper. Tests exercise every HSL sector (0° red, 30° orange, 60° yellow, 120° green, 180° cyan, 240° blue) to catch off-by-one errors in the colour-wheel maths:
 
 ```typescript
-// mobile/src/colorUtils.test.ts
+// src/colorUtils.test.ts
 describe('hslToRgb', () => {
   test('hue=0 (red) → [255,0,0]', () => expect(hslToRgb(0, 1, 0.5)).toEqual([255, 0, 0]))
   test('hue=120 (green) → [0,255,0]', () => expect(hslToRgb(120, 1, 0.5)).toEqual([0, 255, 0]))
@@ -1769,9 +1769,7 @@ projects: isBrowserStack
       { name: 'bs-pixel-7', use: { ...devices['Pixel 7'] }, testIgnore: BS_IGNORE },
       { name: 'bs-iphone-15', use: { ...devices['iPhone 15'] }, testIgnore: BS_IGNORE }
     ]
-  : [
-      /* local Chrome / BDD / cross-browser projects */
-    ]
+  : [/* local Chrome / BDD / cross-browser projects */]
 ```
 
 ```yaml
@@ -2059,7 +2057,7 @@ npx --yes mega-linter-runner@latest   # Local MegaLinter run
 
 **The problem:** You have hundreds of UI tests but no idea which application code they actually execute. Coverage reveals which features are completely untested.
 
-**The solution:** `babel-plugin-istanbul` instruments the React build. After each test, `baseFixtures.ts` collects `window.__coverage__` from every open page and writes it to `.nyc_output/`. NYC aggregates and reports.
+**The solution:** `vite-plugin-istanbul` instruments the React build (`INSTRUMENT_COVERAGE=1`). After each test, `baseFixtures.ts` collects `window.__coverage__` from every open page and writes it to `.nyc_output/`. NYC aggregates and reports.
 
 ```typescript
 // e2e/baseFixtures.ts — coverage collection wired into the context fixture
@@ -2544,12 +2542,13 @@ performance/
 └── ui-performance.spec.ts
 server/
 ├── index.js             # Express API + Zod validation + MongoDB seed
+├── openapi.js           # OpenAPI 3 spec built from the shared Zod schemas
 ├── index.test.js        # Jest + Supertest unit tests
 ├── index.int.test.js    # Integration tests (Testcontainers)
 └── stryker.config.json  # Mutation testing config
 src/
 ├── App.tsx              # React entry point
-├── ColorPicker.tsx      # Color wheel + HSL/RGB/hex conversion utilities
+├── ColorPicker.tsx      # Color wheel + HSL picker modal
 ├── ConfirmDialog.tsx    # Accessible confirmation dialog
 └── locales/             # i18n JSON (en, es, el)
 mobile/
@@ -2572,8 +2571,6 @@ mobile/
 │   │   ├── ColorPickerModal.test.tsx
 │   │   ├── ConfirmDialog.tsx           # Delete confirmation modal
 │   │   └── ConfirmDialog.test.tsx
-│   ├── colorUtils.ts                   # HSL→RGB→hex conversions + WCAG readability
-│   ├── colorUtils.test.ts
 │   └── i18n.ts                         # i18next init (EN / ES / EL via shared package)
 ├── App.tsx                             # Root component (colors list, picker, confirm, i18n)
 ├── index.ts                            # Expo entry point (registers root component)
@@ -2585,6 +2582,7 @@ mobile/
 packages/shared/                        # Monorepo shared package (@color-app/shared)
 │   ├── createApiClient                 # Shared API client factory (web + mobile)
 │   ├── STRICT_NAME_REGEX               # Color name validation (same rule on both surfaces)
+│   ├── color/                          # HSL/RGB/hex conversions + WCAG readableOn (web, mobile, E2E)
 │   └── locales/                        # EN / ES / EL translation files
 .github/workflows/
 ├── ci.yml               # Full CI/CD pipeline

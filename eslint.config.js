@@ -38,22 +38,10 @@ module.exports = [
     }
   },
 
-  // Node.js CommonJS files (setupProxy, config scripts, server-side JS)
+  // Node.js CommonJS files (config scripts, server-side JS)
   {
     files: ['**/*.js', '**/*.cjs'],
     ignores: ['src/**', 'e2e/**', 'performance/**'],
-    languageOptions: {
-      globals: { ...globals.node, ...globals.commonjs },
-      sourceType: 'commonjs'
-    },
-    rules: {
-      '@typescript-eslint/no-require-imports': 'off'
-    }
-  },
-
-  // src JS files that are Node.js (setupProxy.js, config-overrides.js)
-  {
-    files: ['src/setupProxy.js', 'config-overrides.js'],
     languageOptions: {
       globals: { ...globals.node, ...globals.commonjs },
       sourceType: 'commonjs'

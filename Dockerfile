@@ -17,14 +17,13 @@ RUN npm run build -w @color-app/shared \
 
 # ---- Build stage: builds the production app ----
 FROM base AS build
-ARG USE_BABEL_PLUGIN_ISTANBUL=1
-ENV USE_BABEL_PLUGIN_ISTANBUL=$USE_BABEL_PLUGIN_ISTANBUL
+ARG INSTRUMENT_COVERAGE=1
+ENV INSTRUMENT_COVERAGE=$INSTRUMENT_COVERAGE
 # Cap Node heap to stay well under the Docker VM memory limit.
-# Without this, webpack + babel-plugin-istanbul triggers an OOM kill which
+# Without this, the instrumented production build can trigger an OOM kill which
 # surfaces as "exited too early" with no actionable error message.
 # 1024 MB is safe for a ~2 GB Docker VM that also runs mongo + api + web.
 ENV NODE_OPTIONS="--max-old-space-size=1024"
-ENV DISABLE_ESLINT_PLUGIN=true
 RUN npm run build
 
 # ---- App stage: serves the production build using Nginx ----

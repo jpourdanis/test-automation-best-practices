@@ -135,10 +135,9 @@ export function ColorPicker({
   const [hue, setHue] = useState(210)
   const [sat, setSat] = useState(0.8)
   const [light, setLight] = useState(0.5)
-  const [hexInput, setHexInput] = useState('')
+  const [hexDraft, setHexDraft] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [nameError, setNameError] = useState('')
-  const [hexError, setHexError] = useState('')
   const [wheelSize, setWheelSize] = useState(220)
   const leftRef = useRef<HTMLDivElement>(null)
 
@@ -163,27 +162,29 @@ export function ColorPicker({
   const [r, g, b] = hslToRgb(hue, sat, light)
   const hex = rgbToHex(r, g, b)
 
-  useEffect(() => {
-    setHexInput(hex)
-    setHexError('')
-  }, [hex])
+  // The hex field shows the computed color unless the user has typed something
+  // that is not (yet) a valid hex; that draft is kept until it parses or the
+  // wheel/slider picks a new color. Derived during render instead of syncing
+  // state from an effect.
+  const hexInput = hexDraft ?? hex
+  const hexError = hexDraft === null ? '' : t('colorPicker.errors.hexFormat')
 
   const onWheelChange = (h: number, s: number) => {
     setHue(h)
     setSat(s)
+    setHexDraft(null)
   }
 
   const onHexChange = (v: string) => {
-    setHexInput(v)
     const rgb = hexToRgb(v.startsWith('#') ? v : '#' + v)
     if (rgb) {
       const [h, s, l] = rgbToHsl(...rgb)
       setHue(h)
       setSat(s)
       setLight(l)
-      setHexError('')
+      setHexDraft(null)
     } else {
-      setHexError(t('colorPicker.errors.hexFormat'))
+      setHexDraft(v)
     }
   }
 
@@ -242,7 +243,10 @@ export function ColorPicker({
                 min='0'
                 max='100'
                 value={Math.round(light * 100)}
-                onChange={(e) => setLight(Number(e.target.value) / 100)}
+                onChange={(e) => {
+                  setLight(Number(e.target.value) / 100)
+                  setHexDraft(null)
+                }}
                 style={{ background: sliderBg }}
                 className='lightness-slider'
                 aria-label={t('colorPicker.lightnessLabel')}
