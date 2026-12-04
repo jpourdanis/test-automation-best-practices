@@ -29,6 +29,15 @@ module.exports = [
     }
   },
 
+  // k6 scripts: handleSummary data, browser events and remote jslib modules
+  // (https://jslib.k6.io/...) ship without TypeScript types.
+  {
+    files: ['performance/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off'
+    }
+  },
+
   // Playwright fixtures that use no other fixtures must destructure an empty
   // object (`async ({}, use) => ...`); Playwright rejects a plain parameter.
   {
