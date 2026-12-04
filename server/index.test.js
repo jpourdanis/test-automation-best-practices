@@ -491,8 +491,9 @@ describe('Server Unit Tests', () => {
       expect(res.body.error).toBe('Unauthorized')
     })
 
-    it('returns 401 (not 500) when token length differs from the configured token', async () => {
-      for (const token of [validToken.slice(0, -1), validToken + 'x']) {
+    it('returns 401 for near-miss tokens of different and equal length', async () => {
+      const sameLengthWrong = validToken.slice(0, -1) + 'X'
+      for (const token of [validToken.slice(0, -1), validToken + 'x', sameLengthWrong]) {
         const res = await request(app).post('/api/reseed').set('Authorization', `Bearer ${token}`)
         expect(res.status).toBe(401)
         expect(res.body.error).toBe('Unauthorized')
