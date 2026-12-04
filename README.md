@@ -2518,7 +2518,7 @@ npx semantic-release --dry-run
 
 ## AI-Assisted Test Automation
 
-AI coding agents can speed up writing, refactoring and debugging tests, but only when they work from the same standards a senior engineer would. This repository gives agents that context explicitly (project instructions, a vendored best-practices skill and an automated CI-fix agent) while keeping a human reviewer and the test suite as the final judges.
+AI coding agents can speed up writing, refactoring and debugging tests, but only when they work from the same standards a senior engineer would. This repository gives agents that context explicitly (project instructions and a vendored best-practices skill) while keeping a human reviewer and the test suite as the final judges.
 
 ### 1. Project Context Files
 
@@ -2559,7 +2559,7 @@ Keep these files short and factual, and update them in the same PR as the code t
 
 ### 3. Agents
 
-**Interactive: Claude Code.** The recommended loop for AI-assisted test work:
+The recommended loop for AI-assisted test work with Claude Code:
 
 1. **Analyze:** ask the agent to audit the suite against the skill. Findings should cite `file:line` and the reference file they come from.
 2. **Plan:** group the findings into small, independent PRs (for example flakiness → locators/POM → config/CI).
@@ -2567,23 +2567,13 @@ Keep these files short and factual, and update them in the same PR as the code t
 4. **Validate:** follow the skill's Test Validation Loop. Run `npx playwright test --reporter=list`, then `--repeat-each=5` on the changed tests, plus `npm run lint` and the unit tests.
 5. **Review:** a human reviews the diff. CI gates (coverage, mutation testing, Allure flaky detection) have the final word.
 
-**Automated: Codex AI Pipeline Fixer** (`.github/workflows/gemini-pipeline-fixer.yml`)
-
-When a collaborator adds the `AI-Fix` label to a same-repository PR, the workflow:
-
-1. Fetches the logs of the failed workflow run (`gh run view --log-failed`, trimmed to the last 1,200 lines).
-2. Runs [`openai/codex-action`](https://github.com/openai/codex-action) with a bounded prompt that treats the logs as evidence, not truth.
-3. Commits any fix to the PR branch as `codex[bot]` and posts a summary comment.
-
-Status labels (`ai-fix-running`, then a completion label) track progress. Fork PRs never receive the API secret.
-
 ### 4. Guardrails for AI-Generated Tests
 
 - **Review every diff.** Treat agent output like a PR from a new team member.
 - **Don't let "fixes" weaken tests.** Reject changes that loosen assertions, add `waitForTimeout`, raise timeouts or retries, or add `test.skip` to make CI green. The skill lists all of these as anti-patterns.
 - **Never accept snapshot updates blindly.** Review visual diffs in the HTML report before running `--update-snapshots`.
 - **Evidence before "done".** Require the agent to run the tests and show the output before it claims success.
-- **Keep secrets out of prompts.** The pipeline fixer only runs on same-repository PRs labelled by a collaborator.
+- **Keep secrets out of prompts.** Never paste tokens, `.env` contents or other credentials into an agent session.
 - **Let the gates catch hollow tests.** Mutation testing (Stryker) and the coverage thresholds catch tests that pass but assert nothing, a common failure mode of generated tests.
 
 ---
@@ -2660,8 +2650,7 @@ packages/shared/                        # Monorepo shared package (@color-app/sh
 .github/workflows/
 ├── ci.yml               # Full CI/CD pipeline
 ├── release.yml          # semantic-release — runs on push to main
-├── dependabot.yml       # Automated dependency updates
-└── gemini-pipeline-fixer.yml  # Codex AI Pipeline Fixer (triggered by the AI-Fix label)
+└── dependabot.yml       # Automated dependency updates
 .releaserc.json          # semantic-release plugin chain & branch config
 .claude/skills/
 └── playwright-best-practices/  # Vendored Claude Code skill (see AI-Assisted Test Automation)
