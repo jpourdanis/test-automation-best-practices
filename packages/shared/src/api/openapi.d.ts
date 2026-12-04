@@ -293,6 +293,66 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/reseed': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Reseed the database with default colors
+     * @description Resets the database to the default seed state (Turquoise, Red, Yellow). Requires a valid Bearer token via the Authorization header. Intended for use in test suite before/beforeEach hooks to guarantee a clean state.
+     */
+    post: {
+      parameters: {
+        query?: never
+        header?: never
+        path?: never
+        cookie?: never
+      }
+      requestBody?: never
+      responses: {
+        /** @description Database reseeded successfully */
+        200: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': {
+              /** @example Database reseeded successfully */
+              message?: string
+            }
+          }
+        }
+        /** @description Unauthorized — missing or invalid Bearer token */
+        401: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['Error']
+          }
+        }
+        /** @description Failed to reseed database */
+        500: {
+          headers: {
+            [name: string]: unknown
+          }
+          content: {
+            'application/json': components['schemas']['Error']
+          }
+        }
+      }
+    }
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -304,7 +364,7 @@ export interface components {
        */
       name: string
       /**
-       * @description Hex color code including the leading
+       * @description Hex color code including the leading #
        * @example #1abc9c
        */
       hex: string

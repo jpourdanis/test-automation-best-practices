@@ -2,23 +2,8 @@ require('dotenv').config()
 const express = require('express')
 const mongoose = require('mongoose')
 const cors = require('cors')
-
-// swagger-jsdoc@6.2.8 uses yaml 1.x/2.0.0-pre APIs (defaultOptions, document.anchors) that were
-// removed in yaml 2.x stable (hoisted to 2.9.0 by appium in the mobile workspace).
-// Shim these before the library loads: defaultOptions avoids a TypeError; the parseDocument wrapper
-// stubs anchors.getNames() so all docs flow to yamlDocsReady and bypass cross-doc anchor resolution
-// (not used in this project's swagger annotations).
-const YAML = require('yaml')
-if (!YAML.defaultOptions) YAML.defaultOptions = {}
-const _parseDocument = YAML.parseDocument.bind(YAML)
-YAML.parseDocument = (...args) => {
-  const doc = _parseDocument(...args)
-  if (!doc.anchors) doc.anchors = { getNames: () => [] }
-  return doc
-}
-
-const swaggerJsdoc = require('swagger-jsdoc')
 const swaggerUi = require('swagger-ui-express')
+const { buildOpenApiSpec } = require('./openapi')
 const rateLimit = require('express-rate-limit')
 const { CreateColorSchema, UpdateColorSchema, STRICT_NAME_REGEX, STRICT_NAME_MSG } = require('@color-app/shared')
 
@@ -54,42 +39,8 @@ app.use((err, req, res, next) => {
 // Swagger / OpenAPI configuration
 // ---------------------------------------------------------------------------
 
-// Swagger metadata configuration, not business logic
-/** @type {import('swagger-jsdoc').Options} */
-const swaggerOptions = {
-  definition: {
-    openapi: '3.0.0',
-    info: {
-      title: 'Colors API',
-      version: '1.0.0',
-      description:
-        'A simple CRUD API for managing colors, backed by MongoDB. ' +
-        'This API is used by the Test Automation Best Practices demo application.'
-    },
-    servers: [
-      {
-        url: 'https://test-automation-best-practices.vercel.app',
-        description: 'Vercel Production Server'
-      },
-      {
-        url: `http://localhost:${process.env.PORT || 5001}`,
-        description: 'Local development server'
-      }
-    ],
-    components: {
-      securitySchemes: {
-        bearerAuth: {
-          type: 'http',
-          scheme: 'bearer'
-        }
-      }
-    }
-  },
-  // Scan this and api/index.js for JSDoc @swagger annotations
-  apis: [__filename, 'api/index.js']
-}
-
-const swaggerSpec = swaggerJsdoc(swaggerOptions)
+// Built from the shared Zod schemas; see ./openapi.js
+const swaggerSpec = buildOpenApiSpec()
 
 /**
  * Returns middleware that answers 405 Method Not Allowed (with an Allow header)
@@ -111,58 +62,6 @@ app.get('/openapi.json', (req, res) => {
   res.setHeader('Content-Type', 'application/json')
   res.send(swaggerSpec)
 })
-
-// ---------------------------------------------------------------------------
-// Swagger component schemas (reusable across endpoints)
-// ---------------------------------------------------------------------------
-
-/**
- * @swagger
- * components:
- *   schemas:
- *     Color:
- *       type: object
- *       additionalProperties: false
- *       required:
- *         - name
- *         - hex
- *       properties:
- *         name:
- *           type: string
- *           minLength: 1
- *           pattern: '^[a-zA-Z0-9]([a-zA-Z0-9\x20]*[a-zA-Z0-9])?$'
- *           description: Human-readable color name
- *           example: Turquoise
- *         hex:
- *           type: string
- *           pattern: '^#[0-9A-Fa-f]{6}$'
- *           description: Hex color code including the leading #
- *           example: "#1abc9c"
- *     Error:
- *       type: object
- *       properties:
- *         error:
- *           type: string
- *           description: Error message
- *     UpdateColor:
- *       type: object
- *       additionalProperties: false
- *       anyOf:
- *         - required: [name]
- *         - required: [hex]
- *       properties:
- *         name:
- *           type: string
- *           minLength: 1
- *           pattern: '^[a-zA-Z0-9]([a-zA-Z0-9\x20]*[a-zA-Z0-9])?$'
- *           description: New name for the color
- *           example: Turquoise
- *         hex:
- *           type: string
- *           pattern: '^#[0-9A-Fa-f]{6}$'
- *           description: New hex code for the color
- *           example: "#1abc9c"
- */
 
 // ---------------------------------------------------------------------------
 // MongoDB connection
@@ -243,25 +142,6 @@ app.all('/api/reseed', allowMethods('/api/reseed', ['POST']))
 // GET /api/colors – List all colors
 // ---------------------------------------------------------------------------
 
-/**
- * @swagger
- * /api/colors:
- *   get:
- *     summary: Retrieve all colors
- *     description: Returns the full list of colors stored in the database.
- *     tags: [Colors]
- *     responses:
- *       200:
- *         description: A list of colors
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Color'
- *       500:
- *         description: Server error
- */
 app.get('/api/colors', async (req, res) => {
   try {
     // Return all colors sorted alphabetically by name, hiding internal MongoDB __v and _id
@@ -275,41 +155,6 @@ app.get('/api/colors', async (req, res) => {
 // ---------------------------------------------------------------------------
 // GET /api/colors/:name – Get a single color by name
 // ---------------------------------------------------------------------------
-/**
- * @swagger
- * /api/colors/{name}:
- *   get:
- *     summary: Retrieve a single color by name
- *     description: Looks up a color by its name (case-sensitive).
- *     tags: [Colors]
- *     parameters:
- *       - in: path
- *         name: name
- *         required: true
- *         schema:
- *           type: string
- *           pattern: '^[a-zA-Z0-9]([a-zA-Z0-9\x20]*[a-zA-Z0-9])?$'
- *         description: The color name to look up
- *         example: Red
- *     responses:
- *       200:
- *         description: The matching color
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Color'
- *       400:
- *         description: Invalid color name format
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- *       404:
- *         description: Color not found
- *       500:
- *         description: Server error
- */
-
 app.get('/api/colors/:name', async (req, res) => {
   try {
     const name = req.params.name.replaceAll('+', ' ')
@@ -330,41 +175,6 @@ app.get('/api/colors/:name', async (req, res) => {
 // POST /api/colors – Create a new color
 // ---------------------------------------------------------------------------
 
-/**
- * @swagger
- * /api/colors:
- *   post:
- *     summary: Create a new color
- *     description: >
- *       Adds a new color to the database. Both `name` and `hex` are required.
- *       Returns 409 if a color with the same name already exists.
- *     tags: [Colors]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/Color'
- *     responses:
- *       201:
- *         description: Color created successfully
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Color'
- *       400:
- *         description: Invalid input data (e.g., empty name, invalid hex format)
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- *       409:
- *         description: A color with that name already exists
- *       429:
- *         description: Too many requests
- *       500:
- *         description: Server error
- */
 app.post('/api/colors', createColorLimiter, async (req, res) => {
   try {
     const parseResult = CreateColorSchema.safeParse(req.body)
@@ -398,50 +208,6 @@ app.post('/api/colors', createColorLimiter, async (req, res) => {
 // PUT /api/colors/:name – Update an existing color
 // ---------------------------------------------------------------------------
 
-/**
- * @swagger
- * /api/colors/{name}:
- *   put:
- *     summary: Update an existing color
- *     description: >
- *       Updates the hex value (and optionally the name) of an existing color.
- *       The color is identified by its current name in the URL path.
- *     tags: [Colors]
- *     parameters:
- *       - in: path
- *         name: name
- *         required: true
- *         schema:
- *           type: string
- *           pattern: '^[a-zA-Z0-9]([a-zA-Z0-9\x20]*[a-zA-Z0-9])?$'
- *         description: Current name of the color to update
- *         example: Turquoise
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/UpdateColor'
- *     responses:
- *       200:
- *         description: Color updated successfully
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Color'
- *       400:
- *         description: Invalid input data (e.g., empty name, invalid hex format)
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- *       404:
- *         description: Color not found
- *       409:
- *         description: A color with the new name already exists
- *       500:
- *         description: Server error
- */
 app.put('/api/colors/:name', async (req, res) => {
   try {
     const currentName = req.params.name.replaceAll('+', ' ')
@@ -482,44 +248,6 @@ app.put('/api/colors/:name', async (req, res) => {
 // DELETE /api/colors/:name – Delete a color
 // ---------------------------------------------------------------------------
 
-/**
- * @swagger
- * /api/colors/{name}:
- *   delete:
- *     summary: Delete a color by name
- *     description: Permanently removes the color with the given name from the database.
- *     tags: [Colors]
- *     parameters:
- *       - in: path
- *         name: name
- *         required: true
- *         schema:
- *           type: string
- *           pattern: '^[a-zA-Z0-9]([a-zA-Z0-9\x20]*[a-zA-Z0-9])?$'
- *         description: Name of the color to delete
- *         example: Yellow
- *     responses:
- *       200:
- *         description: Color deleted successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 message:
- *                   type: string
- *                   example: Color "Yellow" deleted successfully
- *       400:
- *         description: Invalid color name format
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- *       404:
- *         description: Color not found
- *       500:
- *         description: Server error
- */
 app.delete('/api/colors/:name', async (req, res) => {
   try {
     const name = req.params.name.replaceAll('+', ' ')
@@ -542,42 +270,6 @@ app.delete('/api/colors/:name', async (req, res) => {
 // POST /api/reseed – Reset database to default seed state (test utility)
 // ---------------------------------------------------------------------------
 
-/**
- * @swagger
- * /api/reseed:
- *   post:
- *     summary: Reseed the database with default colors
- *     description: >
- *       Resets the database to the default seed state (Turquoise, Red, Yellow).
- *       Requires a valid Bearer token via the Authorization header.
- *       Intended for use in test suite before/beforeEach hooks to guarantee a clean state.
- *     tags: [Admin]
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: Database reseeded successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 message:
- *                   type: string
- *                   example: Database reseeded successfully
- *       401:
- *         description: Unauthorized — missing or invalid Bearer token
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- *       500:
- *         description: Failed to reseed database
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- */
 app.post('/api/reseed', authenticateApiToken, async (req, res) => {
   try {
     await seedDatabase()
