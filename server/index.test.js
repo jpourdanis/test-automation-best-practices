@@ -491,6 +491,14 @@ describe('Server Unit Tests', () => {
       expect(res.body.error).toBe('Unauthorized')
     })
 
+    it('returns 401 (not 500) when token length differs from the configured token', async () => {
+      for (const token of [validToken.slice(0, -1), validToken + 'x']) {
+        const res = await request(app).post('/api/reseed').set('Authorization', `Bearer ${token}`)
+        expect(res.status).toBe(401)
+        expect(res.body.error).toBe('Unauthorized')
+      }
+    })
+
     it('returns 401 when Bearer scheme prefix is missing', async () => {
       const res = await request(app).post('/api/reseed').set('Authorization', validToken)
       expect(res.status).toBe(401)

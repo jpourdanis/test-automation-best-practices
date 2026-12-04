@@ -1,4 +1,5 @@
 require('dotenv').config()
+const { createHash, timingSafeEqual } = require('node:crypto')
 const express = require('express')
 const mongoose = require('mongoose')
 const cors = require('cors')
@@ -122,11 +123,17 @@ if (require.main === module) {
 // API Endpoints
 // ===========================================================================
 
+// Compares SHA-256 digests in constant time: equal-length buffers mean timingSafeEqual
+// never throws, and response time does not leak how much of the token matched.
+const sha256 = (value) => createHash('sha256').update(value).digest()
+const tokensMatch = (provided, expected) => timingSafeEqual(sha256(provided), sha256(expected))
+
 // Validates the Bearer token in the Authorization header against RESEED_API_TOKEN env var.
 const authenticateApiToken = (req, res, next) => {
+  const expected = process.env.RESEED_API_TOKEN
   const authHeader = req.headers.authorization
   const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null
-  if (!token || token !== process.env.RESEED_API_TOKEN) {
+  if (!token || !expected || !tokensMatch(token, expected)) {
     return res.status(401).json({ error: 'Unauthorized' })
   }
   next()
