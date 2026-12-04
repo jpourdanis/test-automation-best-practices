@@ -62,7 +62,7 @@
     "@wdio/mocha-framework": "^10.2.0",
     "@wdio/spec-reporter": "^10.2.0",
     "@wdio/types": "^10.2.0",
-    "appium": "^3.9.0",
+    "appium": "^4.0.2",
     "cross-env": "^10.1.0",
     "eslint": "^9.0.0",
     "eslint-plugin-react-hooks": "^5.0.0",
