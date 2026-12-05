@@ -1,0 +1,2 @@
+[NETWORK ERROR] check Turquoise ( #1abc9c) is the default background color.: GET https://test-automation-best-practices-ns86n53rd-jpourdanis-projects.vercel.app/api/colors - net::ERR_ABORTED
+[NETWORK ERROR] check Turquoise ( #1abc9c) is the default background color.: POST https://vercel.live/login/validate?hostname=test-automation-best-practices-ns86n53rd-jpourdanis-projects.vercel.app&deploymentId=dpl_6MpQCxH3FBPWP9pHsNz18AF2HyZw - net::ERR_ABORTED
