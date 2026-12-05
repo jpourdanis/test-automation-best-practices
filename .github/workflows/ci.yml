@@ -90,7 +90,7 @@ jobs:
           npx nyc report --temp-dir=coverage/merged --reporter=lcov --report-dir=coverage
 
       - name: SonarCloud Scan
-        uses: SonarSource/sonarqube-scan-action@v8.4.1
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -466,23 +466,8 @@ jobs:
 
       - uses: ./.github/actions/setup-node-env
 
-      # Restores the Playwright browsers (if cached) or installs them if missing
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Playwright browsers
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: |
-          sudo rm -f /etc/apt/sources.list.d/google-chrome*.list
-          npx playwright install --with-deps
-
-      - name: Install Playwright OS dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps
+      - name: Setup Playwright
+        uses: ./.github/actions/setup-playwright
 
       - uses: ./.github/actions/setup-buildx
 
@@ -634,23 +619,8 @@ jobs:
 
       - uses: ./.github/actions/setup-node-env
 
-      # Restores the Playwright browsers (if cached) or installs them if missing
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Playwright browsers
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: |
-          sudo rm -f /etc/apt/sources.list.d/google-chrome*.list
-          npx playwright install --with-deps
-
-      - name: Install Playwright OS dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps
+      - name: Setup Playwright
+        uses: ./.github/actions/setup-playwright
 
       - uses: ./.github/actions/setup-buildx
 
@@ -903,23 +873,9 @@ jobs:
 
       - uses: ./.github/actions/setup-node-env
 
-      - name: Cache Playwright browsers
+      - name: Setup Playwright
         if: env.VERCEL_TOKEN != ''
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Playwright browsers
-        if: env.VERCEL_TOKEN != '' && steps.playwright-cache.outputs.cache-hit != 'true'
-        run: |
-          sudo rm -f /etc/apt/sources.list.d/google-chrome*.list
-          npx playwright install --with-deps
-
-      - name: Install Playwright OS dependencies
-        if: env.VERCEL_TOKEN != '' && steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps
+        uses: ./.github/actions/setup-playwright
 
       - name: Deploy to Vercel (Preview)
         id: vercel-deploy
@@ -966,22 +922,8 @@ jobs:
       - name: Install BrowserStack SDK
         run: npm install --ignore-scripts -D browserstack-node-sdk
 
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Playwright Browsers & OS Dependencies
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: |
-          sudo rm -f /etc/apt/sources.list.d/google-chrome*.list
-          npx playwright install --with-deps
-
-      - name: Install Playwright OS Dependencies (Force)
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps
+      - name: Setup Playwright
+        uses: ./.github/actions/setup-playwright
 
       # Run all E2E tests (except visual and BDD) across the 5 browser/device
       # combinations defined in playwright.config.ts (bs-* projects) and
@@ -1018,23 +960,9 @@ jobs:
 
       - uses: ./.github/actions/setup-node-env
 
-      - name: Cache Playwright browsers
+      - name: Setup Playwright
         if: env.PERCY_TOKEN != ''
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Playwright browsers
-        if: env.PERCY_TOKEN != '' && steps.playwright-cache.outputs.cache-hit != 'true'
-        run: |
-          sudo rm -f /etc/apt/sources.list.d/google-chrome*.list
-          npx playwright install --with-deps
-
-      - name: Install Playwright OS dependencies
-        if: env.PERCY_TOKEN != '' && steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps
+        uses: ./.github/actions/setup-playwright
 
       - name: Run Percy Visual Regression Tests
         if: env.PERCY_TOKEN != ''

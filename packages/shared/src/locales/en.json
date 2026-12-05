@@ -42,7 +42,7 @@
     "saving": "Saving\u2026",
     "errors": {
       "nameRequired": "Name is required",
-      "nameInvalid": "Letters, numbers, spaces, + only",
+      "nameInvalid": "Letters, numbers and spaces only",
       "nameDuplicate": "\"{{name}}\" already exists",
       "hexFormat": "Use format #RRGGBB"
     }

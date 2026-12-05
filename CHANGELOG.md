@@ -1,3 +1,21 @@
+## [1.2.5](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.2.4...v1.2.5) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** lift security overrides so the audit gates pass ([46227ab](https://github.com/jpourdanis/test-automation-best-practices/commit/46227ab17f516e6c73954d544c505bd44ec19490))
+
+## [1.2.4](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.2.3...v1.2.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* **deps:** restore nested dotenv 17 for @sentry/bundler-plugins in lockfile ([0901d7e](https://github.com/jpourdanis/test-automation-best-practices/commit/0901d7e56492eccc88505492d9e310cad6d4e375)), closes [#325](https://github.com/jpourdanis/test-automation-best-practices/issues/325)
+* **docker:** bump Playwright image to v1.65.0 to match @playwright/test ([ad2a507](https://github.com/jpourdanis/test-automation-best-practices/commit/ad2a507bc6095bfdce82e9b08ae28b091a29b44f)), closes [#311](https://github.com/jpourdanis/test-automation-best-practices/issues/311)
+* **mobile:** move all [@wdio](https://github.com/wdio) packages to v10 alongside webdriverio ([4cb8024](https://github.com/jpourdanis/test-automation-best-practices/commit/4cb80244af38cc32dc150c05503ac28b1169982f))
+* upgrade mongoose to 9.12.1 to resolve GHSA-gg4r-jv3p-qx3c and GHSA-8332-j7wj-wjw4 ([3f51f30](https://github.com/jpourdanis/test-automation-best-practices/commit/3f51f30e37c556e25d98fc3359b0f5b6034a3132))
+* upgrade mongoose to 9.12.1 to resolve GHSA-gg4r-jv3p-qx3c and GHSA-8332-j7wj-wjw4 ([c9b3410](https://github.com/jpourdanis/test-automation-best-practices/commit/c9b34102513e10fda1edc877aedcc09db2645021))
+
 ## [1.2.3](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.2.2...v1.2.3) (2026-11-08)
 
 

@@ -7,7 +7,8 @@ const tsRecommended = [tsPlugin.configs['flat/recommended']].flat()
 
 module.exports = [
   {
-    ignores: ['packages/shared/dist/**', 'build/**', 'coverage/**', 'node_modules/**']
+    // mobile/ is linted by its own eslint.config.mjs (Expo/React Native rules)
+    ignores: ['packages/shared/dist/**', 'build/**', 'coverage/**', 'node_modules/**', 'mobile/**']
   },
 
   // Base JS rules for all files
@@ -28,50 +29,34 @@ module.exports = [
     }
   },
 
-  // Node.js CommonJS files (setupProxy, config scripts, server-side JS)
+  // k6 scripts: handleSummary data, browser events and remote jslib modules
+  // (https://jslib.k6.io/...) ship without TypeScript types.
+  {
+    files: ['performance/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off'
+    }
+  },
+
+  // Playwright fixtures that use no other fixtures must destructure an empty
+  // object (`async ({}, use) => ...`); Playwright rejects a plain parameter.
+  {
+    files: ['e2e/**/*.ts'],
+    rules: {
+      'no-empty-pattern': 'off'
+    }
+  },
+
+  // Node.js CommonJS files (config scripts, server-side JS)
   {
     files: ['**/*.js', '**/*.cjs'],
-    ignores: ['src/**', 'e2e/**', 'performance/**', 'mobile/**'],
+    ignores: ['src/**', 'e2e/**', 'performance/**'],
     languageOptions: {
       globals: { ...globals.node, ...globals.commonjs },
       sourceType: 'commonjs'
     },
     rules: {
       '@typescript-eslint/no-require-imports': 'off'
-    }
-  },
-
-  // src JS files that are Node.js (setupProxy.js, config-overrides.js)
-  {
-    files: ['src/setupProxy.js', 'config-overrides.js'],
-    languageOptions: {
-      globals: { ...globals.node, ...globals.commonjs },
-      sourceType: 'commonjs'
-    },
-    rules: {
-      '@typescript-eslint/no-require-imports': 'off'
-    }
-  },
-
-  // Mobile config/build scripts are Node.js CommonJS
-  {
-    files: ['mobile/**/*.{js,cjs}'],
-    languageOptions: {
-      globals: { ...globals.node, ...globals.commonjs },
-      sourceType: 'commonjs'
-    },
-    rules: {
-      '@typescript-eslint/no-require-imports': 'off'
-    }
-  },
-
-  // Mobile TS — separate tsconfig
-  {
-    files: ['mobile/**/*.{ts,tsx}'],
-    languageOptions: {
-      parserOptions: {
-        project: './mobile/tsconfig.json'
-      }
     }
   }
 ]

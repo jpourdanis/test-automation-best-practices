@@ -4,9 +4,9 @@ import './App.css'
 import { useTranslation, Trans } from 'react-i18next'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
-import { ColorPicker, readableOn } from './ColorPicker'
+import { ColorPicker } from './ColorPicker'
 import { ConfirmDialog } from './ConfirmDialog'
-import { type Color, apiClient } from '@color-app/shared'
+import { type Color, apiClient, readableOn } from '@color-app/shared'
 
 const App = () => {
   const { t, i18n } = useTranslation()
@@ -159,7 +159,7 @@ const App = () => {
             href='https://reactjs.org'
             target='_blank'
             rel='noopener noreferrer'
-            style={{ color: textColor === '#fff' ? '#cfe8ff' : '#003366' }}
+            style={{ color: textColor === '#ffffff' ? '#cfe8ff' : '#003366' }}
           >
             {t('learnReact')}
           </a>

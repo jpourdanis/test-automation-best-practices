@@ -4,7 +4,7 @@
 //   node scripts/vendor-shared.js          re-vendor + refresh mobile lockfile
 //   node scripts/vendor-shared.js --check  fail if the vendored tarball is stale
 const { execFileSync } = require('node:child_process')
-const crypto = require('node:crypto')
+const { createHash } = require('node:crypto')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
@@ -16,6 +16,7 @@ const vendored = path.join(mobileDir, 'vendor', 'color-app-shared.tgz')
 const check = process.argv.includes('--check')
 
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'inherit'] }).toString()
+const tarballIntegrity = (file) => 'sha512-' + createHash('sha512').update(fs.readFileSync(file)).digest('base64')
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'shared-pack-'))
 try {
@@ -41,7 +42,7 @@ try {
       console.error(`${path.relative(root, vendored)} is stale. Run: npm run vendor:shared`)
       process.exit(1)
     }
-    const integrity = 'sha512-' + crypto.createHash('sha512').update(fs.readFileSync(vendored)).digest('base64')
+    const integrity = tarballIntegrity(vendored)
     const lock = JSON.parse(fs.readFileSync(path.join(mobileDir, 'package-lock.json'), 'utf8'))
     const locked = lock.packages?.['node_modules/@color-app/shared']?.integrity
     if (locked !== integrity) {
@@ -53,6 +54,12 @@ try {
     fs.mkdirSync(path.dirname(vendored), { recursive: true })
     fs.copyFileSync(packed, vendored)
     run('npm', ['install', '--package-lock-only', '--ignore-scripts'], mobileDir)
+    // npm keeps the old integrity for a file: tarball whose version is unchanged,
+    // so record the new tarball's hash ourselves (what --check verifies).
+    const lockPath = path.join(mobileDir, 'package-lock.json')
+    const lockJson = JSON.parse(fs.readFileSync(lockPath, 'utf8'))
+    lockJson.packages['node_modules/@color-app/shared'].integrity = tarballIntegrity(vendored)
+    fs.writeFileSync(lockPath, JSON.stringify(lockJson, null, 2) + '\n')
     console.log(`Wrote ${path.relative(root, vendored)} and refreshed mobile/package-lock.json`)
   }
 } finally {

@@ -1,5 +1,6 @@
 import * as crypto from 'node:crypto'
 import type { APIRequestContext } from '@playwright/test'
+import { hexToRgb } from '@color-app/shared'
 
 /**
  * Calls POST /api/reseed with the RESEED_API_TOKEN env var to restore the
@@ -17,6 +18,7 @@ export async function reseedDatabase(request: APIRequestContext): Promise<void> 
     throw new Error(`reseedDatabase failed: HTTP ${res.status()} — ${await res.text()}`)
   }
 }
+
 /**
  * Converts a hexadecimal color string to RGB values
  * @param hex - The hexadecimal color string (with or without '#' prefix)
@@ -26,20 +28,10 @@ export async function reseedDatabase(request: APIRequestContext): Promise<void> 
  * convertHexToRGB('1abc9c')  // returns { red: 26, green: 188, blue: 156 }
  */
 export function convertHexToRGB(hex: string) {
-  // Remove the '#' if it's included in the input
-  hex = hex.replace(/^#/, '')
-
-  // Parse the hex values into separate R, G, and B values
-  const red = Number.parseInt(hex.substring(0, 2), 16)
-  const green = Number.parseInt(hex.substring(2, 4), 16)
-  const blue = Number.parseInt(hex.substring(4, 6), 16)
-
-  // Return the RGB values in an object
-  return {
-    red: red,
-    green: green,
-    blue: blue
-  }
+  const rgb = hexToRgb(hex)
+  if (!rgb) throw new Error(`convertHexToRGB: "${hex}" is not a 6-digit hex color`)
+  const [red, green, blue] = rgb
+  return { red, green, blue }
 }
 
 /**

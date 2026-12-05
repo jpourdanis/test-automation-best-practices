@@ -14,7 +14,7 @@ runs:
   using: "composite"
   steps:
     - name: Use Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
         node-version: ${{ inputs.node-version }}
         cache: "npm"
@@ -27,7 +27,7 @@ runs:
 
     - name: Cache shared package build
       id: shared-build-cache
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       with:
         path: packages/shared/dist
         key: shared-build-${{ hashFiles('packages/shared/src/**', 'packages/shared/tsup.config.ts', 'packages/shared/package.json') }}
