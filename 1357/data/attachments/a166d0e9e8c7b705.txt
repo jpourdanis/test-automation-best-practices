@@ -1,2 +1,0 @@
-[NETWORK ERROR] should handle fetch colors network failure gracefully: GET https://test-automation-best-practices-agzm4w7ui-jpourdanis-projects.vercel.app/api/colors - net::ERR_FAILED
-[CONSOLE ERROR] should handle fetch colors network failure gracefully: Failed to load resource: net::ERR_FAILED
