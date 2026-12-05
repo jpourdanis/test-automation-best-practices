@@ -1,0 +1,1 @@
+{"total":2,"items":[{"uid":"b3a107b527ae926f6b2083ca8df9b9e7","name":"Server Unit Tests","statistic":{"failed":0,"broken":0,"skipped":0,"passed":112,"unknown":0,"total":112}},{"uid":"e46f80e8640d001a222a38b19f79835b","name":"connectDB","statistic":{"failed":0,"broken":0,"skipped":0,"passed":5,"unknown":0,"total":5}}]}
