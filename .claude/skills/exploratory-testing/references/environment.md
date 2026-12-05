@@ -22,7 +22,7 @@ when the stack runs outside Docker. If so, use those instead.
 | Stop API     | `docker compose stop api`                                                                                       |
 | Start API    | `docker compose start api`                                                                                      |
 | Reseed       | `docker compose restart api` (the server reseeds on startup)                                                    |
-| Seed done    | `docker compose logs --since 3m api` — look for `Database seeded with default colors` after the last start |
+| Seed done    | `docker compose logs --no-log-prefix api` — the last `Database seeded with default colors` line must come after the last `Connected to MongoDB` line (that marks the latest API start) |
 | Headers      | `curl -sI http://localhost:3000` (response headers, for the passive security check) |
 
 The seed data is Turquoise `#1abc9c`, Red `#e74c3c` and Yellow `#f1c40f`. Record the health-check output as
@@ -38,7 +38,8 @@ The seed data is Turquoise `#1abc9c`, Red `#e74c3c` and Yellow `#f1c40f`. Record
   hyphenated name would fail validation instead of testing creation). Never real personal data or credentials.
 - **Wait for readiness after Start stack, Start API or Reseed:** the server accepts requests before it finishes
   reseeding (it deletes, then re-inserts the seed colors), so a health check alone can pass just before the data is
-  wiped. Ready means both: "Seed done" shows `Database seeded with default colors` after the latest start, and the
+  wiped. Ready means both: "Seed done" shows the seed line after the latest `Connected to MongoDB` line (this also
+  works when the API was already running before Start stack), and the
   health check returns the seed data. Retry every 5 s for up to 120 s. Only then record "data at start" or run
   cases, and use the same wait between reproduction attempts.
 - **End-of-run rule (always, even after a stop condition):** run Start API, then Reseed, then wait for readiness
