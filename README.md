@@ -1539,7 +1539,7 @@ describe('Server Integration Tests (Testcontainers)', () => {
       }
     }
 
-    mongodbContainer = await new MongoDBContainer('mongo:7.0.5').start()
+    mongodbContainer = await new MongoDBContainer('mongo:8.0.38').start()
     const uri = `${mongodbContainer.getConnectionString()}?directConnection=true`
     process.env.MONGO_URI = uri
     await mongoose.connect(uri)

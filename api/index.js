@@ -1,12 +1,20 @@
-const { app, mongoose } = require('../server/index.js')
+const { app } = require('../server/index.js')
+const { connectDB } = require('../server/db.js')
 
-const MONGO_URI = process.env.MONGO_URI
+// Routes under /api/ need the database; docs (/api-docs, /openapi.json) do not.
+const needsDatabase = (url = '') => url.startsWith('/api/')
 
-if (mongoose.connection.readyState === 0) {
-  mongoose
-    .connect(MONGO_URI)
-    .then(() => console.log('Connected to MongoDB Atlas on Vercel'))
-    .catch((err) => console.error('MongoDB connection error:', err))
+module.exports = async (req, res) => {
+  if (needsDatabase(req.url)) {
+    try {
+      await connectDB(process.env.MONGO_URI)
+    } catch (err) {
+      console.error('MongoDB connection error:', err)
+      res.statusCode = 503
+      res.setHeader('Content-Type', 'application/json')
+      res.setHeader('Retry-After', '5')
+      return res.end(JSON.stringify({ error: 'Database unavailable' }))
+    }
+  }
+  return app(req, res)
 }
-
-module.exports = app
