@@ -29,12 +29,13 @@ Per REQ: SFDIPOT areas, then
 | ID | Type | Technique | Case | Expected (oracle) | Actual | Result |
 | -- | ---- | --------- | ---- | ----------------- | ------ | ------ |
 Result is one of ✅ pass · ❌ fail · ⚠️ observation · ℹ️ info · ⛔ not tested
+Case IDs are unique across the whole report: prefix them with the requirement, e.g. `R1-P1`, `R2-N1`.
 
 ## Defects
 
 ### B<n> — <title> (S<1-4> / P<1-4>)
 
-- **Requirement:** REQ-n · **Frequency:** x/y · **Environment:** <browser, viewport, locale>
+- **Requirement:** REQ-n · **Cases:** R<n>-<id>, … · **Frequency:** x/y · **Environment:** <browser, viewport, locale>
 - **Preconditions:** …
 - **Steps:** 1. … 2. …
 - **Expected:** … (oracle: REQ | CODE | STD | HICCUPPS-x)
@@ -104,6 +105,7 @@ write the spec.
 ## Self-check (run before returning, and fix or downgrade anything that fails)
 
 - [ ] Every **Bug** has an oracle, at least 2 reproductions, exact steps and evidence. If not, downgrade it.
+- [ ] Case IDs are unique across the report, and every bug lists the case IDs that found it.
 - [ ] Every ✅ has a recorded actual value.
 - [ ] Every requirement has positive, negative and edge cases, or a stated reason why not.
 - [ ] "Not tested and residual risk" lists every case that needs network simulation, and every deferred

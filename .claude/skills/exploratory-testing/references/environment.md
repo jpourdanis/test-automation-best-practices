@@ -22,11 +22,11 @@ when the stack runs outside Docker. If so, use those instead.
 | Stop API     | `docker compose stop api`                                                                                       |
 | Start API    | `docker compose start api`                                                                                      |
 | Reseed       | `docker compose restart api` (the server reseeds on startup)                                                    |
-| Seed done    | `docker compose logs --no-log-prefix api` — the last `Database seeded with default colors` line must come after the last `Connected to MongoDB` line (that marks the latest API start) |
+| Mark time    | `date -u +%Y-%m-%dT%H:%M:%SZ` — run just before Start stack, Start API or Reseed, and keep the output as `T` |
+| Seed done    | `docker compose logs --since T api` — must contain `Database seeded with default colors` (only lines written after `T` count) |
 | Headers      | `curl -sI http://localhost:3000` (response headers, for the passive security check) |
 
-The seed data is Turquoise `#1abc9c`, Red `#e74c3c` and Yellow `#f1c40f`. Record the health-check output as
-"data at start".
+The seed data is Turquoise `#1abc9c`, Red `#e74c3c` and Yellow `#f1c40f`.
 
 ## Rules
 
@@ -38,10 +38,16 @@ The seed data is Turquoise `#1abc9c`, Red `#e74c3c` and Yellow `#f1c40f`. Record
   hyphenated name would fail validation instead of testing creation). Never real personal data or credentials.
 - **Wait for readiness after Start stack, Start API or Reseed:** the server accepts requests before it finishes
   reseeding (it deletes, then re-inserts the seed colors), so a health check alone can pass just before the data is
-  wiped. Ready means both: "Seed done" shows the seed line after the latest `Connected to MongoDB` line (this also
-  works when the API was already running before Start stack), and the
-  health check returns the seed data. Retry every 5 s for up to 120 s. Only then record "data at start" or run
-  cases, and use the same wait between reproduction attempts.
-- **End-of-run rule (always, even after a stop condition):** run Start API, then Reseed, then wait for readiness
-  as above. The output must equal the seed data. Record the result in the report. If it can't be restored within
-  120 s, say so as the first line of your summary.
+  wiped. Run "Mark time" just before the command. Ready means both: "Seed done" finds the seed line written after
+  `T`, and the health check returns the seed data. Retry every 5 s for up to 120 s. If it's still not ready, stop
+  and report a blocker. Use the same wait between reproduction attempts.
+- **At the start of a run, when the stack is already up:** run "Mark time", run Reseed, then wait for readiness as
+  above, but only if the data is already the seed data (next rule). That way a half-finished startup from before
+  the run can't change data under you.
+- **Start only from the seed data:** record the health-check output as "data at start". If it isn't exactly the
+  seed data (for example someone added colors), **stop before any case and report it**, listing the colors found.
+  Don't reseed: that would delete data you didn't create. The caller decides whether to reseed and run again.
+- **End-of-run rule (always, even after a stop condition):** if the run passed the start check, run Start API,
+  then "Mark time" and Reseed, then wait for readiness. The output must equal the seed data, which is what the run
+  started from. Record the result in the report. If it can't be restored within 120 s, say so as the first line of
+  your summary. If the run stopped at the start check, change nothing.

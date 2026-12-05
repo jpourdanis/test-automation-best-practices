@@ -26,8 +26,9 @@ stop and report.
    - Use only the fixed commands in `references/environment.md`, or the replacements the caller gives in the
      prompt.
    - You may stop and start the API, change local data through the app, and reseed.
-   - **Always restore at the end**, even after a stop condition: start the API, reseed, then run the health check,
-     which must equal the seed data.
+   - Start only from the seed data. If the data at start differs, stop and report it, without changing anything.
+   - **Always restore at the end**, even after a stop condition (the end-of-run rule in `environment.md`): start
+     the API, reseed, then wait for readiness. The health check must equal the seed data.
 4. **Stop conditions:** the budget is spent (300 browser actions unless the prompt sets one), or the local stack
    can't be brought up (a blocker). Record why, restore, and write the report with what you have.
 5. **Synthetic data only.** Never type, store or report credentials, secrets or real personal data.
@@ -37,7 +38,7 @@ stop and report.
 ## Workflow
 
 1. **Environment** (`environment.md`): confirm the target, run the health check (start the stack if needed),
-   and record the data at start.
+   record the data at start and check it is the seed data.
 2. **Requirements** (`test-design.md` §1): read the input (a Jira key via the Atlassian read tools) and the code
    that implements it. Assign `REQ-n`, and start the ambiguity log.
 3. **Charter** (`test-design.md`): do the risk assessment, then design cases. Each case names its technique and

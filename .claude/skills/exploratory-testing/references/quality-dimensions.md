@@ -17,8 +17,8 @@ Not just the first page. Use the MCP browser tools only, with no generated code.
 - **Contrast:** at least 4.5:1 for text, and 3:1 for large text (≥ 24 px, or ≥ 18.66 px bold) and for UI
   components. Take colours from the code (CSS, or `readableOn()` in `packages/shared/src/color/`) and compute the
   ratio. If the colours can't be pinned down, report it as an observation with a screenshot.
-- **Automated rule scans** (axe): `e2e/tests/a11y.spec.ts` scans only the loaded page, the page after a color
-  change, and each locale. It does **not** scan the open color picker, the delete dialog or error states. Mention
+- **Automated rule scans** (axe): `e2e/tests/a11y.spec.ts` scans the loaded page and each locale with all rules,
+  and the page after a color change for `color-contrast` only (other rules in that state are ⛔ not tested). It does **not** scan the open color picker, the delete dialog or error states. Mention
   the spec in the report, list automated scans of those other states as ⛔ not tested, and don't try to replicate
   axe yourself.
 

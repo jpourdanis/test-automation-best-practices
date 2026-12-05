@@ -43,10 +43,11 @@ tested and residual risk".
 - slow, failed or dropped network
 - double submits and rapid repeats
 - stale state after another client changes data
-- reload, back and forward navigation
+- reload and back navigation (there is no forward tool, so list forward navigation as ⛔ not tested)
 - keyboard-only use
 - untranslated or overflowing text
-- zoom to 200%
+- zoom to 200% (no browser tool can zoom, so list it as ⛔ "Not tested — needs browser zoom" with a suggested
+  spec)
 
 ## 3a. Negative cases on the real local system
 
@@ -61,7 +62,7 @@ There's no request mocking. Produce failures with the real stack, using the fixe
 | Invalid input            | Submit invalid values: empty, too long, bad hex, special characters |
 | Concurrent change        | Change data in a second tab (`browser_tabs`), then act in the first |
 | Rapid repeats            | Double-click, or repeat an action quickly                           |
-| Reload, back and forward | `browser_navigate` again, or `browser_navigate_back`                |
+| Reload and back          | `browser_navigate` to the same URL, or `browser_navigate_back`      |
 
 Cases that would need **network simulation** (slow, out-of-order or malformed responses) can't be produced this
 way. List them under "Not tested — needs network simulation", with a suggested Playwright spec using
@@ -97,10 +98,10 @@ A case with no oracle is exploration. Record what happens, and file anything odd
 
 ```
 REQ-1 Change background color (@jira:UI-456) · risk 3×3=9 · SFDIPOT: F D I T P
-| ID   | Type     | Technique         | Steps                               | Expected (oracle)                         |
-| P1   | positive | EP                | Click Turquoise after Red           | text #1abc9c, bg rgb(26,188,156) (REQ)    |
-| N1   | negative | error guessing    | Stop API, click Red                | alert shown, bg unchanged (CODE)          |
-| E1   | edge     | state transition  | Click Red (slow) then Yellow        | Yellow wins: last click wins (HICCUPPS-U) |
+| ID    | Type     | Technique         | Steps                               | Expected (oracle)                         |
+| R1-P1 | positive | EP               | Click Turquoise after Red           | text #1abc9c; bg turquoise in screenshot (REQ) |
+| R1-N1 | negative | error guessing   | Stop API, click Red                 | alert shown, bg unchanged in screenshot (CODE) |
+| R1-E1 | edge     | state transition | Click Red (slow) then Yellow        | Yellow wins: last click wins (HICCUPPS-U) |
 ```
 
 Each requirement gets at least one positive, one negative and one edge case. Traceability is the `REQ-n → IDs`
