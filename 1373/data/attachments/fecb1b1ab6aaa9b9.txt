@@ -1,0 +1,52 @@
+2026-12-05 10:12:52 - info: [BrowserstackCLI] Starting as child process with session ID: 7a8d6fb8-2e7b-4f74-b81c-7f41e5736cfa
+2026-12-05 10:12:52 - info: [BrowserstackCLI] startChild: client and channel already exist, stopping here
+2026-12-05 10:12:52 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: created instance for target=9105:0, state=AutomationFrameworkState.CREATE
+2026-12-05 10:12:52 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: saved instance contextId=7ecf6e05740bb7b61fa5b9497f1df8ba58b18ce1404ca9454ea876f98cd93a41 target=9105:0
+2026-12-05 10:12:52 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: instance already exists
+2026-12-05 10:12:52 - info: [GrpcClient] Sending DriverInit
+2026-12-05 10:12:52 - info: [GrpcClient] DriverInit request successful
+2026-12-05 10:12:52 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: instance already exists
+2026-12-05 10:12:52 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: instance already exists
+2026-12-05 10:12:52 - info: [GrpcClient] Sending TestSessionEvent
+2026-12-05 10:12:52 - info: [GrpcClient] TestSessionEvent request successful
+2026-12-05 10:12:52 - info: [ObservabilityModule] onBeforeTest: TEST REPORTING AND ANALYTICS sync done
+2026-12-05 10:13:22 - info: Automate test case execution has ended. Processing for accessibility testing is underway. 
+2026-12-05 10:13:22 - warn: Not a valid Accessibility Automation session for playwright-page, cannot perform scan with retry.
+2026-12-05 10:13:22 - warn: Not a valid Accessibility Automation session for playwright-page, cannot save accessibility results with retry.
+2026-12-05 10:13:22 - info: Accessibility testing for this test case has ended.
+2026-12-05 10:13:23 - info: [Accessibility] afterTestHook state: accessibilityPlatform=false, bstackA11yShouldScan=true
+2026-12-05 10:13:23 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: instance already exists
+2026-12-05 10:13:23 - info: [PlaywrightDriverModule] testId: 62283333948404e7e97f-a2f865c3b5936173a109
+2026-12-05 10:13:23 - info: [PlaywrightDriverModule] testData from onAfterTest: {
+  test_framework_name: 'Playwright',
+  test_framework_version: '1.65.1',
+  test_logs: [],
+  test_hooks_finished: {},
+  test_hooks_started: {},
+  test_uuid: 'e1e2d4a8-49dc-5334-8de1-86ec04578262',
+  test_result: 'pending',
+  automate_session_name: 'Cross-Browser Core Functionality - should load the application and verify core functionality across browsers',
+  test_file_path: '/home/runner/work/test-automation-best-practices/test-automation-best-practices/e2e/tests/cross-browser.spec.ts',
+  test_id: '62283333948404e7e97f-a2f865c3b5936173a109',
+  test_name: 'should load the application and verify core functionality across browsers',
+  test_location: '/home/runner/work/test-automation-best-practices/test-automation-best-practices/e2e/tests/cross-browser.spec.ts',
+  test_code: 'async ({\n' +
+    '    homePage\n' +
+    '  }) => {\n' +
+    '    // Verify core UI loads\n' +
+    '    await (0, _baseFixtures.expect)(homePage.header).toBeVisible();\n' +
+    '    await (0, _baseFixtures.expect)(homePage.currentColorText).toBeVisible();\n' +
+    '\n' +
+    '    // Verify interactivity works across different browser engines\n' +
+    "    await homePage.clickColorButton('Yellow');\n" +
+    "    await (0, _baseFixtures.expect)(homePage.currentColorText).toContainText('#f1c40f');\n" +
+    '  }',
+  test_tags: [],
+  test_started_at: '2026-12-05T10:12:52.346Z',
+  test_scope: 'Cross-Browser Core Functionality - should load the application and verify core functionality across browsers',
+  test_scopes: [ 'Cross-Browser Core Functionality' ],
+  test_rerun_name: ' bs-chrome-win11 tests/cross-browser.spec.ts Cross-Browser Core Functionality should load the application and verify core functionality across browsers'
+}
+2026-12-05 10:13:23 - info: [GrpcClient] Sending TestSessionEvent
+2026-12-05 10:13:23 - info: [GrpcClient] TestSessionEvent request successful
+2026-12-05 10:13:23 - error: [PlaywrightDriverModule] markSessionStatus: page closed and no hashed_id — session will remain UNMARKED

@@ -1,0 +1,36 @@
+2026-12-05 10:27:26 - info: [BrowserstackCLI] Starting as child process with session ID: 7a8d6fb8-2e7b-4f74-b81c-7f41e5736cfa
+2026-12-05 10:27:26 - info: [BrowserstackCLI] startChild: client and channel already exist, stopping here
+2026-12-05 10:27:36 - info: [Accessibility] afterTestHook state: accessibilityPlatform=undefined, bstackA11yShouldScan=true
+2026-12-05 10:27:36 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: created instance for target=16226:0, state=AutomationFrameworkState.CREATE
+2026-12-05 10:27:36 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: saved instance contextId=de1c38be14221a24bbce47745383e0ed8a1976f13323891f6074aed843ef6abe target=16226:0
+2026-12-05 10:27:36 - info: [PlaywrightDriverModule] testId: 48e6f0aa6123723a9eff-fc932540de42b94e9fec
+2026-12-05 10:27:36 - info: [PlaywrightDriverModule] testData from onAfterTest: {
+  test_framework_name: 'Playwright',
+  test_framework_version: '1.65.1',
+  test_logs: [],
+  test_hooks_finished: {},
+  test_hooks_started: {},
+  test_uuid: '318ce39c-6958-5453-b4f4-726c67b3dc4a',
+  test_result: 'pending',
+  automate_session_name: 'Backend API Integration - GET /api/colors/:name should return 404 for non-existent color',
+  test_file_path: '/home/runner/work/test-automation-best-practices/test-automation-best-practices/e2e/tests/api.spec.ts',
+  test_id: '48e6f0aa6123723a9eff-fc932540de42b94e9fec',
+  test_name: 'GET /api/colors/:name should return 404 for non-existent color',
+  test_location: '/home/runner/work/test-automation-best-practices/test-automation-best-practices/e2e/tests/api.spec.ts',
+  test_code: 'async ({\n' +
+    '    request\n' +
+    '  }) => {\n' +
+    '    const response = await request.get(`/api/colors/DoesNotExist`);\n' +
+    '    (0, _test.expect)(response.status()).toBe(404);\n' +
+    '    const data = await response.json();\n' +
+    "    (0, _test.expect)(data.error).toBe('Color not found');\n" +
+    '  }',
+  test_tags: [],
+  test_started_at: '2026-12-05T10:27:26.171Z',
+  test_scope: 'Backend API Integration - GET /api/colors/:name should return 404 for non-existent color',
+  test_scopes: [ 'Backend API Integration' ],
+  test_rerun_name: ' bs-firefox-win11 tests/api.spec.ts Backend API Integration GET /api/colors/:name should return 404 for non-existent color'
+}
+2026-12-05 10:27:36 - info: [GrpcClient] Sending TestSessionEvent
+2026-12-05 10:27:36 - error: [PlaywrightDriverModule] markSessionStatus: page object unavailable and no hashed_id — session will remain UNMARKED
+2026-12-05 10:27:36 - info: [GrpcClient] TestSessionEvent request successful

@@ -1,0 +1,36 @@
+2026-12-05 10:51:45 - info: [BrowserstackCLI] Starting as child process with session ID: 7a8d6fb8-2e7b-4f74-b81c-7f41e5736cfa
+2026-12-05 10:51:45 - info: [BrowserstackCLI] startChild: client and channel already exist, stopping here
+2026-12-05 10:51:55 - info: [Accessibility] afterTestHook state: accessibilityPlatform=undefined, bstackA11yShouldScan=true
+2026-12-05 10:51:55 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: created instance for target=29341:0, state=AutomationFrameworkState.CREATE
+2026-12-05 10:51:55 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: saved instance contextId=36d251ca668f27b585b4303bed21d08ce6917785c81afdb298525d8e740660f3 target=29341:0
+2026-12-05 10:51:55 - info: [PlaywrightDriverModule] testId: 48e6f0aa6123723a9eff-105e6bb4ac5c057f3775
+2026-12-05 10:51:55 - info: [PlaywrightDriverModule] testData from onAfterTest: {
+  test_framework_name: 'Playwright',
+  test_framework_version: '1.65.1',
+  test_logs: [],
+  test_hooks_finished: {},
+  test_hooks_started: {},
+  test_uuid: '1e60f19e-d4dd-54cf-84b9-f1224a9cb086',
+  test_result: 'pending',
+  automate_session_name: 'DELETE /api/colors/:name - should return 404 for non-existent color deletion',
+  test_file_path: '/home/runner/work/test-automation-best-practices/test-automation-best-practices/e2e/tests/api.spec.ts',
+  test_id: '48e6f0aa6123723a9eff-105e6bb4ac5c057f3775',
+  test_name: 'should return 404 for non-existent color deletion',
+  test_location: '/home/runner/work/test-automation-best-practices/test-automation-best-practices/e2e/tests/api.spec.ts',
+  test_code: 'async ({\n' +
+    '      request\n' +
+    '    }) => {\n' +
+    '      const response = await request.delete(`/api/colors/DoesNotExist`);\n' +
+    '      (0, _test.expect)(response.status()).toBe(404);\n' +
+    '      const data = await response.json();\n' +
+    "      (0, _test.expect)(data.error).toBe('Color not found');\n" +
+    '    }',
+  test_tags: [],
+  test_started_at: '2026-12-05T10:51:33.550Z',
+  test_scope: 'DELETE /api/colors/:name - should return 404 for non-existent color deletion',
+  test_scopes: [ 'Backend API Integration', 'DELETE /api/colors/:name' ],
+  test_rerun_name: ' bs-safari-ventura tests/api.spec.ts Backend API Integration DELETE /api/colors/:name should return 404 for non-existent color deletion'
+}
+2026-12-05 10:51:55 - info: [GrpcClient] Sending TestSessionEvent
+2026-12-05 10:51:55 - error: [PlaywrightDriverModule] markSessionStatus: page object unavailable and no hashed_id — session will remain UNMARKED
+2026-12-05 10:51:55 - info: [GrpcClient] TestSessionEvent request successful

@@ -1,0 +1,45 @@
+2026-12-05 10:06:40 - info: [BrowserstackCLI] Starting as child process with session ID: 7a8d6fb8-2e7b-4f74-b81c-7f41e5736cfa
+2026-12-05 10:06:40 - info: [BrowserstackCLI] startChild: client and channel already exist, stopping here
+2026-12-05 10:07:00 - info: [Accessibility] afterTestHook state: accessibilityPlatform=undefined, bstackA11yShouldScan=true
+2026-12-05 10:07:00 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: created instance for target=7271:0, state=AutomationFrameworkState.CREATE
+2026-12-05 10:07:01 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: saved instance contextId=3ec7b2b353d8824b589b67a33a1e7b774c4b34d00328f683c5fd7c1f4413c557 target=7271:0
+2026-12-05 10:07:01 - info: [PlaywrightDriverModule] testId: 48e6f0aa6123723a9eff-2f7625b3941d42f50afd
+2026-12-05 10:07:01 - info: [PlaywrightDriverModule] testData from onAfterTest: {
+  test_framework_name: 'Playwright',
+  test_framework_version: '1.65.1',
+  test_logs: [],
+  test_hooks_finished: {},
+  test_hooks_started: {},
+  test_uuid: '69689398-93b1-5b12-8163-9e7f3be34738',
+  test_result: 'pending',
+  automate_session_name: 'POST /api/colors Schema Validation - should create a new color with valid schema',
+  test_file_path: '/home/runner/work/test-automation-best-practices/test-automation-best-practices/e2e/tests/api.spec.ts',
+  test_id: '48e6f0aa6123723a9eff-2f7625b3941d42f50afd',
+  test_name: 'should create a new color with valid schema',
+  test_location: '/home/runner/work/test-automation-best-practices/test-automation-best-practices/e2e/tests/api.spec.ts',
+  test_code: 'async ({\n' +
+    '      request\n' +
+    '    }) => {\n' +
+    '      const uniqueName = _faker.faker.string.alphanumeric(15);\n' +
+    '      const newColor = {\n' +
+    '        name: uniqueName,\n' +
+    "        hex: '#ffa500'\n" +
+    '      };\n' +
+    '      createdColorName = uniqueName;\n' +
+    '      const response = await request.post(`/api/colors`, {\n' +
+    '        data: newColor\n' +
+    '      });\n' +
+    '      (0, _test.expect)(response.status()).toBe(201);\n' +
+    '      const data = await response.json();\n' +
+    '      _shared.ColorSchema.parse(data);\n' +
+    '      (0, _test.expect)(data).toEqual(_test.expect.objectContaining(newColor));\n' +
+    '    }',
+  test_tags: [],
+  test_started_at: '2026-12-05T10:06:40.564Z',
+  test_scope: 'POST /api/colors Schema Validation - should create a new color with valid schema',
+  test_scopes: [ 'Backend API Integration', 'POST /api/colors Schema Validation' ],
+  test_rerun_name: ' bs-chrome-win11 tests/api.spec.ts Backend API Integration POST /api/colors Schema Validation should create a new color with valid schema'
+}
+2026-12-05 10:07:01 - info: [GrpcClient] Sending TestSessionEvent
+2026-12-05 10:07:01 - error: [PlaywrightDriverModule] markSessionStatus: page object unavailable and no hashed_id — session will remain UNMARKED
+2026-12-05 10:07:01 - info: [GrpcClient] TestSessionEvent request successful

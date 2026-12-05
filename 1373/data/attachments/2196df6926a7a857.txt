@@ -1,0 +1,1 @@
+[API ERROR] should maintain accessibility in es language and verify resilient locators: 500 GET https://test-automation-best-practices.vercel.app/api/colors

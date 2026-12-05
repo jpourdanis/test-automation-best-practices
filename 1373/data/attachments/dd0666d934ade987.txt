@@ -1,0 +1,1 @@
+[API ERROR] verify Red ( #e74c3c ) is applied as the background color: 500 GET https://test-automation-best-practices.vercel.app/api/colors
