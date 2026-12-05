@@ -10,9 +10,14 @@ const { CreateColorSchema, UpdateColorSchema, STRICT_NAME_REGEX, STRICT_NAME_MSG
 
 const app = express()
 app.disable('x-powered-by')
+// Behind Vercel's proxy: trust the first hop so req.ip (and the rate limiter) see the real client IP.
+app.set('trust proxy', 1)
 const createColorLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: Number.parseInt(process.env.RATE_LIMIT_MAX || '100', 10)
+  max: Number.parseInt(process.env.RATE_LIMIT_MAX || '100', 10),
+  // Vercel sends both Forwarded and X-Forwarded-For; with trust proxy set, req.ip
+  // comes from X-Forwarded-For, so the Forwarded-header warning is just noise.
+  validate: { forwardedHeader: false }
 })
 
 // Validation schemas imported from @color-app/shared (single source of truth).

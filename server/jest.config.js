@@ -13,7 +13,7 @@ module.exports = {
   testPathIgnorePatterns: process.env.TESTCONTAINERS_RYUK_DISABLED ? [] : ['\\.int\\.test\\.js$'],
   testTimeout: 30000,
   collectCoverage: true,
-  collectCoverageFrom: ['index.js', 'openapi.js'],
+  collectCoverageFrom: ['index.js', 'openapi.js', 'db.js'],
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'lcov', 'json', 'clover'],
   reporters: [
