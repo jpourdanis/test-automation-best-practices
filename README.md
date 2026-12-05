@@ -117,7 +117,9 @@ The **mobile app** connects to the same Express 5 backend — locally via `EXPO_
 
 ## Mobile App
 
-![Mobile Demo Animation](mobile/mobile-demo.gif)
+<p align="center">
+  <img src="mobile/mobile-demo.gif" alt="Mobile Demo Animation" />
+</p>
 
 ### Mobile Architecture
 
