@@ -62,8 +62,8 @@ Feature: Add Color Picker Modal
     Examples:
       | case                  | name      | error                            |
       | empty                 |           | Name is required                 |
-      | special character     | Ocean!    | Letters, numbers, spaces, + only |
-      | hyphen                | Sky-Blue  | Letters, numbers, spaces, + only |
+      | special character     | Ocean!    | Letters, numbers and spaces only |
+      | hyphen                | Sky-Blue  | Letters, numbers and spaces only |
       | duplicate             | Red       | "Red" already exists             |
       | duplicate, lower case | red       | "red" already exists             |
       | duplicate, upper case | TURQUOISE | "TURQUOISE" already exists       |
