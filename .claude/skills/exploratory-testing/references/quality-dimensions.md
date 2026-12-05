@@ -15,7 +15,7 @@ Not just the first page. Use the MCP browser tools only, with no generated code.
   - buttons are buttons
   - `pressed`/`expanded`/`live` states match what's on screen
 - **Contrast:** at least 4.5:1 for text, and 3:1 for large text (≥ 24 px, or ≥ 18.66 px bold) and for UI
-  components. Take colours from the code (CSS, or `readableOn()` in `src/ColorPicker.tsx`) and compute the
+  components. Take colours from the code (CSS, or `readableOn()` in `packages/shared/src/color/`) and compute the
   ratio. If the colours can't be pinned down, report it as an observation with a screenshot.
 - **Automated rule scans** (axe): `e2e/tests/a11y.spec.ts` scans only the loaded page, the page after a color
   change, and each locale. It does **not** scan the open color picker, the delete dialog or error states. Mention

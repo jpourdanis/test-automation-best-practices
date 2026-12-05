@@ -115,8 +115,7 @@ it does not cover redirects); in the cloud environment the production host is al
 - Approve the project MCP server when Claude Code prompts. Locally, install its browser once with
   `npx @playwright/mcp@0.0.86 install-browser chromium`. In cloud sessions, set
   `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/opt/pw-browsers/chromium`.
-- Reports go to `reports/exploratory/` (gitignored). Design:
-  `docs/superpowers/specs/2026-11-28-exploratory-tester-agent-design.md`.
+- Reports go to `reports/exploratory/` (gitignored).
 
 ### Performance Testing
 
