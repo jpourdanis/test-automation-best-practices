@@ -12,6 +12,13 @@ export class HomePage {
   readonly pickerNameInput: Locator
   readonly pickerSubmitBtn: Locator
   readonly pickerCancelBtn: Locator
+  readonly pickerCloseBtn: Locator
+  readonly pickerTitle: Locator
+  readonly pickerHexInput: Locator
+  readonly pickerLightnessSlider: Locator
+  readonly pickerPreviewHex: Locator
+  readonly pickerFieldErrors: Locator
+  readonly pickerServerError: Locator
   readonly confirmCard: Locator
   readonly confirmDeleteBtn: Locator
   readonly confirmCancelBtn: Locator
@@ -29,6 +36,14 @@ export class HomePage {
     this.pickerNameInput = page.getByPlaceholder('e.g. Ocean')
     this.pickerSubmitBtn = page.getByRole('button', { name: 'Add color', exact: true })
     this.pickerCancelBtn = page.locator('.picker-card').getByRole('button', { name: 'Cancel', exact: true })
+    // Structural locators below stay valid when the UI language changes
+    this.pickerCloseBtn = page.locator('.picker-card .picker-x')
+    this.pickerTitle = page.locator('.picker-card h2')
+    this.pickerHexInput = page.locator('.picker-card .field input').nth(1)
+    this.pickerLightnessSlider = page.locator('.picker-card .lightness-slider')
+    this.pickerPreviewHex = page.locator('.picker-card .preview-hex')
+    this.pickerFieldErrors = page.locator('.picker-card em.err')
+    this.pickerServerError = page.locator('.picker-card .server-error')
     this.confirmCard = page.locator('.confirm-card')
     this.confirmDeleteBtn = page.getByRole('button', { name: 'Delete', exact: true })
     this.confirmCancelBtn = page.locator('.confirm-card').getByRole('button', { name: 'Cancel', exact: true })

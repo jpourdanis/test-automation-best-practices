@@ -2571,6 +2571,56 @@ The recommended loop for AI-assisted test work with Claude Code:
 4. **Validate:** follow the skill's Test Validation Loop. Run `npx playwright test --reporter=list`, then `--repeat-each=5` on the changed tests, plus `npm run lint` and the unit tests.
 5. **Review:** a human reviews the diff. CI gates (coverage, mutation testing, Allure flaky detection) have the final word.
 
+#### Project agents: explore, then automate
+
+Two project subagents in `.claude/agents/` split the work so that **exploring the app and writing scripts never happen in the same agent**. Both work only against the local build at `http://localhost:3000` and never touch production.
+
+| Agent                | What it does                                                                                                                                                                                                                                                                       | Preloaded skill             | Writes to                                          |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | -------------------------------------------------- |
+| `exploratory-tester` | Designs risk-ranked positive, negative and edge cases from requirements, explores the app by real browser interaction through the Playwright MCP server (no scripts), checks a11y, passive security, performance, i18n and responsive layout, and writes an evidence-backed report | `exploratory-testing`       | `reports/exploratory/<date>-<topic>/` (gitignored) |
+| `test-automator`     | Turns the report's "Automate" cases into Playwright tests that follow the repo's conventions (`baseFixtures`, `HomePage` POM, web-first assertions), runs them three times for flakiness, and runs lint and type checks                                                            | `playwright-best-practices` | `e2e/` only                                        |
+
+Each agent preloads its skill through the `skills:` frontmatter field, so the playbook is in context from the start, and it opens the skill's reference files only when a step needs them.
+
+**Prerequisites**
+
+```bash
+docker compose up -d web                              # web + api + mongo (not plain `up`, which also starts the test runner)
+npx @playwright/mcp@0.0.86 install-browser chromium   # once, for the exploratory tester's browser
+```
+
+Approve the project's `playwright` MCP server (`.mcp.json`) when Claude Code prompts for it. It restricts the browser to `http://localhost:3000`.
+
+**Example: from requirement to regression test**
+
+1. **Explore** a feature against its requirements, from a `.feature` file, a doc, a Jira key or plain text:
+
+   ```text
+   > Use the exploratory-tester agent on e2e/features/home.feature
+   > Use the exploratory-tester agent on PROJ-123, focusing on deleting colors
+   > Use the exploratory-tester agent on "a user can add a color with a name of up to 30 characters"
+   ```
+
+   The agent returns a short summary (bugs as `B<n> · severity/priority · title`, residual risk, confidence) and the report path, for example `reports/exploratory/2026-12-05-home/report.md`. Its "Suggested follow-ups" list which cases are worth automating.
+
+2. **Review** the report. Decide which cases to automate and which bugs to file. Nothing is automated or filed without your say-so.
+
+3. **Automate** the cases you agreed to:
+
+   ```text
+   > Use the test-automator agent on reports/exploratory/2026-12-05-home/report.md
+   > Use the test-automator agent on reports/exploratory/2026-12-05-home/report.md, cases P2, N1 and E3 only
+   ```
+
+   The agent adds tests in the right place (for example error paths in `error-handling.spec.ts`, simulated slow or failing responses in `network-mocking.spec.ts`, Gherkin scenarios in `e2e/features/`) and returns a table of case → test → status. A case that documents a known bug becomes a `test.fail()` test annotated with its `B<n>` ID, so the suite stays green until the fix lands and then flags the test to be updated.
+
+4. **Review the diff and open a PR.** The automator leaves its changes uncommitted, and CI runs the full gate set (coverage, mutation testing, Allure flaky detection).
+
+**What each agent won't do**
+
+- `exploratory-tester` writes no scripts, injects no JavaScript and doesn't change tests, code or config. It may stop the local API and reseed to test failure paths, and it always restores the seed data at the end.
+- `test-automator` doesn't explore the app, change application code, `playwright.config.ts`, CI or snapshots, or weaken an assertion to make a test pass. It doesn't commit, push or file issues.
+
 ### 4. Guardrails for AI-Generated Tests
 
 - **Review every diff.** Treat agent output like a PR from a new team member.
@@ -2657,7 +2707,11 @@ packages/shared/                        # Monorepo shared package (@color-app/sh
 └── dependabot.yml       # Automated dependency updates
 .releaserc.json          # semantic-release plugin chain & branch config
 .claude/skills/
-└── playwright-best-practices/  # Vendored Claude Code skill (see AI-Assisted Test Automation)
+├── playwright-best-practices/  # Vendored Claude Code skill (see AI-Assisted Test Automation)
+└── exploratory-testing/        # Playbooks for the exploratory-tester agent
+.claude/agents/
+├── exploratory-tester.md       # Explores the local build, writes a report (no scripts)
+└── test-automator.md           # Turns the report's "Automate" cases into e2e/ tests
 CLAUDE.md                # Project instructions for Claude Code
 AGENTS.md                # Tool-agnostic AI agent instructions
 ```

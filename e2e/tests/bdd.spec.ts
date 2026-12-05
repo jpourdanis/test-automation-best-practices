@@ -1,6 +1,8 @@
 /* no test cases */
+// playwright-bdd requires the first step argument to be an object pattern (fixtures), so `{}` is intentional.
+/* eslint-disable no-empty-pattern */
 import { createBdd } from 'playwright-bdd'
-import { expect } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { HomePage } from '../pages/HomePage'
 
 /**
@@ -134,4 +136,205 @@ Then('the page title should be {string}', async ({}, title: string) => {
  */
 Then('the {string} button label should be {string}', async ({}, _color: string, label: string) => {
   await expect(homePage.page.locator('button.chip-main', { hasText: label })).toBeVisible()
+})
+
+// ---------------------------------------------------------------------------
+// Color picker modal steps (color-picker.feature)
+// ---------------------------------------------------------------------------
+
+/** Number of POST /api/colors requests seen by the current creation mock. */
+let creationRequests = 0
+/** Releases the held POST when the creation mock was registered with a delay. */
+let releaseCreation: () => void = () => {}
+
+/**
+ * Route mock — POST /api/colors answers 201 with the submitted color, and the
+ * follow-up GET /api/colors returns the real list plus that color. Nothing is
+ * written to the database. With `delayed`, the POST is held until released.
+ */
+async function mockColorCreation(page: Page, delayed = false) {
+  creationRequests = 0
+  const gate = delayed ? new Promise<void>((resolve) => (releaseCreation = resolve)) : Promise.resolve()
+  let created: { name: string; hex: string } | null = null
+  await page.route('**/api/colors', async (route) => {
+    if (route.request().method() === 'POST') {
+      creationRequests++
+      const body = route.request().postDataJSON()
+      await gate
+      created = { name: body.name, hex: body.hex }
+      return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(created) })
+    }
+    const res = await route.fetch()
+    const list = await res.json()
+    return route.fulfill({ response: res, json: created ? [...list, created] : list })
+  })
+}
+
+/**
+ * Given Step: Route mock — creation succeeds without touching the database.
+ */
+Given('the API accepts new colors', async ({ page }) => {
+  await mockColorCreation(page)
+})
+
+/**
+ * Given Step: Route mock — creation is held in flight until released.
+ */
+Given('the API delays color creation', async ({ page }) => {
+  await mockColorCreation(page, true)
+})
+
+/**
+ * Given Step: Route mock — POST /api/colors fails with the given status.
+ * An empty error string sends a body without an `error` field.
+ */
+Given(
+  'the API rejects color creation with status {int} and error {string}',
+  async ({ page }, status: number, error: string) => {
+    const body = JSON.stringify(error ? { error } : {})
+    await page.route('**/api/colors', (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({ status, contentType: 'application/json', body })
+        : route.continue()
+    )
+  }
+)
+
+/**
+ * Given Step: Route mock — POST /api/colors fails at the network level.
+ */
+Given('the API is unreachable for color creation', async ({ page }) => {
+  await page.route('**/api/colors', (route) =>
+    route.request().method() === 'POST' ? route.abort('connectionrefused') : route.continue()
+  )
+})
+
+/**
+ * When Step: Open the picker. Uses the class rather than the label so it works in every language.
+ */
+When('I open the color picker', async () => {
+  await homePage.page.locator('.btn-add').click()
+})
+
+/**
+ * When Step: Close the picker through one of its dismissal paths.
+ */
+When('I close the color picker with the {string}', async ({}, method: string) => {
+  switch (method) {
+    case 'close button':
+      await homePage.pickerCloseBtn.click()
+      break
+    case 'Cancel button':
+      await homePage.pickerCancelBtn.click()
+      break
+    case 'Escape key':
+      await homePage.page.keyboard.press('Escape')
+      break
+    case 'backdrop':
+      await homePage.page.mouse.click(5, 5)
+      break
+    default:
+      throw new Error(`Unknown close method: ${method}`)
+  }
+})
+
+When('I click inside the color picker card', async () => {
+  await homePage.pickerCard.click({ position: { x: 10, y: 10 } })
+})
+
+When('I enter the color name {string}', async ({}, name: string) => {
+  await homePage.pickerNameInput.fill(name)
+})
+
+When('I enter the hex value {string}', async ({}, hex: string) => {
+  await homePage.pickerHexInput.fill(hex)
+})
+
+When('I set the lightness to {int}', async ({}, lightness: number) => {
+  await homePage.pickerLightnessSlider.fill(String(lightness))
+})
+
+/**
+ * When Step: Click the primary picker button. Uses the class so it works in every language.
+ */
+When('I submit the color picker', async () => {
+  await homePage.page.locator('.picker-card .btn-primary').click()
+})
+
+When('I press Enter in the color name field', async () => {
+  await homePage.pickerNameInput.press('Enter')
+})
+
+When('the color creation request completes', async () => {
+  releaseCreation()
+})
+
+Then('the color picker should be open', async () => {
+  await expect(homePage.pickerCard).toBeVisible()
+})
+
+Then('the color picker should be closed', async () => {
+  await expect(homePage.pickerCard).toBeHidden()
+})
+
+Then('the color picker title should be {string}', async ({}, title: string) => {
+  await expect(homePage.pickerTitle).toHaveText(title)
+})
+
+Then('the color name field should be empty', async () => {
+  await expect(homePage.pickerNameInput).toHaveValue('')
+})
+
+Then('the color name field should contain {int} characters', async ({}, length: number) => {
+  expect((await homePage.pickerNameInput.inputValue()).length).toBe(length)
+})
+
+Then('the color preview should show {string}', async ({}, hex: string) => {
+  await expect(homePage.pickerPreviewHex).toHaveText(hex)
+})
+
+Then('I should see the color picker error {string}', async ({}, message: string) => {
+  await expect(homePage.pickerFieldErrors).toHaveText(message)
+})
+
+Then('the color picker should show no field errors', async () => {
+  await expect(homePage.pickerFieldErrors).toHaveCount(0)
+})
+
+/**
+ * Then Step: The server error banner also renders an aria-hidden "!" icon, hence toContainText.
+ */
+Then('I should see the color picker server error {string}', async ({}, message: string) => {
+  await expect(homePage.pickerServerError).toContainText(message)
+})
+
+Then('the color picker server error should not be shown', async () => {
+  await expect(homePage.pickerServerError).toHaveCount(0)
+})
+
+Then('the {string} color chip should be visible', async ({}, name: string) => {
+  await expect(homePage.page.locator('button.chip-main', { hasText: name })).toBeVisible()
+})
+
+Then('the color picker submit button should show {string} and be disabled', async ({}, label: string) => {
+  const submit = homePage.page.locator('.picker-card .btn-primary')
+  await expect(submit).toHaveText(label)
+  await expect(submit).toBeDisabled()
+})
+
+Then('the color picker Cancel button should be disabled', async () => {
+  await expect(homePage.pickerCancelBtn).toBeDisabled()
+})
+
+/**
+ * Then Step: Counts intercepted POSTs. The request is held open, so there is no
+ * network-idle signal; a short settle lets any duplicate submissions arrive.
+ */
+Then('{int} color creation request(s) should have been sent', async ({}, count: number) => {
+  await homePage.page.waitForTimeout(500)
+  expect(creationRequests).toBe(count)
+})
+
+Then('focus should be inside the color picker', async () => {
+  await expect.poll(() => homePage.page.evaluate(() => !!document.activeElement?.closest('.picker-card'))).toBe(true)
 })
