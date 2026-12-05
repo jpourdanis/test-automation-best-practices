@@ -164,7 +164,7 @@ npm run generate:client    # Generate TypeScript API client from OpenAPI spec
 ### Frontend (`src/`)
 
 - React 19 + TypeScript color-picker app: `App.tsx`, `ColorPicker.tsx`, `ConfirmDialog.tsx`
-- i18n via i18next (English, Spanish, Greek) — locale source files in `packages/shared/locales/`
+- i18n via i18next (English, Spanish, Greek) — locale source files in `packages/shared/src/locales/`
 - Built with Vite (`vite.config.mts`); `INSTRUMENT_COVERAGE=1` adds Istanbul instrumentation for E2E coverage
 - Color conversion helpers (`hslToRgb`, `readableOn`, …) live in `@color-app/shared` and are shared with mobile and the E2E helpers
 - Unit tests co-located as `*.test.tsx/ts`
