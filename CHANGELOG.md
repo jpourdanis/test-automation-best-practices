@@ -1,3 +1,17 @@
+# [1.3.0](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.2.5...v1.3.0) (2026-12-05)
+
+
+### Bug Fixes
+
+* **api:** reconnect to MongoDB per request on Vercel ([e5b340a](https://github.com/jpourdanis/test-automation-best-practices/commit/e5b340a351e35fda8486761af815f1e8e6efb1f8))
+* constant-time reseed token check, pin MongoDB image ([f4a5c66](https://github.com/jpourdanis/test-automation-best-practices/commit/f4a5c667633fa98887f3dcf4288b60f957a60fa2))
+* **server:** compare reseed token without hashing ([027f7c0](https://github.com/jpourdanis/test-automation-best-practices/commit/027f7c0840443b55076a6e353c9c96f4cf0fd2ac))
+
+
+### Features
+
+* **mobile:** upgrade to Expo SDK 58 (React Native 0.88) ([edc5095](https://github.com/jpourdanis/test-automation-best-practices/commit/edc5095c6c42112b72ae27f35103e038c99154a2)), closes [#315](https://github.com/jpourdanis/test-automation-best-practices/issues/315)
+
 ## [1.2.5](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.2.4...v1.2.5) (2026-12-04)
 
 
