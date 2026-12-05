@@ -58,6 +58,7 @@ stop and report.
    - top residual risks
    - confidence
    - the report path
-   - opt-in follow-ups: which cases to automate, and which bugs to file in Jira
+   - opt-in follow-ups: which cases to automate (the caller can hand them to the `test-automator` agent), and
+     which bugs to file in Jira
 
 Be concise in working notes, rigorous in judgement, and explicit about uncertainty.

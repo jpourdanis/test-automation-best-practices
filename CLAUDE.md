@@ -116,6 +116,9 @@ it does not cover redirects); in the cloud environment the production host is al
   `npx @playwright/mcp@0.0.86 install-browser chromium`. In cloud sessions, set
   `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/opt/pw-browsers/chromium`.
 - Reports go to `reports/exploratory/` (gitignored).
+- To automate cases from a report, ask Claude to "use the test-automator agent on
+  `reports/exploratory/<date>-<topic>/report.md`". It preloads `playwright-best-practices`, writes only in `e2e/`,
+  and runs the new tests against the local build.
 
 ### Performance Testing
 
