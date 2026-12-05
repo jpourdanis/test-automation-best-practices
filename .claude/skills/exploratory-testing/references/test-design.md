@@ -65,7 +65,8 @@ There's no request mocking. Produce failures with the real stack, using the fixe
 
 Cases that would need **network simulation** (slow, out-of-order or malformed responses) can't be produced this
 way. List them under "Not tested — needs network simulation", with a suggested Playwright spec using
-`page.route()` (see `e2e/tests/network-mocking.spec.ts`). Don't write scripts to get round this.
+`page.route()` (see `e2e/tests/network-mocking.spec.ts` and
+`.claude/skills/playwright-best-practices/advanced/network-advanced.md`). Don't write scripts to get round this.
 
 ## 4. Coverage heuristic: SFDIPOT
 

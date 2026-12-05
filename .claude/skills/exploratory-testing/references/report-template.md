@@ -72,6 +72,19 @@ Data at end: <health-check output> → matches seed: yes/no
 2. File in Jira: <bug IDs>, linked to <key>
 ```
 
+When you name a spec for "How to cover" or "Automate", base it on the matching reference in
+`.claude/skills/playwright-best-practices/`. Read only the one you need, and only to name the pattern. Don't
+write the spec.
+
+| Gap | Reference |
+| --- | --- |
+| Slow, failing or out-of-order responses | `advanced/network-advanced.md` |
+| axe scans of states the a11y spec misses | `testing-patterns/accessibility.md` |
+| XSS, injection, CSP and other security checks | `testing-patterns/security-testing.md` |
+| Locale switching and translated text | `testing-patterns/i18n.md` |
+| Viewports, devices and touch | `advanced/mobile-testing.md` |
+| Intermittent findings | `debugging/flaky-tests.md` |
+
 ## Scales
 
 **Severity** (impact on users):
