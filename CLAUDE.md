@@ -45,7 +45,8 @@ If no `ctx_*` tools are listed in this session, use the native tools throughout.
 ### Development
 
 ```bash
-npm start              # React dev server (port 3000, requires backend separately)
+npm start              # Vite dev server (port 3000, proxies /api to localhost:5001)
+npm run preview        # Serve the production build from build/ (port 3000)
 docker compose up      # Full stack: mongo + api + web
 ```
 
@@ -68,7 +69,7 @@ npm run format         # Prettier format
 
 ```bash
 npm test                          # Playwright E2E (excludes visual specs)
-npm run test:unit                 # Jest unit tests (React + server)
+npm run test:unit                 # Jest unit tests for the web app (jest.config.js)
 npm run test:bdd                  # Cucumber/BDD scenarios
 npm run test:cross-browser        # Chrome + Firefox + Safari
 npm run test:api                  # API schema validation
@@ -130,7 +131,7 @@ npm run security:scan                   # All security scans combined
 ### OpenAPI / Code Generation
 
 ```bash
-npm run generate:openapi   # Generate openapi.json from server JSDoc
+npm run generate:openapi   # Write server/openapi.json from server/openapi.js (built from the Zod schemas)
 npm run generate:client    # Generate TypeScript API client from OpenAPI spec
 ```
 
@@ -147,14 +148,15 @@ npm run generate:client    # Generate TypeScript API client from OpenAPI spec
 
 - React 19 + TypeScript color-picker app: `App.tsx`, `ColorPicker.tsx`, `ConfirmDialog.tsx`
 - i18n via i18next (English, Spanish, Greek) — locale source files in `packages/shared/locales/`
-- Built with react-app-rewired + `config-overrides.js` (Babel Istanbul plugin for coverage)
+- Built with Vite (`vite.config.mts`); `INSTRUMENT_COVERAGE=1` adds Istanbul instrumentation for E2E coverage
+- Color conversion helpers (`hslToRgb`, `readableOn`, …) live in `@color-app/shared` and are shared with mobile and the E2E helpers
 - Unit tests co-located as `*.test.tsx/ts`
 - `src/__mocks__/@vercel/` — mock stubs for Vercel analytics/speed-insights
 
 ### Backend (`server/`)
 
 - Express 5 REST API with Mongoose/MongoDB
-- Zod for schema validation (schemas shared via `@color-app/shared`), Swagger for API docs (`/api-docs`)
+- Zod for schema validation (schemas shared via `@color-app/shared`); the OpenAPI spec (`server/openapi.js`) derives its request schemas from them via `z.toJSONSchema()` and is served at `/openapi.json` and `/api-docs`
 - Rate limiting via express-rate-limit
 - Jest unit tests (`*.test.js`) and integration tests (`*.int.test.js`) using Testcontainers (real MongoDB)
 - `scripts/generate-openapi.js` — generates `openapi.json` for client generation
@@ -215,41 +217,41 @@ npm run generate:client    # Generate TypeScript API client from OpenAPI spec
 
 ### Docker Compose
 
-Four services: `mongo` → `api` → `web` → `playwright`. The `playwright` service runs tests against the full stack. The `web` service uses Nginx to serve the React build and reverse-proxy API calls. The `web` build uses `USE_BABEL_PLUGIN_ISTANBUL=1` for E2E coverage; `.nyc_output` is mounted as a volume.
+Four services: `mongo` → `api` → `web` → `playwright`. The `playwright` service runs tests against the full stack. The `web` service uses Nginx to serve the React build and reverse-proxy API calls. The `web` build uses `INSTRUMENT_COVERAGE=1` so E2E runs collect Istanbul coverage into `.nyc_output`.
 
 ### CI/CD (`.github/workflows/`)
 
 Seven workflow files:
 
-| Workflow                    | Purpose                                                                              |
-| --------------------------- | ------------------------------------------------------------------------------------ |
-| `ci.yml`                    | Main pipeline: MegaLinter, SonarCloud, Jest, E2E, Percy, k6, Trivy, mutation, Allure |
-| `release.yml`               | Semantic release (runs after CI success on `main`)                                   |
-| `mobile-build.yml`          | iOS/Android builds on GitHub runners (via `mobile-native-build.yml`)                 |
-| `mobile-native-build.yml`   | Reusable local native build (prebuild + Gradle/xcodebuild), no EAS credits           |
-| `mobile-e2e.yml`            | Mobile E2E tests with WebdriverIO + Appium                                           |
-| `browserstack.yml`          | BrowserStack cloud cross-browser testing                                             |
-| `gemini-pipeline-fixer.yml` | CI pipeline maintenance automation                                                   |
+| Workflow                  | Purpose                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| `ci.yml`                  | Main pipeline: MegaLinter, SonarCloud, Jest, E2E, Percy, k6, Trivy, mutation, Allure |
+| `release.yml`             | Semantic release (runs after CI success on `main`)                                   |
+| `mobile-build.yml`        | iOS/Android builds on GitHub runners (via `mobile-native-build.yml`)                 |
+| `mobile-native-build.yml` | Reusable local native build (prebuild + Gradle/xcodebuild), no EAS credits           |
+| `mobile-e2e.yml`          | Mobile E2E tests with WebdriverIO + Appium                                           |
+| `browserstack.yml`        | BrowserStack cloud cross-browser testing                                             |
 
 ## Key Configuration Files
 
-| File                         | Purpose                                               |
-| ---------------------------- | ----------------------------------------------------- |
-| `playwright.config.ts`       | Playwright projects, reporters, webServer             |
-| `docker-compose.yml`         | Full stack orchestration                              |
-| `config-overrides.js`        | react-app-rewired (Istanbul instrumentation)          |
-| `sonar-project.properties`   | SonarCloud analysis config (sources: src, server)     |
-| `stryker.conf.json`          | Frontend mutation testing (70% break threshold)       |
-| `server/stryker.config.json` | Backend mutation testing config                       |
-| `.prettierrc`                | `semi: false`, `singleQuote: true`, `printWidth: 120` |
-| `nginx.conf`                 | Nginx reverse proxy for frontend container            |
-| `.releaserc.json`            | Semantic Release: changelog, npm, git, github plugins |
-| `.mega-linter.yml`           | MegaLinter config (scoped to src/ and server/)        |
-| `.percy.yml`                 | Percy visual regression configuration                 |
-| `browserstack.yml`           | BrowserStack tunnel and browser matrix config         |
-| `.checkov.yml`               | IaC security scanning (Checkov)                       |
-| `.cspell.json`               | Spell checking configuration                          |
-| `vercel.json`                | Vercel deployment configuration                       |
+| File                         | Purpose                                                    |
+| ---------------------------- | ---------------------------------------------------------- |
+| `playwright.config.ts`       | Playwright projects, reporters, webServer                  |
+| `docker-compose.yml`         | Full stack orchestration                                   |
+| `vite.config.mts`            | Vite build/dev server, API proxy, Istanbul instrumentation |
+| `jest.config.js`             | Web app unit test config (jsdom, Babel, asset stubs)       |
+| `sonar-project.properties`   | SonarCloud analysis config (sources: src, server)          |
+| `stryker.conf.json`          | Frontend mutation testing (70% break threshold)            |
+| `server/stryker.config.json` | Backend mutation testing config                            |
+| `.prettierrc`                | `semi: false`, `singleQuote: true`, `printWidth: 120`      |
+| `nginx.conf`                 | Nginx reverse proxy for frontend container                 |
+| `.releaserc.json`            | Semantic Release: changelog, npm, git, github plugins      |
+| `.mega-linter.yml`           | MegaLinter config (scoped to src/ and server/)             |
+| `.percy.yml`                 | Percy visual regression configuration                      |
+| `browserstack.yml`           | BrowserStack tunnel and browser matrix config              |
+| `.checkov.yml`               | IaC security scanning (Checkov)                            |
+| `.cspell.json`               | Spell checking configuration                               |
+| `vercel.json`                | Vercel deployment configuration                            |
 
 ## Environment Variables
 

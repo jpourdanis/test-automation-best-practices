@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
-import { readableOn, hexToRgb, hslToRgb, rgbToHex, rgbToHsl, paintWheelPixel, ColorPicker } from './ColorPicker'
+import { readableOn, hexToRgb, hslToRgb, rgbToHex, rgbToHsl } from '@color-app/shared'
+import { paintWheelPixel, ColorPicker } from './ColorPicker'
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -268,36 +269,36 @@ describe('Utility Functions', () => {
 
   describe('readableOn', () => {
     test('returns #fff for black (very dark, L≈0)', () => {
-      expect(readableOn('#000000')).toBe('#fff')
+      expect(readableOn('#000000')).toBe('#ffffff')
     })
 
     test('returns #111 for white (very light, L=1)', () => {
-      expect(readableOn('#ffffff')).toBe('#111')
+      expect(readableOn('#ffffff')).toBe('#111111')
     })
 
     test('returns #111 for light-grey (L≈0.60, above 0.179 threshold)', () => {
-      expect(readableOn('#c8c8c8')).toBe('#111')
+      expect(readableOn('#c8c8c8')).toBe('#111111')
     })
 
     test('returns #111 for mid-grey (L≈0.35, black gives better contrast)', () => {
-      expect(readableOn('#a0a0a0')).toBe('#111')
+      expect(readableOn('#a0a0a0')).toBe('#111111')
     })
 
     test('returns #111 for a pale/pastel colour (high luminance)', () => {
-      expect(readableOn('#f0e68c')).toBe('#111') // khaki
+      expect(readableOn('#f0e68c')).toBe('#111111') // khaki
     })
 
     test('returns #111 for turquoise (L≈0.39, black gives better contrast)', () => {
-      expect(readableOn('#1abc9c')).toBe('#111')
+      expect(readableOn('#1abc9c')).toBe('#111111')
     })
 
     test('returns #fff for a very dark blue', () => {
-      expect(readableOn('#00008b')).toBe('#fff')
+      expect(readableOn('#00008b')).toBe('#ffffff')
     })
 
     test('returns #111 for an invalid/empty hex string (null rgb fallback)', () => {
-      expect(readableOn('')).toBe('#111')
-      expect(readableOn('notahex')).toBe('#111')
+      expect(readableOn('')).toBe('#111111')
+      expect(readableOn('notahex')).toBe('#111111')
     })
   })
 
@@ -485,7 +486,7 @@ describe('Component Tests', () => {
       render(<ColorPicker {...makeProps()} />)
       fireEvent.change(screen.getByPlaceholderText('e.g. Ocean'), { target: { value: '!!!bad' } })
       fireEvent.click(screen.getByRole('button', { name: 'Add color' }))
-      expect(screen.getByText('Letters, numbers, spaces, + only')).toBeInTheDocument()
+      expect(screen.getByText('Letters, numbers and spaces only')).toBeInTheDocument()
     })
 
     test('submit with duplicate name (client-side) shows duplicate error', () => {

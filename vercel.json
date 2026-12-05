@@ -1,6 +1,9 @@
 {
   "version": 2,
+  "framework": "vite",
   "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "build",
   "rewrites": [
     {
       "source": "/api-docs/swagger-ui.css",

@@ -1,5 +1,5 @@
 import { test, expect } from '../baseFixtures'
-import { convertHexToRGB, extractHexColor } from '../helper'
+import { convertHexToRGB } from '../helper'
 
 /**
  * Test Suite: Coverage Verification
@@ -44,7 +44,7 @@ test('check Turquoise ( #1abc9c) is the default background color.', async ({ pag
   const turquoiseHex = colors.find((c) => c.name === 'Turquoise')?.hex || '1abc9c'
   await expect(page.locator('text=Current color:')).toContainText(turquoiseHex)
 
-  let rgbColors = convertHexToRGB(`#${turquoiseHex}`)
+  const rgbColors = convertHexToRGB(`#${turquoiseHex}`)
   await expect(page.locator('header')).toHaveCSS(
     'background-color',
     `rgb(${rgbColors.red}, ${rgbColors.green}, ${rgbColors.blue})`

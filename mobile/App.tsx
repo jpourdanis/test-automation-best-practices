@@ -13,7 +13,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { StatusBar } from 'expo-status-bar'
 import { api } from './src/api/client'
-import { readableOn } from './src/colorUtils'
+import { readableOn } from '@color-app/shared'
 import { ColorPickerModal } from './src/components/ColorPickerModal'
 import { ConfirmDialog } from './src/components/ConfirmDialog'
 

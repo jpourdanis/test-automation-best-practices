@@ -1,3 +1,4 @@
+import type { Page, Route } from '@playwright/test'
 import { test, expect } from '../baseFixtures'
 
 const INITIAL_COLORS = [
@@ -10,8 +11,8 @@ const INITIAL_COLORS = [
  * Mock the GET /api/colors list endpoint with the given array.
  * Any prior route registration for the same pattern is overridden per Playwright's last-match rule.
  */
-async function mockColorList(page: any, colors = INITIAL_COLORS) {
-  await page.route('**/api/colors', async (route: any) => {
+async function mockColorList(page: Page, colors = INITIAL_COLORS) {
+  await page.route('**/api/colors', async (route: Route) => {
     if (route.request().method() === 'GET') {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(colors) })
     } else {
@@ -49,7 +50,7 @@ test.describe('Color Management — Add & Delete', () => {
   })
 
   test('clicking a chip makes it active', async ({ homePage, page }) => {
-    await page.route('**/api/colors/Red', async (route: any) => {
+    await page.route('**/api/colors/Red', async (route: Route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -107,7 +108,7 @@ test.describe('Color Management — Add & Delete', () => {
     const updatedList = [...INITIAL_COLORS, OCEAN]
 
     let getCallCount = 0
-    await page.route('**/api/colors', async (route: any) => {
+    await page.route('**/api/colors', async (route: Route) => {
       const method = route.request().method()
       if (method === 'POST') {
         await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(OCEAN) })
@@ -146,13 +147,13 @@ test.describe('Color Management — Add & Delete', () => {
     await homePage.openColorPicker()
     await homePage.pickerNameInput.fill('!!!invalid')
     await homePage.pickerSubmitBtn.click()
-    await expect(homePage.pickerCard.getByText('Letters, numbers, spaces, + only')).toBeVisible()
+    await expect(homePage.pickerCard.getByText('Letters, numbers and spaces only')).toBeVisible()
   })
 
   // ── add color: server errors ─────────────────────────────────────────────
 
   test('shows 409 duplicate error from server inside the picker', async ({ homePage, page }) => {
-    await page.route('**/api/colors', async (route: any) => {
+    await page.route('**/api/colors', async (route: Route) => {
       if (route.request().method() === 'POST') {
         await route.fulfill({
           status: 409,
@@ -175,7 +176,7 @@ test.describe('Color Management — Add & Delete', () => {
   })
 
   test('shows server-error message on 500 inside the picker', async ({ homePage, page }) => {
-    await page.route('**/api/colors', async (route: any) => {
+    await page.route('**/api/colors', async (route: Route) => {
       if (route.request().method() === 'POST') {
         await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({}) })
       } else {
@@ -222,7 +223,7 @@ test.describe('Color Management — Add & Delete', () => {
   test('successful delete removes the chip', async ({ homePage, page }) => {
     const remaining = [INITIAL_COLORS[0], INITIAL_COLORS[2]]
 
-    await page.route('**/api/colors/Red', async (route: any) => {
+    await page.route('**/api/colors/Red', async (route: Route) => {
       if (route.request().method() === 'DELETE') {
         await route.fulfill({
           status: 200,
@@ -235,7 +236,7 @@ test.describe('Color Management — Add & Delete', () => {
     })
     // After delete, GET /api/colors returns two colors
     let callCount = 0
-    await page.route('**/api/colors', async (route: any) => {
+    await page.route('**/api/colors', async (route: Route) => {
       callCount++
       await route.fulfill({
         status: 200,
@@ -256,7 +257,7 @@ test.describe('Color Management — Add & Delete', () => {
   test('deleting the active color switches background to the first remaining', async ({ homePage, page }) => {
     const remaining = [INITIAL_COLORS[1], INITIAL_COLORS[2]] // Red, Yellow
 
-    await page.route('**/api/colors/Turquoise', async (route: any) => {
+    await page.route('**/api/colors/Turquoise', async (route: Route) => {
       if (route.request().method() === 'DELETE') {
         await route.fulfill({
           status: 200,
@@ -268,7 +269,7 @@ test.describe('Color Management — Add & Delete', () => {
       }
     })
     let callCount = 0
-    await page.route('**/api/colors', async (route: any) => {
+    await page.route('**/api/colors', async (route: Route) => {
       callCount++
       await route.fulfill({
         status: 200,
@@ -288,7 +289,7 @@ test.describe('Color Management — Add & Delete', () => {
   })
 
   test('delete API error shows alert banner', async ({ homePage, page }) => {
-    await page.route('**/api/colors/Red', async (route: any) => {
+    await page.route('**/api/colors/Red', async (route: Route) => {
       if (route.request().method() === 'DELETE') {
         await route.fulfill({
           status: 500,

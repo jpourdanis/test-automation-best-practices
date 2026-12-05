@@ -491,6 +491,15 @@ describe('Server Unit Tests', () => {
       expect(res.body.error).toBe('Unauthorized')
     })
 
+    it('returns 401 for near-miss tokens of different and equal length', async () => {
+      const sameLengthWrong = validToken.slice(0, -1) + 'X'
+      for (const token of [validToken.slice(0, -1), validToken + 'x', sameLengthWrong]) {
+        const res = await request(app).post('/api/reseed').set('Authorization', `Bearer ${token}`)
+        expect(res.status).toBe(401)
+        expect(res.body.error).toBe('Unauthorized')
+      }
+    })
+
     it('returns 401 when Bearer scheme prefix is missing', async () => {
       const res = await request(app).post('/api/reseed').set('Authorization', validToken)
       expect(res.status).toBe(401)
@@ -1067,17 +1076,39 @@ describe('Server Unit Tests', () => {
       })
     })
 
-    describe('Swagger JSDoc Integration', () => {
-      it('kills apis array mutants by verifying JSDoc content is present', async () => {
+    describe('OpenAPI spec content', () => {
+      it('kills spec mutants by verifying endpoint descriptions are present', async () => {
         const res = await request(app).get('/openapi.json')
-        // This description comes from the JSDoc at line 238
+        // Descriptions come from server/openapi.js
         expect(res.body.paths['/api/colors'].get.description).toBe(
           'Returns the full list of colors stored in the database.'
         )
-        // This comes from line 270
         expect(res.body.paths['/api/colors/{name}'].get.description).toBe(
           'Looks up a color by its name (case-sensitive).'
         )
+      })
+
+      it('derives request schemas from the shared Zod schemas', async () => {
+        const { STRICT_NAME_REGEX } = require('@color-app/shared')
+        const res = await request(app).get('/openapi.json')
+        const { Color, UpdateColor } = res.body.components.schemas
+        expect(Color.properties.name.pattern).toBe(STRICT_NAME_REGEX.source)
+        expect(Color.properties.hex.pattern).toBe('^#[0-9A-Fa-f]{6}$')
+        expect(Color.required).toEqual(['name', 'hex'])
+        expect(Color.additionalProperties).toBe(false)
+        expect(Color.$schema).toBeUndefined()
+        expect(UpdateColor.required).toBeUndefined()
+        expect(UpdateColor.anyOf).toEqual([{ required: ['name'] }, { required: ['hex'] }])
+        expect(res.body.paths['/api/colors/{name}'].get.parameters[0].schema.pattern).toBe(STRICT_NAME_REGEX.source)
+      })
+
+      it('keeps the # in the hex description and documents the reseed endpoint', async () => {
+        const res = await request(app).get('/openapi.json')
+        expect(res.body.components.schemas.Color.properties.hex.description).toBe(
+          'Hex color code including the leading #'
+        )
+        expect(res.body.components.securitySchemes.bearerAuth).toEqual({ type: 'http', scheme: 'bearer' })
+        expect(res.body.paths['/api/reseed'].post.security).toEqual([{ bearerAuth: [] }])
       })
     })
 

@@ -23,19 +23,8 @@ jobs:
       - name: Install BrowserStack SDK
         run: npm install --ignore-scripts -D browserstack-node-sdk
 
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Playwright browsers
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install
-
-      - name: Install Playwright OS dependencies
-        run: npx playwright install-deps
+      - name: Setup Playwright
+        uses: ./.github/actions/setup-playwright
 
       - name: Run E2E tests on BrowserStack
         env:
@@ -65,21 +54,9 @@ jobs:
 
       - uses: ./.github/actions/setup-node-env
 
-      - name: Cache Playwright browsers
+      - name: Setup Playwright
         if: env.PERCY_TOKEN != ''
-        id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Playwright browsers
-        if: env.PERCY_TOKEN != '' && steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install
-
-      - name: Install Playwright OS dependencies
-        if: env.PERCY_TOKEN != ''
-        run: npx playwright install-deps
+        uses: ./.github/actions/setup-playwright
 
       - name: Run Percy Visual Regression Tests Against BrowserStack Production
         if: env.PERCY_TOKEN != ''

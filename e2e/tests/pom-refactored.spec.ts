@@ -1,5 +1,5 @@
 import { test, expect } from '../baseFixtures'
-import { convertHexToRGB, extractHexColor } from '../helper'
+import { convertHexToRGB } from '../helper'
 
 const colors = [
   { name: 'Turquoise', hex: '1abc9c' },

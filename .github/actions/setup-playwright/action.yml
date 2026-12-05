@@ -1,0 +1,29 @@
+name: "Setup Playwright"
+description: "Restores cached Playwright browsers (or installs them) and installs the OS dependencies they need. Run after setup-node-env."
+
+runs:
+  using: "composite"
+  steps:
+    - name: Cache Playwright browsers
+      id: playwright-cache
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+    # The preinstalled google-chrome apt source on ubuntu runners is
+    # frequently broken and makes `--with-deps` fail during apt-get update.
+    - name: Install Playwright browsers and OS dependencies
+      if: steps.playwright-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/google-chrome*.list
+        npx playwright install --with-deps
+
+    # Browsers come from the cache, but system libraries do not.
+    - name: Install Playwright OS dependencies
+      if: steps.playwright-cache.outputs.cache-hit == 'true'
+      shell: bash
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/google-chrome*.list
+        npx playwright install-deps

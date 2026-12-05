@@ -15,6 +15,72 @@
       "description": "Local development server"
     }
   ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Color": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9 ]*[a-zA-Z0-9])?$",
+            "minLength": 1,
+            "description": "Human-readable color name",
+            "example": "Turquoise"
+          },
+          "hex": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "description": "Hex color code including the leading #",
+            "example": "#1abc9c"
+          }
+        },
+        "required": ["name", "hex"],
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Error message"
+          }
+        }
+      },
+      "UpdateColor": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9 ]*[a-zA-Z0-9])?$",
+            "minLength": 1,
+            "description": "New name for the color",
+            "example": "Turquoise"
+          },
+          "hex": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "description": "New hex code for the color",
+            "example": "#1abc9c"
+          }
+        },
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": ["name"]
+          },
+          {
+            "required": ["hex"]
+          }
+        ]
+      }
+    }
+  },
   "paths": {
     "/api/colors": {
       "get": {
@@ -100,7 +166,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9\\x20]*[a-zA-Z0-9])?$"
+              "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9 ]*[a-zA-Z0-9])?$"
             },
             "description": "The color name to look up",
             "example": "Red"
@@ -146,7 +212,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9\\x20]*[a-zA-Z0-9])?$"
+              "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9 ]*[a-zA-Z0-9])?$"
             },
             "description": "Current name of the color to update",
             "example": "Turquoise"
@@ -205,7 +271,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9\\x20]*[a-zA-Z0-9])?$"
+              "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9 ]*[a-zA-Z0-9])?$"
             },
             "description": "Name of the color to delete",
             "example": "Yellow"
@@ -246,67 +312,56 @@
           }
         }
       }
-    }
-  },
-  "components": {
-    "schemas": {
-      "Color": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["name", "hex"],
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9\\x20]*[a-zA-Z0-9])?$",
-            "description": "Human-readable color name",
-            "example": "Turquoise"
-          },
-          "hex": {
-            "type": "string",
-            "pattern": "^#[0-9A-Fa-f]{6}$",
-            "description": "Hex color code including the leading",
-            "example": "#1abc9c"
-          }
-        }
-      },
-      "Error": {
-        "type": "object",
-        "properties": {
-          "error": {
-            "type": "string",
-            "description": "Error message"
-          }
-        }
-      },
-      "UpdateColor": {
-        "type": "object",
-        "additionalProperties": false,
-        "anyOf": [
+    },
+    "/api/reseed": {
+      "post": {
+        "summary": "Reseed the database with default colors",
+        "description": "Resets the database to the default seed state (Turquoise, Red, Yellow). Requires a valid Bearer token via the Authorization header. Intended for use in test suite before/beforeEach hooks to guarantee a clean state.\n",
+        "tags": ["Admin"],
+        "security": [
           {
-            "required": ["name"]
-          },
-          {
-            "required": ["hex"]
+            "bearerAuth": []
           }
         ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9\\x20]*[a-zA-Z0-9])?$",
-            "description": "New name for the color",
-            "example": "Turquoise"
+        "responses": {
+          "200": {
+            "description": "Database reseeded successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Database reseeded successfully"
+                    }
+                  }
+                }
+              }
+            }
           },
-          "hex": {
-            "type": "string",
-            "pattern": "^#[0-9A-Fa-f]{6}$",
-            "description": "New hex code for the color",
-            "example": "#1abc9c"
+          "401": {
+            "description": "Unauthorized — missing or invalid Bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed to reseed database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
     }
-  },
-  "tags": []
+  }
 }
