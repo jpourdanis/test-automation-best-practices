@@ -33,7 +33,8 @@ describe('Server Integration Tests (Testcontainers)', () => {
     }
 
     // Start a real MongoDB container
-    mongodbContainer = await new MongoDBContainer('mongo:7.0.5').start()
+    // Match production (Atlas runs MongoDB 8.0.39; 8.0.38 is the newest image on Docker Hub).
+    mongodbContainer = await new MongoDBContainer('mongo:8.0.38').start()
     const uri = `${mongodbContainer.getConnectionString()}?directConnection=true`
     // Set environment variable for the app to use
     process.env.MONGO_URI = uri
