@@ -100,6 +100,26 @@ npm run test:e2e:ios       # WebdriverIO + Appium on iOS
 npm run test:e2e:android   # WebdriverIO + Appium on Android
 ```
 
+### Exploratory Testing (local build only)
+
+The `exploratory-tester` agent (`.claude/agents/exploratory-tester.md`, playbooks in
+`.claude/skills/exploratory-testing/`) explores the **local build at `http://localhost:3000`** against
+requirements, by real browser interaction through the Playwright MCP server. It writes no scripts and never touches
+production. `.mcp.json` restricts the browser to `http://localhost:3000` (a guard rail, not a security boundary —
+it does not cover redirects); in the cloud environment the production host is also blocked at the network level.
+
+- Start the stack (`docker compose up -d web` — not plain `up`, which also starts the Playwright test runner), then ask Claude to "use the exploratory-tester agent on
+  `e2e/features/home.feature`".
+- To test failure paths it may stop and start the API and reseed (`docker compose restart api`). It always restores
+  the stack at the end.
+- Approve the project MCP server when Claude Code prompts. Locally, install its browser once with
+  `npx @playwright/mcp@0.0.86 install-browser chromium`. In cloud sessions, set
+  `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/opt/pw-browsers/chromium`.
+- Reports go to `reports/exploratory/` (gitignored).
+- To automate cases from a report, ask Claude to "use the test-automator agent on
+  `reports/exploratory/<date>-<topic>/report.md`". It preloads `playwright-best-practices`, writes only in `e2e/`,
+  and runs the new tests against the local build.
+
 ### Performance Testing
 
 ```bash
@@ -141,13 +161,13 @@ npm run generate:client    # Generate TypeScript API client from OpenAPI spec
 
 - TypeScript-first package built with tsup
 - Exports Zod schemas, shared types, and a generated API client
-- Locales (EN/ES/EL) consumed by both frontend and mobile — `packages/shared/locales/`
+- Locales (EN/ES/EL) consumed by both frontend and mobile — `packages/shared/src/locales/`
 - `generate:client` regenerates the API client from `server/openapi.json`
 
 ### Frontend (`src/`)
 
 - React 19 + TypeScript color-picker app: `App.tsx`, `ColorPicker.tsx`, `ConfirmDialog.tsx`
-- i18n via i18next (English, Spanish, Greek) — locale source files in `packages/shared/locales/`
+- i18n via i18next (English, Spanish, Greek) — locale source files in `packages/shared/src/locales/`
 - Built with Vite (`vite.config.mts`); `INSTRUMENT_COVERAGE=1` adds Istanbul instrumentation for E2E coverage
 - Color conversion helpers (`hslToRgb`, `readableOn`, …) live in `@color-app/shared` and are shared with mobile and the E2E helpers
 - Unit tests co-located as `*.test.tsx/ts`
