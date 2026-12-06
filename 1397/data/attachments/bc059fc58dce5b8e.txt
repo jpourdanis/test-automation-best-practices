@@ -1,0 +1,2 @@
+[NETWORK ERROR] should handle missing image gracefully by showing alt text: GET https://test-automation-best-practices.vercel.app/assets/logo-DQOnMhJS.svg - net::ERR_FAILED
+[CONSOLE ERROR] should handle missing image gracefully by showing alt text: Failed to load resource: net::ERR_FAILED

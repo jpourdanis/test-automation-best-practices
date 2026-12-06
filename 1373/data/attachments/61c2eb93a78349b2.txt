@@ -1,1 +1,0 @@
-[API ERROR] should load the application and verify core functionality across browsers: 500 GET https://test-automation-best-practices.vercel.app/api/colors
