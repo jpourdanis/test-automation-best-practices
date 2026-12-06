@@ -1,3 +1,25 @@
+# [1.4.0](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.3.0...v1.4.0) (2026-12-06)
+
+
+### Bug Fixes
+
+* **exploratory:** readiness via log timestamps, start only from seed data, unique case IDs ([907a752](https://github.com/jpourdanis/test-automation-best-practices/commit/907a752625d8a8c0871bd05607016f78aa0d9e36))
+* **explore:** address review — honest boundary wording, compose web only, evidence paths ([daf9147](https://github.com/jpourdanis/test-automation-best-practices/commit/daf9147b42b933d0556cf35810a4fa65a6e197ef))
+* **explore:** seed-complete readiness signal, honest axe coverage, header command ([998bdda](https://github.com/jpourdanis/test-automation-best-practices/commit/998bddaf43e2e545e9f5911e76ca1db7b7cfaf3b))
+* **explore:** seed-done check uses the latest API start, not a 3-minute window ([a901ae6](https://github.com/jpourdanis/test-automation-best-practices/commit/a901ae653f1da34a1ff4897afe34b4ac96e0fc79))
+* **explore:** wait for API readiness after reseed; valid synthetic name example ([d393da8](https://github.com/jpourdanis/test-automation-best-practices/commit/d393da8a98163a2e1d65bd59f41c55ed6f5871d9))
+
+
+### Features
+
+* **explore:** add exploratory-tester agent ([7a9b4d1](https://github.com/jpourdanis/test-automation-best-practices/commit/7a9b4d162cf906379f71f4e9199d80488a4fe74f))
+* **explore:** add guarded Playwright harness ([3a4e748](https://github.com/jpourdanis/test-automation-best-practices/commit/3a4e748a8acded9b43e67fef3f7f4ddc1ded9f9f))
+* **explore:** add MCP-mode request guard ([9af5397](https://github.com/jpourdanis/test-automation-best-practices/commit/9af53973cb6f20b1fb2dcf51e2fe146f724b0f5c))
+* **explore:** add read-only policy module and config ([384846c](https://github.com/jpourdanis/test-automation-best-practices/commit/384846c851783114e841e939b1b3d01fc7074b20))
+* **explore:** add test-automator agent and document both agents ([6da325d](https://github.com/jpourdanis/test-automation-best-practices/commit/6da325d57a6a4525c7a510a40924cb57968a463d))
+* **explore:** local-only interactive exploratory-tester agent ([30f887b](https://github.com/jpourdanis/test-automation-best-practices/commit/30f887bc3c99add8026bf06e56555d532d552fc7))
+* **explore:** preload exploratory-testing skill; link playwright-best-practices refs ([7e1b326](https://github.com/jpourdanis/test-automation-best-practices/commit/7e1b32625d2bfb8c654ae56cc31fa4092d209d23))
+
 # [1.3.0](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.2.5...v1.3.0) (2026-12-05)
 
 
