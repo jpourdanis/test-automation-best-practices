@@ -1,0 +1,33 @@
+     ✓ Homepage header is visible
+     ✓ Yellow color updated successfully
+     ✓ Header still visible after language toggle
+     ✓ Red color updated successfully
+     ✓ Turquoise color updated successfully
+
+     browser_data_received..........: 489 kB  12 kB/s
+     browser_data_sent..............: 33 kB   800 B/s
+     browser_http_req_duration......: avg=5.59ms   min=25µs     med=3.42ms   max=53.99ms  p(90)=13.09ms  p(95)=13.8ms  
+     browser_http_req_failed........: 0.00%   ✓ 0                    ✗ 99 
+     browser_web_vital_cls..........: avg=0.008825 min=0        med=0.012131 max=0.012151 p(90)=0.012131 p(95)=0.012141
+     browser_web_vital_fcp..........: avg=78.54ms  min=40ms     med=44ms     max=364ms    p(90)=72ms     p(95)=218ms   
+     browser_web_vital_inp..........: avg=33.45ms  min=16ms     med=32ms     max=64ms     p(90)=48ms     p(95)=56ms    
+     browser_web_vital_lcp..........: avg=80ms     min=40ms     med=44ms     max=364ms    p(90)=76ms     p(95)=220ms   
+     browser_web_vital_ttfb.........: avg=2.9ms    min=1.59ms   med=2.2ms    max=9.8ms    p(90)=3.39ms   p(95)=6.6ms   
+     checks.........................: 100.00% ✓ 33                   ✗ 0  
+     data_received..................: 348 B   8.36253257405228 B/s
+     data_sent......................: 80 B    1.9224212813913286 B/s
+     http_req_blocked...............: avg=219.14µs min=219.14µs med=219.14µs max=219.14µs p(90)=219.14µs p(95)=219.14µs
+     http_req_connecting............: avg=145.51µs min=145.51µs med=145.51µs max=145.51µs p(90)=145.51µs p(95)=145.51µs
+   ✓ http_req_duration..............: avg=3.03ms   min=3.03ms   med=3.03ms   max=3.03ms   p(90)=3.03ms   p(95)=3.03ms  
+       { expected_response:true }...: avg=3.03ms   min=3.03ms   med=3.03ms   max=3.03ms   p(90)=3.03ms   p(95)=3.03ms  
+     http_req_failed................: 0.00%   ✓ 0                    ✗ 1  
+     http_req_receiving.............: avg=44.56µs  min=44.56µs  med=44.56µs  max=44.56µs  p(90)=44.56µs  p(95)=44.56µs 
+     http_req_sending...............: avg=29.28µs  min=29.28µs  med=29.28µs  max=29.28µs  p(90)=29.28µs  p(95)=29.28µs 
+     http_req_tls_handshaking.......: avg=0s       min=0s       med=0s       max=0s       p(90)=0s       p(95)=0s      
+     http_req_waiting...............: avg=2.96ms   min=2.96ms   med=2.96ms   max=2.96ms   p(90)=2.96ms   p(95)=2.96ms  
+     http_reqs......................: 1       0.02403/s
+     iteration_duration.............: avg=34.86s   min=34.86s   med=34.86s   max=34.86s   p(90)=34.86s   p(95)=34.86s  
+     iterations.....................: 1       0.02403/s
+   ✓ successful_actions_rate........: 100.00% ✓ 11                   ✗ 0  
+     vus............................: 1       min=1                  max=1
+     vus_max........................: 1       min=1                  max=1
