@@ -1,0 +1,1 @@
+[NETWORK ERROR] handle initial fetch with empty data: GET https://test-automation-best-practices.vercel.app/assets/logo-DQOnMhJS.svg - Load request cancelled
