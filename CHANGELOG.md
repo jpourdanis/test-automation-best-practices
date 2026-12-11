@@ -1,3 +1,10 @@
+## [1.4.1](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.4.0...v1.4.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **deps:** upgrade mongodb-memory-server to ^12.0.0 ([bdf8658](https://github.com/jpourdanis/test-automation-best-practices/commit/bdf865881b52e295fa1ec72ddf317f2e2949731a))
+
 # [1.4.0](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.3.0...v1.4.0) (2026-12-06)
 
 
