@@ -1,0 +1,36 @@
+     █ Catalog Browsing
+
+       ✓ List colors status is 200
+       ✓ Response is an array
+       ✓ Contains at least one color
+
+     █ Color Management
+
+       ✓ Color creation status is 201
+       ✓ Retrieve color status is 200
+       ✓ Retrieved correct hex
+       ✓ Update color status is 200
+       ✓ Updated hex matches
+       ✓ Delete color status is 200
+
+     checks.........................: 100.00% ✓ 441      ✗ 0  
+     data_received..................: 81 kB   268 B/s
+     data_sent......................: 24 kB   78 B/s
+     group_duration.................: avg=512.29ms min=145.17ms med=710.28ms max=1.17s    p(90)=869.89ms p(95)=880.58ms
+     http_req_blocked...............: avg=1.12ms   min=140ns    med=270ns    max=97.39ms  p(90)=321ns    p(95)=331ns   
+     http_req_connecting............: avg=483.05µs min=0s       med=0s       max=33.44ms  p(90)=0s       p(95)=0s      
+   ✓ http_req_duration..............: avg=203.92ms min=140.83ms med=170.57ms max=656.68ms p(90)=261.94ms p(95)=276.01ms
+       { expected_response:true }...: avg=203.92ms min=140.83ms med=170.57ms max=656.68ms p(90)=261.94ms p(95)=276.01ms
+     http_req_failed................: 0.00%   ✓ 0        ✗ 246
+     http_req_receiving.............: avg=91.85µs  min=14.9µs   med=46.86µs  max=8.32ms   p(90)=111.65µs p(95)=139.72µs
+     http_req_sending...............: avg=32.98µs  min=16.21µs  med=34.38µs  max=62.68µs  p(90)=48.63µs  p(95)=50.86µs 
+     http_req_tls_handshaking.......: avg=493.9µs  min=0s       med=0s       max=32.21ms  p(90)=0s       p(95)=0s      
+     http_req_waiting...............: avg=203.8ms  min=140.66ms med=170.46ms max=656.59ms p(90)=261.78ms p(95)=275.92ms
+     http_reqs......................: 246     0.811368/s
+     iteration_duration.............: avg=15.76s   min=12.96s   med=15.91s   max=18.98s   p(90)=18.51s   p(95)=18.81s  
+     iterations.....................: 49      0.161614/s
+   ✓ rate_limited_requests..........: 0       0/s
+     successful_actions_count.......: 49      0.161614/s
+   ✓ successful_actions_rate........: 100.00% ✓ 49       ✗ 0  
+     vus............................: 1       min=1      max=3
+     vus_max........................: 3       min=3      max=3
