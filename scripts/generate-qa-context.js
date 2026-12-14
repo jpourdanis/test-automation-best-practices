@@ -171,6 +171,7 @@ function extractLocales() {
 
 function needsQuotes(str) {
   if (str === '') return true
+  if (/[\r\n]/.test(str)) return true
   if (/^(true|false|null|yes|no|on|off|~)$/i.test(str)) return true
   if (/^[+-]?\d+(\.\d+)?$/.test(str)) return true
   if (/[:#[\]{}&*!|>'"%@`,?\\]|^\s|\s$|^[-?]/.test(str)) return true
@@ -273,8 +274,9 @@ if (checkOnly) {
     console.error(`Missing ${path.relative(root, outputPath)}. Run: npm run qa:context`)
     process.exit(1)
   }
+  const normalizeEol = (text) => text.replace(/\r\n/g, '\n')
   const existing = fs.readFileSync(outputPath, 'utf8')
-  if (existing !== generated) {
+  if (normalizeEol(existing) !== normalizeEol(generated)) {
     console.error(`${path.relative(root, outputPath)} is stale. Run: npm run qa:context`)
     process.exit(1)
   }

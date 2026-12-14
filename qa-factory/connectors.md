@@ -43,7 +43,9 @@ The server is restricted to `--allowed-origins http://localhost:3000`. Never poi
 1. Approve the `atlassian` server from `.mcp.json` when your MCP client prompts.
 2. Run `/mcp` inside Claude Code (or your MCP client's connector menu) and complete the **OAuth 2.1** sign-in with your Atlassian Cloud account.
 3. Each engineer authenticates with their own Atlassian permissions — Jira project access and Confluence space access are enforced server-side.
-4. Set `JIRA_BASE_URL` in your local `.env` or GitHub Actions variables (for example `https://your-company.atlassian.net`) so Allure `@jira:` tags in [`playwright.config.ts`](../playwright.config.ts) resolve to your real Jira instance.
+4. Set `JIRA_BASE_URL` so Allure `@jira:` tags in [`playwright.config.ts`](../playwright.config.ts) resolve to your real Jira instance:
+   - **GitHub Actions CI:** add a repository variable `JIRA_BASE_URL` (for example `https://your-company.atlassian.net`) — [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) maps `vars.JIRA_BASE_URL` into the job environment automatically.
+   - **Local runs:** export it in your shell before running Playwright (e.g., `export JIRA_BASE_URL="https://your-company.atlassian.net"`), since `playwright.config.ts` does not auto-load `.env`.
 
 > **Alternative (Jira / Confluence Server & Data Center):** Atlassian's hosted `/v2/mcp` endpoint supports Atlassian Cloud only. For Server/Data Center, replace the `atlassian` entry in your local override with the self-hosted `ghcr.io/sooperset/mcp-atlassian` Docker container using personal access tokens.
 
