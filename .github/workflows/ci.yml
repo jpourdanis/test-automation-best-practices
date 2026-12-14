@@ -123,6 +123,9 @@ jobs:
       - name: Check mobile's vendored shared package is up to date
         run: npm run vendor:shared:check
 
+      - name: Check QA Factory resolved-context.yml is up to date
+        run: npm run qa:context:check
+
       - name: Run Backend Unit Tests
         env:
           JEST_JUNIT_OUTPUT_NAME: junit-api-unit-tests.xml

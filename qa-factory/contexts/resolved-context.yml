@@ -1,0 +1,184 @@
+# AUTO-GENERATED — DO NOT EDIT MANUALLY.
+# Regenerate with: npm run qa:context
+# Verify freshness:  npm run qa:context:check
+schema_version: 1
+generator: scripts/generate-qa-context.js
+project:
+  name: test-automation-best-practices
+  local_web_url: "http://localhost:3000"
+  local_api_url: "http://localhost:5001"
+  seed_colors:
+    - name: Turquoise
+      hex: "#1abc9c"
+    - name: Red
+      hex: "#e74c3c"
+    - name: Yellow
+      hex: "#f1c40f"
+  locales: [el, en, es]
+connectors:
+  - name: atlassian
+    transport: http
+    url: "https://mcp.atlassian.com/v2/mcp"
+  - name: github
+    transport: http
+    url: "https://api.githubcopilot.com/mcp/"
+    toolsets: "repos,issues,pull_requests,actions"
+  - name: playwright
+    transport: stdio
+    command: npx
+    allowed_origins: "http://localhost:3000"
+api_contract:
+  source: server/openapi.json
+  title: Colors API
+  version: 1.0.0
+  endpoints:
+    - method: GET
+      path: /api/colors
+      summary: Retrieve all colors
+      responses: ["200", "500"]
+    - method: POST
+      path: /api/colors
+      summary: Create a new color
+      responses: ["201", "400", "409", "429", "500"]
+    - method: DELETE
+      path: "/api/colors/{name}"
+      summary: Delete a color by name
+      responses: ["200", "400", "404", "500"]
+    - method: GET
+      path: "/api/colors/{name}"
+      summary: Retrieve a single color by name
+      responses: ["200", "400", "404", "500"]
+    - method: PUT
+      path: "/api/colors/{name}"
+      summary: Update an existing color
+      responses: ["200", "400", "404", "409", "500"]
+    - method: POST
+      path: /api/reseed
+      summary: Reseed the database with default colors
+      responses: ["200", "401", "500"]
+      auth: [bearerAuth]
+  schemas:
+    - name: Color
+      fields:
+        - name: hex
+          type: string
+          pattern: "^#[0-9A-Fa-f]{6}$"
+        - name: name
+          type: string
+          pattern: "^[a-zA-Z0-9]([a-zA-Z0-9 ]*[a-zA-Z0-9])?$"
+      required: [hex, name]
+    - name: Error
+      fields:
+        - name: error
+          type: string
+    - name: UpdateColor
+      fields:
+        - name: hex
+          type: string
+          pattern: "^#[0-9A-Fa-f]{6}$"
+        - name: name
+          type: string
+          pattern: "^[a-zA-Z0-9]([a-zA-Z0-9 ]*[a-zA-Z0-9])?$"
+frontend:
+  components: [src/App.tsx, src/ColorPicker.tsx, src/ConfirmDialog.tsx]
+  page_objects:
+    - file: e2e/pages/HomePage.ts
+      locators:
+        - addColorBtn
+        - confirmCancelBtn
+        - confirmCard
+        - confirmDeleteBtn
+        - currentColorText
+        - header
+        - pickerCancelBtn
+        - pickerCard
+        - pickerCloseBtn
+        - pickerFieldErrors
+        - pickerHexInput
+        - pickerLightnessSlider
+        - pickerNameInput
+        - pickerPreviewHex
+        - pickerServerError
+        - pickerSubmitBtn
+        - pickerTitle
+        - redBtn
+        - turquoiseBtn
+        - yellowBtn
+      methods:
+        - clickColorButton
+        - clickDeleteChip
+        - deleteColor
+        - getCurrentColorText
+        - goto
+        - openColorPicker
+test_inventory:
+  e2e_specs:
+    - e2e/tests/a11y.spec.ts
+    - e2e/tests/api.spec.ts
+    - e2e/tests/bdd.spec.ts
+    - e2e/tests/color-management.spec.ts
+    - e2e/tests/coverage.spec.ts
+    - e2e/tests/cross-browser.spec.ts
+    - e2e/tests/data-driven.spec.ts
+    - e2e/tests/error-handling.spec.ts
+    - e2e/tests/hybrid.spec.ts
+    - e2e/tests/network-mocking.spec.ts
+    - e2e/tests/pom-refactored.spec.ts
+    - e2e/tests/random-data.spec.ts
+    - e2e/tests/security.spec.ts
+    - e2e/tests/visual.spec.ts
+  bdd_features:
+    - file: e2e/features/color-picker.feature
+      scenarios: 21
+      expected_fail_tags: 2
+      jira_keys:
+        - UI-900
+        - UI-901
+        - UI-902
+        - UI-903
+        - UI-910
+        - UI-911
+        - UI-912
+        - UI-913
+        - UI-920
+        - UI-921
+        - UI-922
+        - UI-930
+        - UI-931
+        - UI-932
+        - UI-940
+        - UI-941
+        - UI-942
+        - UI-950
+        - UI-951
+        - UI-960
+        - UI-970
+    - file: e2e/features/error-handling.feature
+      scenarios: 3
+      expected_fail_tags: 0
+      jira_keys: [UI-789, UI-790, UI-791]
+    - file: e2e/features/home.feature
+      scenarios: 1
+      expected_fail_tags: 0
+      jira_keys: [UI-456]
+    - file: e2e/features/i18n.feature
+      scenarios: 2
+      expected_fail_tags: 0
+      jira_keys: [UI-123, UI-124]
+  frontend_unit_tests:
+    - src/App.test.tsx
+    - src/ColorPicker.test.tsx
+    - src/colorUtils.test.ts
+    - src/ConfirmDialog.test.tsx
+    - src/i18n.test.ts
+  backend_tests:
+    - server/db.int.test.js
+    - server/db.test.js
+    - server/index.int.test.js
+    - server/index.test.js
+factory_assets:
+  agents: [.claude/agents/exploratory-tester.md, .claude/agents/test-automator.md]
+  skills:
+    - .claude/skills/exploratory-testing/SKILL.md
+    - .claude/skills/playwright-best-practices/SKILL.md
+  memories: [qa-factory/memories/001-avoid-hard-sleeps-and-reuse-pom.md]

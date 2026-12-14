@@ -1,0 +1,33 @@
+# Per-ticket context template for AI QA Factory sessions.
+# Copy to reports/exploratory/<date>-<ticket>/service-context.yml (gitignored)
+# when starting Stage 1 (Bug Triage) or Stage 2 (Shift-Left Requirement Challenging).
+
+ticket:
+  jira_key: "UI-000"
+  jira_summary: ""
+  confluence_page_id: ""
+  confluence_page_url: ""
+  github_pr: ""
+
+scope:
+  affected_layers:
+    - unit
+    - api
+    - e2e
+  affected_endpoints:
+    - "POST /api/colors"
+  affected_components:
+    - src/App.tsx
+    - src/ColorPicker.tsx
+  affected_e2e_specs:
+    - e2e/tests/color-management.spec.ts
+
+impact_map:
+  must_run: []
+  should_run: []
+  safety_net: []
+
+linked_memories:
+  - qa-factory/memories/001-avoid-hard-sleeps-and-reuse-pom.md
+
+open_gaps: []

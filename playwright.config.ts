@@ -168,7 +168,7 @@ const config: PlaywrightTestConfig = {
               ],
               links: {
                 issue: {
-                  urlTemplate: 'https://your-company.atlassian.net/browse/%s',
+                  urlTemplate: `${(process.env.JIRA_BASE_URL || 'https://your-company.atlassian.net').replace(/\/+$/, '')}/browse/%s`,
                   nameTemplate: 'Jira: %s'
                 }
               }
