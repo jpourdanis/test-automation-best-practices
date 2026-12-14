@@ -1,0 +1,5 @@
+# Memory 001 — Avoid Hard Sleeps and Reuse `HomePage` POM
+
+- **The Rule:** Never introduce `page.waitForTimeout()` in new or updated Playwright specs, and always interact with the app through [`e2e/pages/HomePage.ts`](../../e2e/pages/HomePage.ts) and [`e2e/baseFixtures.ts`](../../e2e/baseFixtures.ts) instead of duplicating raw selectors.
+- **The Why:** The Phase 1 repository audit flagged three existing hard sleeps (`e2e/tests/security.spec.ts:52`, `e2e/tests/bdd.spec.ts:334`, `e2e/tests/visual.spec.ts:72`). Fixed sleeps slow CI and mask real readiness races; `security.spec.ts:52` in particular can await the `/api/colors` response and rendered chips deterministically instead of sleeping 1000 ms.
+- **How to Apply:** Before adding a locator or wait, read `qa-factory/contexts/resolved-context.yml` (`frontend.page_objects`) and `e2e/pages/HomePage.ts`. Wait on `page.waitForResponse(...)` or web-first `expect(locator).toBeVisible()`, and validate new specs with `npx playwright test <spec> --project=Chrome --repeat-each=3`.

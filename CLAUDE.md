@@ -155,6 +155,15 @@ npm run generate:openapi   # Write server/openapi.json from server/openapi.js (b
 npm run generate:client    # Generate TypeScript API client from OpenAPI spec
 ```
 
+### AI QA Factory Context & Connectors
+
+See [`AGENTS.md`](AGENTS.md) for the progressive disclosure control layer and [`qa-factory/connectors.md`](qa-factory/connectors.md) for Playwright, GitHub, Jira, and Confluence MCP setup.
+
+```bash
+npm run qa:context         # Regenerate qa-factory/contexts/resolved-context.yml from live repo sources
+npm run qa:context:check   # Verify resolved-context.yml is up to date (enforced in CI)
+```
+
 ## Architecture
 
 ### Shared Package (`packages/shared/`)
@@ -282,3 +291,5 @@ Stored in `.env.local` (not committed). Required variables:
 - `PERCY_TOKEN` — Percy visual regression token (enables Percy project in Playwright)
 - `BROWSERSTACK_USERNAME` / `BROWSERSTACK_ACCESS_KEY` — BrowserStack credentials (enables BrowserStack project)
 - `RESEED_API_TOKEN` — Token for reseeding the database between test runs
+- `GITHUB_MCP_PAT` — Fine-grained GitHub PAT for the GitHub MCP connector in `.mcp.json` (shell env var, never committed)
+- `JIRA_BASE_URL` — Atlassian Cloud base URL for Allure `@jira:` links (defaults to `https://your-company.atlassian.net`)

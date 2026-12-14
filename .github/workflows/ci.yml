@@ -28,6 +28,8 @@ env:
   K6_LOG_LEVEL: debug
   # Set vars.PRODUCTION_URL without a trailing slash; k6 scripts strip trailing slashes on their end.
   PRODUCTION_URL: ${{ vars.PRODUCTION_URL || 'https://test-automation-best-practices.vercel.app' }}
+  # Optional Atlassian Cloud base URL for Allure @jira: issue links (e.g. https://your-company.atlassian.net).
+  JIRA_BASE_URL: ${{ vars.JIRA_BASE_URL }}
 
 jobs:
   # ==========================================
@@ -122,6 +124,9 @@ jobs:
 
       - name: Check mobile's vendored shared package is up to date
         run: npm run vendor:shared:check
+
+      - name: Check QA Factory resolved-context.yml is up to date
+        run: npm run qa:context:check
 
       - name: Run Backend Unit Tests
         env:
