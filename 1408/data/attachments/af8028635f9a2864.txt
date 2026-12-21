@@ -1,0 +1,1 @@
+[NETWORK ERROR] should display all core elements and handle button interaction: GET https://web:3000/ - net::ERR_SSL_PROTOCOL_ERROR
