@@ -1,0 +1,4 @@
+[NETWORK INFO] shows 409 duplicate error from server inside the picker: 200 GET https://test-automation-best-practices-ou6leuiuc-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] shows 409 duplicate error from server inside the picker: 204 GET https://test-automation-best-practices-ou6leuiuc-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] shows 409 duplicate error from server inside the picker: 200 POST https://vercel.live/login/validate?hostname=test-automation-best-practices-ou6leuiuc-jpourdanis-projects.vercel.app&deploymentId=dpl_DNwW8mrfLfaSfgvyJcxP8Arc5Mm7
+[NETWORK INFO] shows 409 duplicate error from server inside the picker: 204 HEAD https://test-automation-best-practices-ou6leuiuc-jpourdanis-projects.vercel.app/
