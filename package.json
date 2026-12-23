@@ -73,6 +73,8 @@
     "vendor:shared:check": "node scripts/vendor-shared.js --check",
     "generate:openapi": "npm run generate:openapi --prefix server",
     "generate:client": "npm run generate:openapi --prefix server && npm run generate:client -w packages/shared",
+    "qa:context": "node scripts/generate-qa-context.js",
+    "qa:context:check": "node scripts/generate-qa-context.js --check",
     "lint": "eslint src e2e performance && npx prettier --check .",
     "lint:fix": "eslint --fix src e2e performance && npx prettier --write .",
     "format": "npx prettier --write .",
