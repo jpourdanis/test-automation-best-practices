@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef } from 'react'
 
 export interface ConfirmDialogProps {
   title: string
@@ -21,17 +21,23 @@ export function ConfirmDialog({
   onConfirm,
   onCancel
 }: Readonly<ConfirmDialogProps>) {
+  const cancelBtnRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    cancelBtnRef.current?.focus()
+  }, [])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !busy) onCancel()
-      if (e.key === 'Enter' && !busy) onConfirm()
     }
     globalThis.addEventListener('keydown', onKey)
     return () => globalThis.removeEventListener('keydown', onKey)
-  }, [busy, onConfirm, onCancel])
+  }, [busy, onCancel])
 
   return (
     <button
+      type='button'
       className='picker-backdrop'
       aria-label='Close dialog'
       onClick={(e) => e.target === e.currentTarget && !busy && onCancel()}
@@ -42,10 +48,10 @@ export function ConfirmDialog({
         <h2 id='confirm-title'>{title}</h2>
         <p className='confirm-body'>{body}</p>
         <div className='picker-actions'>
-          <button className='btn-ghost' onClick={onCancel} disabled={busy}>
+          <button ref={cancelBtnRef} type='button' className='btn-ghost' onClick={onCancel} disabled={busy}>
             {cancelLabel}
           </button>
-          <button className='btn-danger' onClick={onConfirm} disabled={busy}>
+          <button type='button' className='btn-danger' onClick={onConfirm} disabled={busy}>
             {confirmLabel}
           </button>
         </div>
