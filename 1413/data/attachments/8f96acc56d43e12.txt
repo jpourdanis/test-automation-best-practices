@@ -1,0 +1,83 @@
+2026-12-23 13:29:23 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: instance already exists
+2026-12-23 13:29:23 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: instance already exists
+2026-12-23 13:29:23 - info: [GrpcClient] Sending TestSessionEvent
+2026-12-23 13:29:23 - info: [GrpcClient] TestSessionEvent request successful
+2026-12-23 13:29:23 - info: [ObservabilityModule] onBeforeTest: TEST REPORTING AND ANALYTICS sync done
+[NETWORK INFO] pressing Enter on Cancel in ConfirmDialog does not delete persisted color: 200 GET https://test-automation-best-practices.vercel.app/api/colors
+2026-12-23 13:29:24 - info: Automate test case execution has ended. Processing for accessibility testing is underway. 
+2026-12-23 13:29:24 - warn: Not a valid Accessibility Automation session for playwright-page, cannot perform scan with retry.
+2026-12-23 13:29:24 - warn: Not a valid Accessibility Automation session for playwright-page, cannot save accessibility results with retry.
+2026-12-23 13:29:24 - info: Accessibility testing for this test case has ended.
+2026-12-23 13:29:24 - info: [Accessibility] afterTestHook state: accessibilityPlatform=false, bstackA11yShouldScan=true
+2026-12-23 13:29:24 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: instance already exists
+2026-12-23 13:29:24 - info: [PlaywrightDriverModule] testId: 340e11a2b9f2f8a6b1b2-50206231d7228312a381
+2026-12-23 13:29:24 - info: [PlaywrightDriverModule] testData from onAfterTest: {
+  test_framework_name: 'Playwright',
+  test_framework_version: '1.65.1',
+  test_logs: [],
+  test_hooks_finished: {},
+  test_hooks_started: {},
+  test_uuid: 'ef9576b2-97ad-56fa-ae48-bfa2cff80d0a',
+  test_result: 'pending',
+  automate_session_name: 'Hybrid E2E Testing - pressing Enter on Cancel in ConfirmDialog does not delete persisted color',
+  test_file_path: '/home/runner/work/test-automation-best-practices/test-automation-best-practices/e2e/tests/hybrid.spec.ts',
+  test_id: '340e11a2b9f2f8a6b1b2-50206231d7228312a381',
+  test_name: 'pressing Enter on Cancel in ConfirmDialog does not delete persisted color',
+  test_location: '/home/runner/work/test-automation-best-practices/test-automation-best-practices/e2e/tests/hybrid.spec.ts',
+  test_code: 'async ({\n' +
+    '    homePage,\n' +
+    '    page,\n' +
+    '    request\n' +
+    '  }) => {\n' +
+    '    const uniqueName = `Cerulean ${_faker.faker.string.alphanumeric(8)}`;\n' +
+    '    const syntheticColor = {\n' +
+    '      name: uniqueName,\n' +
+    "      hex: '#007ba7'\n" +
+    '    };\n' +
+    '    createdColorName = syntheticColor.name;\n' +
+    '    const deleteRequests = [];\n' +
+    "    page.on('request', req => {\n" +
+    "      if (req.method() === 'DELETE' && req.url().includes('/api/colors/')) {\n" +
+    '        deleteRequests.push(req.url());\n' +
+    '      }\n' +
+    '    });\n' +
+    "    await _baseFixtures.test.step('Arrange: seed synthetic color via API and open ConfirmDialog', async () => {\n" +
+    "      const createResponse = await request.post('/api/colors', {\n" +
+    '        data: syntheticColor\n' +
+    '      });\n' +
+    '      (0, _baseFixtures.expect)(createResponse.status()).toBe(201);\n' +
+    "      (0, _baseFixtures.expect)(createResponse.headers()['content-type']).toContain('application/json');\n" +
+    '      (0, _baseFixtures.expect)(await createResponse.json()).toMatchObject(syntheticColor);\n' +
+    '      await homePage.goto();\n' +
+    '      await homePage.clickDeleteChip(syntheticColor.name);\n' +
+    '      await (0, _baseFixtures.expect)(homePage.confirmCard).toBeVisible();\n' +
+    '      await (0, _baseFixtures.expect)(homePage.confirmCancelBtn).toBeFocused();\n' +
+    '    });\n' +
+    "    await _baseFixtures.test.step('Act: press Enter while Cancel is focused', async () => {\n" +
+    "      await page.keyboard.press('Enter');\n" +
+    '    });\n' +
+    "    await _baseFixtures.test.step('Assert: dialog closes, zero DELETE sent, and GET /api/colors retains color', async () => {\n" +
+    '      await (0, _baseFixtures.expect)(homePage.confirmCard).not.toBeVisible();\n' +
+    '      (0, _baseFixtures.expect)(deleteRequests).toHaveLength(0);\n' +
+    "      await (0, _baseFixtures.expect)(page.getByRole('button', {\n" +
+    '        name: `Remove color: ${syntheticColor.name}`,\n' +
+    '        exact: true\n' +
+    '      })).toBeVisible();\n' +
+    "      const listResponse = await request.get('/api/colors');\n" +
+    '      (0, _baseFixtures.expect)(listResponse.status()).toBe(200);\n' +
+    "      (0, _baseFixtures.expect)(listResponse.headers()['content-type']).toContain('application/json');\n" +
+    '      const colors = await listResponse.json();\n' +
+    '      const persistedColor = colors.find(c => c.name === syntheticColor.name);\n' +
+    '      (0, _baseFixtures.expect)(persistedColor).toBeDefined();\n' +
+    '      (0, _baseFixtures.expect)(persistedColor).toMatchObject(syntheticColor);\n' +
+    '    });\n' +
+    '  }',
+  test_tags: [],
+  test_started_at: '2026-12-23T13:29:23.063Z',
+  test_scope: 'Hybrid E2E Testing - pressing Enter on Cancel in ConfirmDialog does not delete persisted color',
+  test_scopes: [ 'Hybrid E2E Testing' ],
+  test_rerun_name: ' bs-chrome-win11 tests/hybrid.spec.ts Hybrid E2E Testing pressing Enter on Cancel in ConfirmDialog does not delete persisted color'
+}
+2026-12-23 13:29:24 - info: [GrpcClient] Sending TestSessionEvent
+2026-12-23 13:29:24 - info: [GrpcClient] TestSessionEvent request successful
+2026-12-23 13:29:24 - error: [PlaywrightDriverModule] markSessionStatus: page closed and no hashed_id — session will remain UNMARKED
