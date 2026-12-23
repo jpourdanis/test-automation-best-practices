@@ -33,6 +33,32 @@ describe('Component Tests', () => {
       expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
     })
 
+    test('restores focus to the previously focused element on unmount if still connected', () => {
+      const trigger = document.createElement('button')
+      trigger.textContent = 'Remove color: Red'
+      document.body.appendChild(trigger)
+      trigger.focus()
+      expect(trigger).toHaveFocus()
+
+      const { unmount } = render(<ConfirmDialog {...makeProps()} />)
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+
+      unmount()
+      expect(trigger).toHaveFocus()
+      trigger.remove()
+    })
+
+    test('refocuses the Cancel button when leaving the busy state', () => {
+      const props = makeProps({ busy: true })
+      const { rerender } = render(<ConfirmDialog {...props} />)
+      const cancelBtn = screen.getByRole('button', { name: 'Cancel' })
+      expect(cancelBtn).toBeDisabled()
+      expect(cancelBtn).not.toHaveFocus()
+
+      rerender(<ConfirmDialog {...props} busy={false} />)
+      expect(cancelBtn).toHaveFocus()
+    })
+
     test('swatch div has the correct background color', () => {
       render(<ConfirmDialog {...makeProps({ swatch: '#1abc9c' })} />)
       const swatch = document.querySelector('.confirm-icon') as HTMLElement

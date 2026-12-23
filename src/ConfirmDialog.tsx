@@ -24,8 +24,19 @@ export function ConfirmDialog({
   const cancelBtnRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    cancelBtnRef.current?.focus()
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    return () => {
+      if (previouslyFocused?.isConnected) {
+        previouslyFocused.focus()
+      }
+    }
   }, [])
+
+  useEffect(() => {
+    if (!busy) {
+      cancelBtnRef.current?.focus()
+    }
+  }, [busy])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
