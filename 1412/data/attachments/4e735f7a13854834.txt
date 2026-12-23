@@ -1,0 +1,6 @@
+[NETWORK INFO] pressing Enter while focused on Delete confirms deletion once: 200 GET https://test-automation-best-practices-qk8ib2u38-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] pressing Enter while focused on Delete confirms deletion once: 204 GET https://test-automation-best-practices-qk8ib2u38-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] pressing Enter while focused on Delete confirms deletion once: 200 POST https://vercel.live/login/validate?hostname=test-automation-best-practices-qk8ib2u38-jpourdanis-projects.vercel.app&deploymentId=dpl_EjCRUKa8tYN5kbUpFa5nC5djxhdb
+[NETWORK INFO] pressing Enter while focused on Delete confirms deletion once: 200 DELETE https://test-automation-best-practices-qk8ib2u38-jpourdanis-projects.vercel.app/api/colors/Red
+[NETWORK INFO] pressing Enter while focused on Delete confirms deletion once: 200 GET https://test-automation-best-practices-qk8ib2u38-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] pressing Enter while focused on Delete confirms deletion once: 204 HEAD https://test-automation-best-practices-qk8ib2u38-jpourdanis-projects.vercel.app/
