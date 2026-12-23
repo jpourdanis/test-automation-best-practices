@@ -220,6 +220,85 @@ test.describe('Color Management — Add & Delete', () => {
     await expect(homePage.confirmCard).not.toBeVisible()
   })
 
+  test('pressing Enter while focused on Cancel closes confirm dialog without deleting', async ({ homePage, page }) => {
+    let deleteCallCount = 0
+    await page.route('**/api/colors/Red', async (route: Route) => {
+      if (route.request().method() === 'DELETE') {
+        deleteCallCount++
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'deleted' })
+        })
+      } else {
+        await route.continue()
+      }
+    })
+
+    await test.step('Arrange: open confirm dialog and verify safe initial focus on Cancel', async () => {
+      await homePage.goto()
+      await homePage.clickDeleteChip('Red')
+      await expect(homePage.confirmCard).toBeVisible()
+      await expect(homePage.confirmCancelBtn).toBeFocused()
+    })
+
+    await test.step('Act: press Enter while Cancel is focused', async () => {
+      await page.keyboard.press('Enter')
+    })
+
+    await test.step('Assert: dialog closes, no DELETE is sent, and Red remains visible', async () => {
+      await expect(homePage.confirmCard).not.toBeVisible()
+      expect(deleteCallCount).toBe(0)
+      await expect(homePage.redBtn).toBeVisible()
+    })
+  })
+
+  test('pressing Enter while focused on Delete confirms deletion once', async ({ homePage, page }) => {
+    const remaining = [INITIAL_COLORS[0], INITIAL_COLORS[2]]
+    let deleteCallCount = 0
+
+    await page.route('**/api/colors/Red', async (route: Route) => {
+      if (route.request().method() === 'DELETE') {
+        deleteCallCount++
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'deleted' })
+        })
+      } else {
+        await route.continue()
+      }
+    })
+
+    let getCallCount = 0
+    await page.route('**/api/colors', async (route: Route) => {
+      getCallCount++
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(getCallCount === 1 ? INITIAL_COLORS : remaining)
+      })
+    })
+
+    await test.step('Arrange: open confirm dialog and move focus to Delete', async () => {
+      await homePage.goto()
+      await homePage.clickDeleteChip('Red')
+      await expect(homePage.confirmCard).toBeVisible()
+      await homePage.confirmDeleteBtn.focus()
+      await expect(homePage.confirmDeleteBtn).toBeFocused()
+    })
+
+    await test.step('Act: press Enter on Delete button', async () => {
+      await page.keyboard.press('Enter')
+    })
+
+    await test.step('Assert: dialog closes, DELETE runs exactly once, and Red chip is removed', async () => {
+      await expect(homePage.confirmCard).not.toBeVisible()
+      expect(deleteCallCount).toBe(1)
+      await expect(page.getByRole('button', { name: 'Change background to Red', exact: true })).not.toBeVisible()
+    })
+  })
+
   test('successful delete removes the chip', async ({ homePage, page }) => {
     const remaining = [INITIAL_COLORS[0], INITIAL_COLORS[2]]
 
