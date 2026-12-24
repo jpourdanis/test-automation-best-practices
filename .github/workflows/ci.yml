@@ -500,25 +500,20 @@ jobs:
           git fetch --depth=1 origin "$BASE_REF"
           git show FETCH_HEAD:server/openapi.json > openapi.base.json
 
-      # This step is meant to fail: continue-on-error keeps the job running, and the
-      # next step fails the job if oasdiff accepted the broken spec. Its errors are expected.
+      # Runs the same oasdiff version as the action below, but directly, to read its exit code.
+      # Only exit code 1 plus the expected rule counts: a crash or a bad file fails the job.
       - name: Self-test - the gate must reject a broken spec
-        id: gate-self-test
         if: github.event_name == 'pull_request'
-        continue-on-error: true
-        uses: oasdiff/oasdiff-action/breaking@v0.2.8
-        with:
-          # Fixed fixtures, so API changes can't affect the self-test
-          base: contract/oasdiff-self-test/base.json
-          revision: contract/oasdiff-self-test/broken.json
-          fail-on: ERR
-          review: false # never upload specs to a third party
-
-      - name: Fail if the gate let a breaking change through
-        if: github.event_name == 'pull_request' && steps.gate-self-test.outcome != 'failure'
         run: |
-          echo "::error::oasdiff did not reject a removed response field"
-          exit 1
+          status=0
+          output=$(docker run --rm -v "$PWD/contract/oasdiff-self-test:/specs:ro" tufin/oasdiff:v1.46.0 \
+            breaking /specs/base.json /specs/broken.json --fail-on ERR --format json) || status=$?
+          echo "oasdiff exit code: $status"
+          echo "$output"
+          if [ "$status" -ne 1 ] || ! grep -q 'response-required-property-removed' <<< "$output"; then
+            echo "::error::oasdiff did not report the expected breaking change"
+            exit 1
+          fi
 
       - name: Block breaking API changes
         if: github.event_name == 'pull_request'

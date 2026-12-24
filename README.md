@@ -2641,7 +2641,7 @@ await new Verifier({
 
 **What a failure looks like:** rename `hex` to `code` in a response and verification fails, reporting that the key `hex` is missing. Adding a new field passes, because clients that don't read it are not affected.
 
-**The breaking-change gate** runs on pull requests and compares `server/openapi.json` with the base branch. It first runs a self-test on two small fixture specs in `contract/oasdiff-self-test/`; the second one removes a required response field. That step has `continue-on-error: true` because it is _supposed_ to fail; the next step fails the job if it didn't. The error it logs about the removed `label` property is expected.
+**The breaking-change gate** runs on pull requests and compares `server/openapi.json` with the base branch. It first runs a self-test on two small fixture specs in `contract/oasdiff-self-test/`; the second one removes a required response field. The self-test passes only if `oasdiff` exits with code 1 and reports the removed property, so a crash or an unreadable file is not mistaken for a detection.
 
 ```bash
 npm run test:contract            # consumer, then provider (Docker or MONGO_URI needed)
