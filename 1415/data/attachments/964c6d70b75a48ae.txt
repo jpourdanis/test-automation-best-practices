@@ -1,0 +1,1 @@
+[NETWORK INFO] pressing Enter on Cancel in ConfirmDialog does not delete persisted color: 200 GET http://localhost:3000/api/colors
