@@ -492,16 +492,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Prepare OpenAPI specs to compare
+      - name: Prepare the base branch OpenAPI spec
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
           git fetch --depth=1 origin "$BASE_REF"
           git show FETCH_HEAD:server/openapi.json > openapi.base.json
-          # A copy with a required response field removed, to test the gate itself
-          jq 'del(.components.schemas.Color.properties.hex) | .components.schemas.Color.required -= ["hex"]' \
-            server/openapi.json > openapi.broken.json
 
       # This step is meant to fail: continue-on-error keeps the job running, and the
       # next step fails the job if oasdiff accepted the broken spec. Its errors are expected.
@@ -511,8 +508,9 @@ jobs:
         continue-on-error: true
         uses: oasdiff/oasdiff-action/breaking@v0.2.8
         with:
-          base: server/openapi.json
-          revision: openapi.broken.json
+          # Fixed fixtures, so API changes can't affect the self-test
+          base: contract/oasdiff-self-test/base.json
+          revision: contract/oasdiff-self-test/broken.json
           fail-on: ERR
           review: false # never upload specs to a third party
 

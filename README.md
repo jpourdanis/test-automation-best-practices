@@ -2641,7 +2641,7 @@ await new Verifier({
 
 **What a failure looks like:** rename `hex` to `code` in a response and verification fails, reporting that the key `hex` is missing. Adding a new field passes, because clients that don't read it are not affected.
 
-**The breaking-change gate** runs on pull requests and compares `server/openapi.json` with the base branch. It first runs a self-test against a deliberately broken copy of the spec. That step has `continue-on-error: true` because it is _supposed_ to fail; the next step fails the job if it didn't. The errors it logs about the removed `hex` property are expected.
+**The breaking-change gate** runs on pull requests and compares `server/openapi.json` with the base branch. It first runs a self-test on two small fixture specs in `contract/oasdiff-self-test/`; the second one removes a required response field. That step has `continue-on-error: true` because it is _supposed_ to fail; the next step fails the job if it didn't. The error it logs about the removed `label` property is expected.
 
 ```bash
 npm run test:contract            # consumer, then provider (Docker or MONGO_URI needed)
@@ -2798,6 +2798,7 @@ contract/
 ├── consumer/            # Pact tests: what the web and mobile apps expect
 ├── provider/            # Verification against the real API and MongoDB
 ├── oasdiff-ignore.txt   # Approved breaking API changes
+├── oasdiff-self-test/   # Fixture specs proving the gate rejects a breaking change
 └── pact.config.js       # Consumer/provider names and pact output path
 performance/
 ├── api-performance.spec.ts
