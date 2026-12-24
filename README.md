@@ -39,6 +39,7 @@ Every pattern here solves a real problem that teams hit in production:
 | Testcontainers     | Mock databases lie; real containers don't                                                        |
 | Security E2E Tests | Scanners find known CVEs; these tests verify your own defences fire                              |
 | Production Testing | Docker tests pass but CDN routing, real devices, and live rate limits only surface in production |
+| Contract Testing   | The API changes and installed apps that still expect the old shape break                         |
 
 ---
 
@@ -54,6 +55,7 @@ Every pattern here solves a real problem that teams hit in production:
 | Integration      | Testcontainers (real MongoDB in Docker)                         |
 | Performance      | k6 (API load + browser UI tests)                                |
 | Mutation         | Stryker Mutator                                                 |
+| Contract         | Pact, oasdiff (OpenAPI breaking-change gate)                    |
 | Security         | Trivy, npm audit, Playwright security suite                     |
 | CI/CD            | GitHub Actions, Docker Compose, Vercel Preview                  |
 | Quality Gates    | SonarCloud, Coveralls, NYC (80% threshold), MegaLinter          |
@@ -589,6 +591,10 @@ cd server && npm test
 
 # Integration tests (requires Docker)
 cd server && npm run test:int
+
+# Contract tests (provider side requires Docker or MONGO_URI)
+npm run test:contract
+npm run test:contract:consumer     # Consumer side only, no database
 
 # Visual regression (Docker — consistent rendering)
 npm run test:e2e:docker
@@ -2738,6 +2744,11 @@ e2e/
 │   └── ...
 ├── baseFixtures.ts      # Coverage collection, POM fixtures, Allure BDD mapper
 └── global-setup.ts      # Global initialization
+contract/
+├── consumer/            # Pact tests: what the web and mobile apps expect
+├── provider/            # Verification against the real API and MongoDB
+├── oasdiff-ignore.txt   # Approved breaking API changes
+└── pact.config.js       # Consumer/provider names and pact output path
 performance/
 ├── api-performance.spec.ts
 └── ui-performance.spec.ts
