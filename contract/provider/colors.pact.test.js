@@ -9,6 +9,11 @@ const { Verifier } = require('@pact-foundation/pact')
 const { app, seedDatabase, mongoose } = require('../../server/index')
 const { PROVIDER, PACT_FILE } = require('../pact.config')
 
+// Same NODE-7832 workaround as server/*.int.test.js: the MongoDB driver's dynamic
+// import('os') fails under Jest, which leaves the handshake without driver
+// metadata and makes the server reject it. Pass the adapter explicitly.
+const mongooseOptions = { runtimeAdapters: { os: require('node:os') } }
+
 describe('Colors API provider verification', () => {
   let container
   let server
@@ -21,10 +26,10 @@ describe('Colors API provider verification', () => {
     let uri = process.env.MONGO_URI
     if (!uri) {
       const { MongoDBContainer } = require('@testcontainers/mongodb')
-      container = await new MongoDBContainer('mongo:8').start()
+      container = await new MongoDBContainer('mongo:8.0.38').start()
       uri = `${container.getConnectionString()}/contract?directConnection=true`
     }
-    await mongoose.connect(uri)
+    await mongoose.connect(uri, mongooseOptions)
 
     server = app.listen(0)
     await new Promise((resolve) => server.once('listening', resolve))
