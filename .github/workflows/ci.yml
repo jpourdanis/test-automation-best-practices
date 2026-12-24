@@ -503,6 +503,8 @@ jobs:
           jq 'del(.components.schemas.Color.properties.hex) | .components.schemas.Color.required -= ["hex"]' \
             server/openapi.json > openapi.broken.json
 
+      # This step is meant to fail: continue-on-error keeps the job running, and the
+      # next step fails the job if oasdiff accepted the broken spec. Its errors are expected.
       - name: Self-test - the gate must reject a broken spec
         id: gate-self-test
         if: github.event_name == 'pull_request'

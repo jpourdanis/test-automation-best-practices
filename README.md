@@ -2589,9 +2589,59 @@ npx semantic-release --dry-run
 | Consumer-driven contract (Pact)  | Does the API still give the clients what they use? | A field, status or header the clients rely on changes      |
 | Breaking-change gate (`oasdiff`) | Is the published API still backwards compatible?   | The OpenAPI spec breaks compatibility with the base branch |
 
-1. **Consumer tests** run the real `@color-app/shared` client against a Pact mock server and write a contract to `contract/pacts/`.
-2. **Provider verification** replays that contract against the real Express app and a Testcontainers MongoDB (or `MONGO_URI`, if set).
-3. On pull requests, CI compares `server/openapi.json` with the base branch.
+**How Pact works**
+
+A normal API test is written by whoever knows the API. Pact turns it around: the client (the _consumer_) records what it needs, and the API (the _provider_) has to prove it still delivers that. The record is a JSON file called a _pact_. The two sides never have to run at the same time.
+
+```mermaid
+flowchart LR
+  subgraph Consumer side - no API, no database
+    T[Consumer test] --> C[Real API client] --> M[Pact mock server]
+  end
+  M -- writes --> P[(Pact file)]
+  P -- replayed by --> V[Pact verifier]
+  subgraph Provider side - no frontend
+    V --> A[Real Express app] --> D[(MongoDB)]
+  end
+```
+
+**Step 1 - the consumer states what it needs.** The test declares a request and the expected response, then calls the real `@color-app/shared` client against Pact's mock server:
+
+```javascript
+// contract/consumer/colors.pact.test.js (simplified)
+pact
+  .addInteraction()
+  .given('the default colors exist') // provider state
+  .uponReceiving('a request for the color Red')
+  .withRequest('GET', '/api/colors/Red')
+  .willRespondWith(200, (res) => {
+    res.jsonBody({ name: like('Red'), hex: regex('^#[0-9A-Fa-f]{6}$', '#e74c3c') })
+  })
+  .executeTest(async (mockServer) => {
+    const api = createApiClient({ baseUrl: mockServer.url })
+    expect((await api.getColor('Red')).status).toBe(200)
+  })
+```
+
+The matchers check shape, not data: `like` means "any value of this type" and `regex` means "any value in this format".
+
+**Step 2 - Pact writes the contract.** Every passing interaction is saved to `contract/pacts/`. The folder is git-ignored, and CI uploads the file as the `pact-contract` artifact.
+
+**Step 3 - the provider is verified.** Pact sends each recorded request to the real app. Before each one, the _state handler_ for `the default colors exist` reseeds the database:
+
+```javascript
+// contract/provider/colors.pact.test.js
+await new Verifier({
+  provider: PROVIDER,
+  providerBaseUrl: `http://127.0.0.1:${server.address().port}`,
+  pactUrls: [PACT_FILE],
+  stateHandlers: { 'the default colors exist': () => seedDatabase() }
+}).verifyProvider()
+```
+
+**What a failure looks like:** rename `hex` to `code` in a response and verification fails, reporting that the key `hex` is missing. Adding a new field passes, because clients that don't read it are not affected.
+
+**The breaking-change gate** runs on pull requests and compares `server/openapi.json` with the base branch. It first runs a self-test against a deliberately broken copy of the spec. That step has `continue-on-error: true` because it is _supposed_ to fail; the next step fails the job if it didn't. The errors it logs about the removed `hex` property are expected.
 
 ```bash
 npm run test:contract            # consumer, then provider (Docker or MONGO_URI needed)
