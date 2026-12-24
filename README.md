@@ -69,6 +69,7 @@ Every pattern here solves a real problem that teams hit in production:
 - [Mobile App](#mobile-app)
 - [Quick Start](#quick-start)
 - [Running Tests](#running-tests)
+- [OpenAPI Specification](#openapi-specification)
 - [Best Practices](#best-practices)
   - [Part 1 — Core Framework & Test Design](#part-1--core-framework--test-design)
   - [Part 2 — Comprehensive Test Coverage](#part-2--comprehensive-test-coverage)
@@ -607,6 +608,55 @@ npm run coverage:check
 # Mutation testing (70% threshold)
 cd server && npm run mutation
 ```
+
+---
+
+## OpenAPI Specification
+
+`server/openapi.json` is generated. Don't edit it by hand.
+
+```
+packages/shared/src/schemas/color.ts   Zod schemas (request validation rules)
+        |  z.toJSONSchema()
+        v
+server/openapi.js                      buildOpenApiSpec(): adds paths, responses, docs
+        |
+        +--> server/index.js           served live at /openapi.json and /api-docs
+        |
+        +--> server/scripts/generate-openapi.js
+                    |  npm run generate:openapi
+                    v
+             server/openapi.json       committed copy
+                    |  npm run generate:client
+                    v
+             packages/shared/src/api/openapi.d.ts   TypeScript types for the API client
+```
+
+**What comes from where**
+
+- **Request bodies** (`Color`, `UpdateColor`) are derived from the Zod schemas, so a validation rule changes in one place.
+- **Paths, parameters, responses, descriptions and examples** are written by hand in `server/openapi.js`. A change to a route in `server/index.js` doesn't update them on its own.
+
+**After changing a schema or an endpoint**
+
+```bash
+npm run build:shared           # the server reads the built shared package
+npm run generate:client        # regenerates openapi.json, then the TypeScript types
+npx prettier --write server/openapi.json packages/shared/src/api/openapi.d.ts  # match the committed style
+npm run vendor:shared          # refreshes the mobile app's copy of the shared package
+npm run contract:openapi:check # formats openapi.json and compares it with git
+```
+
+Commit the generated files with the source change. `contract:openapi:check` fails while the regenerated `openapi.json` differs from what is staged or committed, so stage it first.
+
+**Who uses it**
+
+| Consumer                                      | Reads                               |
+| --------------------------------------------- | ----------------------------------- |
+| Swagger UI and Schemathesis                   | the live `/openapi.json`            |
+| Client type generation and the `oasdiff` gate | the committed `server/openapi.json` |
+
+CI checks that `openapi.json` is up to date. It doesn't check `openapi.d.ts`.
 
 ---
 
