@@ -454,6 +454,83 @@ jobs:
           retention-days: 1
 
   # ==========================================
+  # 1h. CONTRACT TESTING (Pact + oasdiff)
+  # Consumer tests write the contract, provider verification replays it against
+  # the real API and MongoDB, and on pull requests the OpenAPI spec is compared
+  # with the base branch to block breaking changes.
+  # ==========================================
+  contract-testing:
+    name: Contract Tests
+    needs: [backend-unit-tests, frontend-unit-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-node-env
+
+      - name: Check the committed OpenAPI spec is up to date
+        run: npm run contract:openapi:check
+
+      - name: Consumer contract tests and provider verification
+        run: npm run test:contract
+
+      - name: Upload Contract Test Allure Results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results-contract-testing
+          path: allure-results/
+          if-no-files-found: ignore
+          retention-days: 1
+
+      - name: Upload Pact contract
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pact-contract
+          path: contract/pacts/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Prepare OpenAPI specs to compare
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --depth=1 origin "$BASE_REF"
+          git show FETCH_HEAD:server/openapi.json > openapi.base.json
+          # A copy with a required response field removed, to test the gate itself
+          jq 'del(.components.schemas.Color.properties.hex) | .components.schemas.Color.required -= ["hex"]' \
+            server/openapi.json > openapi.broken.json
+
+      - name: Self-test - the gate must reject a broken spec
+        id: gate-self-test
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: oasdiff/oasdiff-action/breaking@v0.2.8
+        with:
+          base: server/openapi.json
+          revision: openapi.broken.json
+          fail-on: ERR
+          review: false # never upload specs to a third party
+
+      - name: Fail if the gate let a breaking change through
+        if: github.event_name == 'pull_request' && steps.gate-self-test.outcome != 'failure'
+        run: |
+          echo "::error::oasdiff did not reject a removed response field"
+          exit 1
+
+      - name: Block breaking API changes
+        if: github.event_name == 'pull_request'
+        uses: oasdiff/oasdiff-action/breaking@v0.2.8
+        with:
+          base: openapi.base.json
+          revision: server/openapi.json
+          fail-on: ERR
+          err-ignore: contract/oasdiff-ignore.txt
+          review: false # never upload specs to a third party
+
+  # ==========================================
   # 2a. NON-SHARDED TESTS (API, BDD, Visual, etc.)
   # ==========================================
   tests-misc:
@@ -1002,6 +1079,7 @@ jobs:
         backend-unit-tests,
         backend-integration-tests,
         frontend-unit-tests,
+        contract-testing,
         e2e-ephemeral
       ]
     if: always()

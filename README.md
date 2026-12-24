@@ -4,7 +4,7 @@
 
 **The definitive reference for production-grade test automation engineering.**
 
-_30 battle-tested patterns — from unit testing to security scanning — in a single, runnable full-stack project._
+_31 battle-tested patterns — from unit testing to security scanning — in a single, runnable full-stack project._
 
 [![CI](https://github.com/jpourdanis/test-automation-best-practices/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jpourdanis/test-automation-best-practices/actions/workflows/ci.yml)
 [![Release](https://github.com/jpourdanis/test-automation-best-practices/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/jpourdanis/test-automation-best-practices/actions/workflows/release.yml)
@@ -2517,6 +2517,40 @@ jobs:
 # Simulate the next release without side effects
 npx semantic-release --dry-run
 ```
+
+---
+
+#### 31. Contract Testing (Pact & OpenAPI Breaking-Change Gate)
+
+**Files:** [`contract/consumer/colors.pact.test.js`](contract/consumer/colors.pact.test.js) · [`contract/provider/colors.pact.test.js`](contract/provider/colors.pact.test.js) · [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
+
+**The problem:** The API and its clients change together in one repository, but not in the real world: an installed mobile build keeps calling the API long after it was deployed. A renamed field can pass every test that was updated along with it.
+
+**The solution:** Two complementary checks.
+
+| Check                            | Question it answers                                | When it fails                                              |
+| -------------------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
+| Consumer-driven contract (Pact)  | Does the API still give the clients what they use? | A field, status or header the clients rely on changes      |
+| Breaking-change gate (`oasdiff`) | Is the published API still backwards compatible?   | The OpenAPI spec breaks compatibility with the base branch |
+
+1. **Consumer tests** run the real `@color-app/shared` client against a Pact mock server and write a contract to `contract/pacts/`.
+2. **Provider verification** replays that contract against the real Express app and a Testcontainers MongoDB (or `MONGO_URI`, if set).
+3. On pull requests, CI compares `server/openapi.json` with the base branch.
+
+```bash
+npm run test:contract            # consumer, then provider (Docker or MONGO_URI needed)
+npm run test:contract:consumer   # consumer only, no database
+npm run contract:openapi:check   # is the committed spec up to date?
+```
+
+**Practices applied**
+
+- Match types and formats, not seed values.
+- Record only what clients use: neither app calls `PUT`, so it isn't in the contract.
+- Set up data through provider states, so interactions don't depend on order.
+- Approve an intentional breaking change in [`contract/oasdiff-ignore.txt`](contract/oasdiff-ignore.txt), in the same PR.
+
+**Limit:** the contract comes from the current branch. It does not replay contracts from older released apps; a Pact Broker with `can-i-deploy` is the next step for that.
 
 ---
 
