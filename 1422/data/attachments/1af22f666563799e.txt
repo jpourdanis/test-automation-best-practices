@@ -1,0 +1,5 @@
+[NETWORK INFO] should create dynamic random color via API and verify through UI: 204 GET https://test-automation-best-practices-6z2i5gvph-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] should create dynamic random color via API and verify through UI: 200 GET https://test-automation-best-practices-6z2i5gvph-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] should create dynamic random color via API and verify through UI: 200 POST https://vercel.live/login/validate?hostname=test-automation-best-practices-6z2i5gvph-jpourdanis-projects.vercel.app&deploymentId=dpl_Hc1WSXr3XWVGphDX9qFq54m8xVLN
+[NETWORK INFO] should create dynamic random color via API and verify through UI: 204 HEAD https://test-automation-best-practices-6z2i5gvph-jpourdanis-projects.vercel.app/
+[NETWORK INFO] should create dynamic random color via API and verify through UI: 200 GET https://test-automation-best-practices-6z2i5gvph-jpourdanis-projects.vercel.app/api/colors/06RBhr9J5xw9Len
