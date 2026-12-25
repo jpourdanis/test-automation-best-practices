@@ -1,0 +1,4 @@
+[NETWORK INFO] pressing Enter on Cancel in ConfirmDialog does not delete persisted color: 204 GET https://test-automation-best-practices-r3q00s045-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] pressing Enter on Cancel in ConfirmDialog does not delete persisted color: 200 GET https://test-automation-best-practices-r3q00s045-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] pressing Enter on Cancel in ConfirmDialog does not delete persisted color: 200 POST https://vercel.live/login/validate?hostname=test-automation-best-practices-r3q00s045-jpourdanis-projects.vercel.app&deploymentId=dpl_6emLTVsy6DTt1Y4acmJfcFziVFwp
+[NETWORK INFO] pressing Enter on Cancel in ConfirmDialog does not delete persisted color: 204 HEAD https://test-automation-best-practices-r3q00s045-jpourdanis-projects.vercel.app/
