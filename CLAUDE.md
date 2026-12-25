@@ -92,6 +92,17 @@ Run a single Jest test file:
 npx jest src/App.test.tsx --coverage
 ```
 
+### Contract Testing
+
+```bash
+npm run test:contract            # Pact consumer tests, then provider verification (Docker or CONTRACT_MONGO_URI)
+npm run test:contract:consumer   # Consumer side only
+npm run contract:openapi:check   # Fails if server/openapi.json is stale
+```
+
+`contract/` holds the Pact tests. When a client starts using a new endpoint or field, add an interaction to the consumer test.
+Approved breaking API changes go in `contract/oasdiff-ignore.txt`.
+
 ### Mobile Testing
 
 ```bash

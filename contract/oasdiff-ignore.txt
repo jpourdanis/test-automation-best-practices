@@ -1,0 +1,5 @@
+# Approved breaking API changes. CI passes these to oasdiff's --err-ignore.
+# Add one line per change, copied from the failing job's output, in the same PR
+# that makes the change, so a reviewer approves it. Format:
+#   <METHOD> <path> <change description>
+# Remove the line once the change is merged.

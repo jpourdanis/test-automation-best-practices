@@ -454,6 +454,80 @@ jobs:
           retention-days: 1
 
   # ==========================================
+  # 1h. CONTRACT TESTING (Pact + oasdiff)
+  # Consumer tests write the contract, provider verification replays it against
+  # the real API and MongoDB, and on pull requests the OpenAPI spec is compared
+  # with the base branch to block breaking changes.
+  # ==========================================
+  contract-testing:
+    name: Contract Tests
+    permissions:
+      contents: read
+    needs: [backend-unit-tests, frontend-unit-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-node-env
+
+      - name: Check the committed OpenAPI spec is up to date
+        run: npm run contract:openapi:check
+
+      - name: Consumer contract tests and provider verification
+        run: npm run test:contract
+
+      - name: Upload Contract Test Allure Results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results-contract-testing
+          path: allure-results/
+          if-no-files-found: ignore
+          retention-days: 1
+
+      - name: Upload Pact contract
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pact-contract
+          path: contract/pacts/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Prepare the base branch OpenAPI spec
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --depth=1 origin "$BASE_REF"
+          git show FETCH_HEAD:server/openapi.json > openapi.base.json
+
+      # Runs the same oasdiff version as the action below, but directly, to read its exit code.
+      # Only exit code 1 plus the expected rule counts: a crash or a bad file fails the job.
+      - name: Self-test - the gate must reject a broken spec
+        if: github.event_name == 'pull_request'
+        run: |
+          status=0
+          output=$(docker run --rm -v "$PWD/contract/oasdiff-self-test:/specs:ro" tufin/oasdiff:v1.46.0 \
+            breaking /specs/base.json /specs/broken.json --fail-on ERR --format json) || status=$?
+          echo "oasdiff exit code: $status"
+          echo "$output"
+          if [ "$status" -ne 1 ] || ! grep -q 'response-required-property-removed' <<< "$output"; then
+            echo "::error::oasdiff did not report the expected breaking change"
+            exit 1
+          fi
+
+      - name: Block breaking API changes
+        if: github.event_name == 'pull_request'
+        uses: oasdiff/oasdiff-action/breaking@3fe3c9d05cf99c7b9e85983096bba7cfada9d1d9 # v0.2.8
+        with:
+          base: openapi.base.json
+          revision: server/openapi.json
+          fail-on: ERR
+          err-ignore: contract/oasdiff-ignore.txt
+          review: false # never upload specs to a third party
+
+  # ==========================================
   # 2a. NON-SHARDED TESTS (API, BDD, Visual, etc.)
   # ==========================================
   tests-misc:
@@ -1002,6 +1076,7 @@ jobs:
         backend-unit-tests,
         backend-integration-tests,
         frontend-unit-tests,
+        contract-testing,
         e2e-ephemeral
       ]
     if: always()
