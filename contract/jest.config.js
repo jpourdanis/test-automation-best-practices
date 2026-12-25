@@ -8,5 +8,8 @@ module.exports = {
   testEnvironment: 'node',
   testMatch: ['<rootDir>/**/*.pact.test.js'],
   testTimeout: 60000,
-  reporters: ['default', ['jest-junit', { outputDirectory: 'allure-results', outputName: 'junit-contract-tests.xml' }]]
+  reporters: [
+    'default',
+    ['jest-junit', { outputDirectory: 'allure-results', outputName: 'junit-contract-tests', uniqueOutputName: 'true' }]
+  ]
 }

@@ -592,7 +592,7 @@ cd server && npm test
 # Integration tests (requires Docker)
 cd server && npm run test:int
 
-# Contract tests (provider side requires Docker or MONGO_URI)
+# Contract tests (provider side requires Docker or CONTRACT_MONGO_URI)
 npm run test:contract
 npm run test:contract:consumer     # Consumer side only, no database
 
@@ -2629,6 +2629,8 @@ The matchers check shape, not data: `like` means "any value of this type" and `r
 
 **Step 3 - the provider is verified.** Pact sends each recorded request to the real app. Before each one, the _state handler_ for `the default colors exist` reseeds the database:
 
+The reseed deletes every color, so the test uses a throwaway container, or the `contract` database of the server in `CONTRACT_MONGO_URI`.
+
 ```javascript
 // contract/provider/colors.pact.test.js
 await new Verifier({
@@ -2644,7 +2646,7 @@ await new Verifier({
 **The breaking-change gate** runs on pull requests and compares `server/openapi.json` with the base branch. It first runs a self-test on two small fixture specs in `contract/oasdiff-self-test/`; the second one removes a required response field. The self-test passes only if `oasdiff` exits with code 1 and reports the removed property, so a crash or an unreadable file is not mistaken for a detection.
 
 ```bash
-npm run test:contract            # consumer, then provider (Docker or MONGO_URI needed)
+npm run test:contract            # consumer, then provider (Docker or CONTRACT_MONGO_URI needed)
 npm run test:contract:consumer   # consumer only, no database
 npm run contract:openapi:check   # is the committed spec up to date?
 ```

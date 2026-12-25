@@ -95,7 +95,7 @@ npx jest src/App.test.tsx --coverage
 ### Contract Testing
 
 ```bash
-npm run test:contract            # Pact consumer tests, then provider verification (Docker or MONGO_URI)
+npm run test:contract            # Pact consumer tests, then provider verification (Docker or CONTRACT_MONGO_URI)
 npm run test:contract:consumer   # Consumer side only
 npm run contract:openapi:check   # Fails if server/openapi.json is stale
 ```

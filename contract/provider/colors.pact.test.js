@@ -2,7 +2,9 @@
  * Provider verification: replays the consumer contract against the real Express
  * app and a real MongoDB. Run the consumer tests first to write the pact file.
  *
- * Uses MONGO_URI when set, otherwise starts a throwaway Testcontainers MongoDB.
+ * Uses CONTRACT_MONGO_URI when set, otherwise starts a throwaway Testcontainers MongoDB.
+ * The state handler deletes all colors, so MONGO_URI (which the app and .env use)
+ * is ignored, and the connection is always to the "contract" database.
  */
 const fs = require('node:fs')
 const { Verifier } = require('@pact-foundation/pact')
@@ -12,7 +14,7 @@ const { PROVIDER, PACT_FILE } = require('../pact.config')
 // Same NODE-7832 workaround as server/*.int.test.js: the MongoDB driver's dynamic
 // import('os') fails under Jest, which leaves the handshake without driver
 // metadata and makes the server reject it. Pass the adapter explicitly.
-const mongooseOptions = { runtimeAdapters: { os: require('node:os') } }
+const mongooseOptions = { dbName: 'contract', runtimeAdapters: { os: require('node:os') } }
 
 describe('Colors API provider verification', () => {
   let container
@@ -23,15 +25,15 @@ describe('Colors API provider verification', () => {
       throw new Error(`No pact at ${PACT_FILE}. Run "npm run test:contract:consumer" first.`)
     }
 
-    let uri = process.env.MONGO_URI
+    let uri = process.env.CONTRACT_MONGO_URI
     if (!uri) {
       const { MongoDBContainer } = require('@testcontainers/mongodb')
       container = await new MongoDBContainer('mongo:8.0.38').start()
-      uri = `${container.getConnectionString()}/contract?directConnection=true`
+      uri = `${container.getConnectionString()}?directConnection=true`
     }
     await mongoose.connect(uri, mongooseOptions)
 
-    server = app.listen(0)
+    server = app.listen(0, '127.0.0.1')
     await new Promise((resolve) => server.once('listening', resolve))
   }, 180000)
 
