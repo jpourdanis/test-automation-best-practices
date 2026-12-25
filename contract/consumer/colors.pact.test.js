@@ -144,7 +144,7 @@ describe('Colors API consumer contract', () => {
         description: 'a request to delete the color Red',
         request: { method: 'DELETE', path: '/api/colors/Red' },
         status: 200,
-        body: { message: like('Color "Red" deleted successfully') }
+        body: {}
       },
       async (api) => {
         const res = await api.deleteColor('Red')

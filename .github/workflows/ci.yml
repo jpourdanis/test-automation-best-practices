@@ -461,6 +461,8 @@ jobs:
   # ==========================================
   contract-testing:
     name: Contract Tests
+    permissions:
+      contents: read
     needs: [backend-unit-tests, frontend-unit-tests]
     runs-on: ubuntu-latest
     steps:
@@ -517,7 +519,7 @@ jobs:
 
       - name: Block breaking API changes
         if: github.event_name == 'pull_request'
-        uses: oasdiff/oasdiff-action/breaking@v0.2.8
+        uses: oasdiff/oasdiff-action/breaking@3fe3c9d05cf99c7b9e85983096bba7cfada9d1d9 # v0.2.8
         with:
           base: openapi.base.json
           revision: server/openapi.json
