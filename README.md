@@ -4,7 +4,7 @@
 
 **The definitive reference for production-grade test automation engineering.**
 
-_30 battle-tested patterns — from unit testing to security scanning — in a single, runnable full-stack project._
+_31 battle-tested patterns — from unit testing to security scanning — in a single, runnable full-stack project._
 
 [![CI](https://github.com/jpourdanis/test-automation-best-practices/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jpourdanis/test-automation-best-practices/actions/workflows/ci.yml)
 [![Release](https://github.com/jpourdanis/test-automation-best-practices/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/jpourdanis/test-automation-best-practices/actions/workflows/release.yml)
@@ -39,6 +39,7 @@ Every pattern here solves a real problem that teams hit in production:
 | Testcontainers     | Mock databases lie; real containers don't                                                        |
 | Security E2E Tests | Scanners find known CVEs; these tests verify your own defences fire                              |
 | Production Testing | Docker tests pass but CDN routing, real devices, and live rate limits only surface in production |
+| Contract Testing   | The API changes and installed apps that still expect the old shape break                         |
 
 ---
 
@@ -54,6 +55,7 @@ Every pattern here solves a real problem that teams hit in production:
 | Integration      | Testcontainers (real MongoDB in Docker)                         |
 | Performance      | k6 (API load + browser UI tests)                                |
 | Mutation         | Stryker Mutator                                                 |
+| Contract         | Pact, oasdiff (OpenAPI breaking-change gate)                    |
 | Security         | Trivy, npm audit, Playwright security suite                     |
 | CI/CD            | GitHub Actions, Docker Compose, Vercel Preview                  |
 | Quality Gates    | SonarCloud, Coveralls, NYC (80% threshold), MegaLinter          |
@@ -69,6 +71,7 @@ Every pattern here solves a real problem that teams hit in production:
 - [Mobile App](#mobile-app)
 - [Quick Start](#quick-start)
 - [Running Tests](#running-tests)
+- [OpenAPI Specification](#openapi-specification)
 - [Best Practices](#best-practices)
   - [Part 1 — Core Framework & Test Design](#part-1--core-framework--test-design)
   - [Part 2 — Comprehensive Test Coverage](#part-2--comprehensive-test-coverage)
@@ -589,6 +592,10 @@ cd server && npm test
 # Integration tests (requires Docker)
 cd server && npm run test:int
 
+# Contract tests (provider side requires Docker or CONTRACT_MONGO_URI)
+npm run test:contract
+npm run test:contract:consumer     # Consumer side only, no database
+
 # Visual regression (Docker — consistent rendering)
 npm run test:e2e:docker
 npm run test:e2e:docker:update     # Regenerate baselines
@@ -607,6 +614,55 @@ npm run coverage:check
 # Mutation testing (70% threshold)
 cd server && npm run mutation
 ```
+
+---
+
+## OpenAPI Specification
+
+`server/openapi.json` is generated. Don't edit it by hand.
+
+```
+packages/shared/src/schemas/color.ts   Zod schemas (request validation rules)
+        |  z.toJSONSchema()
+        v
+server/openapi.js                      buildOpenApiSpec(): adds paths, responses, docs
+        |
+        +--> server/index.js           served live at /openapi.json and /api-docs
+        |
+        +--> server/scripts/generate-openapi.js
+                    |  npm run generate:openapi
+                    v
+             server/openapi.json       committed copy
+                    |  npm run generate:client
+                    v
+             packages/shared/src/api/openapi.d.ts   TypeScript types for the API client
+```
+
+**What comes from where**
+
+- **Request bodies** (`Color`, `UpdateColor`) are derived from the Zod schemas, so a validation rule changes in one place.
+- **Paths, parameters, responses, descriptions and examples** are written by hand in `server/openapi.js`. A change to a route in `server/index.js` doesn't update them on its own.
+
+**After changing a schema or an endpoint**
+
+```bash
+npm run build:shared           # the server reads the built shared package
+npm run generate:client        # regenerates openapi.json, then the TypeScript types
+npx prettier --write server/openapi.json packages/shared/src/api/openapi.d.ts  # match the committed style
+npm run vendor:shared          # refreshes the mobile app's copy of the shared package
+npm run contract:openapi:check # formats openapi.json and compares it with git
+```
+
+Commit the generated files with the source change. `contract:openapi:check` fails while the regenerated `openapi.json` differs from what is staged or committed, so stage it first.
+
+**Who uses it**
+
+| Consumer                                      | Reads                               |
+| --------------------------------------------- | ----------------------------------- |
+| Swagger UI and Schemathesis                   | the live `/openapi.json`            |
+| Client type generation and the `oasdiff` gate | the committed `server/openapi.json` |
+
+CI checks that `openapi.json` is up to date. It doesn't check `openapi.d.ts`.
 
 ---
 
@@ -2520,6 +2576,92 @@ npx semantic-release --dry-run
 
 ---
 
+#### 31. Contract Testing (Pact & OpenAPI Breaking-Change Gate)
+
+**Files:** [`contract/consumer/colors.pact.test.js`](contract/consumer/colors.pact.test.js) · [`contract/provider/colors.pact.test.js`](contract/provider/colors.pact.test.js) · [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
+
+**The problem:** The API and its clients change together in one repository, but not in the real world: an installed mobile build keeps calling the API long after it was deployed. A renamed field can pass every test that was updated along with it.
+
+**The solution:** Two complementary checks.
+
+| Check                            | Question it answers                                | When it fails                                              |
+| -------------------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
+| Consumer-driven contract (Pact)  | Does the API still give the clients what they use? | A field, status or header the clients rely on changes      |
+| Breaking-change gate (`oasdiff`) | Is the published API still backwards compatible?   | The OpenAPI spec breaks compatibility with the base branch |
+
+**How Pact works**
+
+A normal API test is written by whoever knows the API. Pact turns it around: the client (the _consumer_) records what it needs, and the API (the _provider_) has to prove it still delivers that. The record is a JSON file called a _pact_. The two sides never have to run at the same time.
+
+```mermaid
+flowchart LR
+  subgraph Consumer side - no API, no database
+    T[Consumer test] --> C[Real API client] --> M[Pact mock server]
+  end
+  M -- writes --> P[(Pact file)]
+  P -- replayed by --> V[Pact verifier]
+  subgraph Provider side - no frontend
+    V --> A[Real Express app] --> D[(MongoDB)]
+  end
+```
+
+**Step 1 - the consumer states what it needs.** The test declares a request and the expected response, then calls the real `@color-app/shared` client against Pact's mock server:
+
+```javascript
+// contract/consumer/colors.pact.test.js (simplified)
+pact
+  .addInteraction()
+  .given('the default colors exist') // provider state
+  .uponReceiving('a request for the color Red')
+  .withRequest('GET', '/api/colors/Red')
+  .willRespondWith(200, (res) => {
+    res.jsonBody({ name: like('Red'), hex: regex('^#[0-9A-Fa-f]{6}$', '#e74c3c') })
+  })
+  .executeTest(async (mockServer) => {
+    const api = createApiClient({ baseUrl: mockServer.url })
+    expect((await api.getColor('Red')).status).toBe(200)
+  })
+```
+
+The matchers check shape, not data: `like` means "any value of this type" and `regex` means "any value in this format".
+
+**Step 2 - Pact writes the contract.** Every passing interaction is saved to `contract/pacts/`. The folder is git-ignored, and CI uploads the file as the `pact-contract` artifact.
+
+**Step 3 - the provider is verified.** Pact sends each recorded request to the real app. Before each one, the _state handler_ for `the default colors exist` reseeds the database:
+
+The reseed deletes every color, so the test uses a throwaway container, or the `contract` database of the server in `CONTRACT_MONGO_URI`.
+
+```javascript
+// contract/provider/colors.pact.test.js
+await new Verifier({
+  provider: PROVIDER,
+  providerBaseUrl: `http://127.0.0.1:${server.address().port}`,
+  pactUrls: [PACT_FILE],
+  stateHandlers: { 'the default colors exist': () => seedDatabase() }
+}).verifyProvider()
+```
+
+**What a failure looks like:** rename `hex` to `code` in a response and verification fails, reporting that the key `hex` is missing. Adding a new field passes, because clients that don't read it are not affected.
+
+**The breaking-change gate** runs on pull requests and compares `server/openapi.json` with the base branch. It first runs a self-test on two small fixture specs in `contract/oasdiff-self-test/`; the second one removes a required response field. The self-test passes only if `oasdiff` exits with code 1 and reports the removed property, so a crash or an unreadable file is not mistaken for a detection.
+
+```bash
+npm run test:contract            # consumer, then provider (Docker or CONTRACT_MONGO_URI needed)
+npm run test:contract:consumer   # consumer only, no database
+npm run contract:openapi:check   # is the committed spec up to date?
+```
+
+**Practices applied**
+
+- Match types and formats, not seed values.
+- Record only what clients use: neither app calls `PUT`, so it isn't in the contract.
+- Set up data through provider states, so interactions don't depend on order.
+- Approve an intentional breaking change in [`contract/oasdiff-ignore.txt`](contract/oasdiff-ignore.txt), in the same PR.
+
+**Limit:** the contract comes from the current branch. It does not replay contracts from older released apps; a Pact Broker with `can-i-deploy` is the next step for that.
+
+---
+
 ## AI-Assisted Test Automation
 
 AI coding agents can speed up writing, refactoring and debugging tests, but only when they work from the same standards a senior engineer would. This repository gives agents that context explicitly (project instructions and a vendored best-practices skill) while keeping a human reviewer and the test suite as the final judges.
@@ -2654,6 +2796,12 @@ e2e/
 │   └── ...
 ├── baseFixtures.ts      # Coverage collection, POM fixtures, Allure BDD mapper
 └── global-setup.ts      # Global initialization
+contract/
+├── consumer/            # Pact tests: what the web and mobile apps expect
+├── provider/            # Verification against the real API and MongoDB
+├── oasdiff-ignore.txt   # Approved breaking API changes
+├── oasdiff-self-test/   # Fixture specs proving the gate rejects a breaking change
+└── pact.config.js       # Consumer/provider names and pact output path
 performance/
 ├── api-performance.spec.ts
 └── ui-performance.spec.ts
