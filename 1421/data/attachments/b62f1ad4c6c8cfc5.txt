@@ -1,0 +1,66 @@
+2026-12-25 13:22:21 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: instance already exists
+2026-12-25 13:22:22 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: instance already exists
+2026-12-25 13:22:22 - info: [GrpcClient] Sending TestSessionEvent
+2026-12-25 13:22:22 - info: [GrpcClient] TestSessionEvent request successful
+2026-12-25 13:22:22 - info: [ObservabilityModule] onBeforeTest: TEST REPORTING AND ANALYTICS sync done
+[NETWORK INFO] pressing Enter while focused on Cancel closes confirm dialog without deleting: 200 GET https://test-automation-best-practices.vercel.app/api/colors
+2026-12-25 13:22:23 - warn: Accessibility Automation will run only on Chrome or ChromeForTesting browsers.
+2026-12-25 13:22:23 - info: [Accessibility] afterTestHook state: accessibilityPlatform=false, bstackA11yShouldScan=true
+2026-12-25 13:22:23 - info: [PlaywrightAutomationFramework] trackPlaywrightInstance: instance already exists
+2026-12-25 13:22:23 - info: [PlaywrightDriverModule] testId: 4efad2053de5fe3c73f7-bb63095800a45962acc5
+2026-12-25 13:22:23 - info: [PlaywrightDriverModule] testData from onAfterTest: {
+  test_framework_name: 'Playwright',
+  test_framework_version: '1.65.1',
+  test_logs: [],
+  test_hooks_finished: {},
+  test_hooks_started: {},
+  test_uuid: '6e00fc79-f2cc-50ab-b172-f3a85cca466d',
+  test_result: 'pending',
+  automate_session_name: 'Color Management — Add & Delete - pressing Enter while focused on Cancel closes confirm dialog without deleting',
+  test_file_path: '/home/runner/work/test-automation-best-practices/test-automation-best-practices/e2e/tests/color-management.spec.ts',
+  test_id: '4efad2053de5fe3c73f7-bb63095800a45962acc5',
+  test_name: 'pressing Enter while focused on Cancel closes confirm dialog without deleting',
+  test_location: '/home/runner/work/test-automation-best-practices/test-automation-best-practices/e2e/tests/color-management.spec.ts',
+  test_code: 'async ({\n' +
+    '    homePage,\n' +
+    '    page\n' +
+    '  }) => {\n' +
+    '    let deleteCallCount = 0;\n' +
+    "    await page.route('**/api/colors/Red', async route => {\n" +
+    "      if (route.request().method() === 'DELETE') {\n" +
+    '        deleteCallCount++;\n' +
+    '        await route.fulfill({\n' +
+    '          status: 200,\n' +
+    "          contentType: 'application/json',\n" +
+    '          body: JSON.stringify({\n' +
+    "            message: 'deleted'\n" +
+    '          })\n' +
+    '        });\n' +
+    '      } else {\n' +
+    '        await route.continue();\n' +
+    '      }\n' +
+    '    });\n' +
+    "    await _baseFixtures.test.step('Arrange: open confirm dialog and verify safe initial focus on Cancel', async () => {\n" +
+    '      await homePage.goto();\n' +
+    "      await homePage.clickDeleteChip('Red');\n" +
+    '      await (0, _baseFixtures.expect)(homePage.confirmCard).toBeVisible();\n' +
+    '      await (0, _baseFixtures.expect)(homePage.confirmCancelBtn).toBeFocused();\n' +
+    '    });\n' +
+    "    await _baseFixtures.test.step('Act: press Enter while Cancel is focused', async () => {\n" +
+    "      await page.keyboard.press('Enter');\n" +
+    '    });\n' +
+    "    await _baseFixtures.test.step('Assert: dialog closes, no DELETE is sent, and Red remains visible', async () => {\n" +
+    '      await (0, _baseFixtures.expect)(homePage.confirmCard).not.toBeVisible();\n' +
+    '      (0, _baseFixtures.expect)(deleteCallCount).toBe(0);\n' +
+    '      await (0, _baseFixtures.expect)(homePage.redBtn).toBeVisible();\n' +
+    '    });\n' +
+    '  }',
+  test_tags: [],
+  test_started_at: '2026-12-25T13:22:21.459Z',
+  test_scope: 'Color Management — Add & Delete - pressing Enter while focused on Cancel closes confirm dialog without deleting',
+  test_scopes: [ 'Color Management — Add & Delete' ],
+  test_rerun_name: ' bs-safari-ventura tests/color-management.spec.ts Color Management — Add & Delete pressing Enter while focused on Cancel closes confirm dialog without deleting'
+}
+2026-12-25 13:22:23 - info: [GrpcClient] Sending TestSessionEvent
+2026-12-25 13:22:23 - info: [GrpcClient] TestSessionEvent request successful
+2026-12-25 13:22:23 - error: [PlaywrightDriverModule] markSessionStatus: page closed and no hashed_id — session will remain UNMARKED
