@@ -20,6 +20,8 @@ const App = () => {
   const [saving, setSaving] = React.useState(false)
   const [pickerError, setPickerError] = React.useState<string | null>(null)
 
+  const [editTarget, setEditTarget] = React.useState<Color | null>(null)
+
   const [confirmTarget, setConfirmTarget] = React.useState<Color | null>(null)
   const [deleting, setDeleting] = React.useState(false)
 
@@ -83,6 +85,61 @@ const App = () => {
       setPickerOpen(false)
     } catch {
       setPickerError('Network error — could not reach the server.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Reloads the list after an edit; returns null if it can't, so the caller can fall back.
+  const fetchColors = async (): Promise<Color[] | null> => {
+    try {
+      const res = await apiClient.getColors()
+      return res.ok ? await res.json() : null
+    } catch {
+      return null
+    }
+  }
+
+  const closePicker = () => {
+    setPickerOpen(false)
+    setEditTarget(null)
+    setPickerError(null)
+  }
+
+  const handleEditColor = async ({ name, hex }: { name: string; hex: string }) => {
+    if (!editTarget) return
+    const target = editTarget
+    if (name === target.name && hex === target.hex) {
+      closePicker()
+      return
+    }
+    setSaving(true)
+    setPickerError(null)
+    setError(null)
+    try {
+      const res = await apiClient.updateColor(target.name, { name, hex })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) {
+        const list = await fetchColors()
+        setColors((current) => list ?? current.map((c) => (c.name === target.name ? data : c)))
+        if (activeName === target.name) {
+          setBackgroundColor(data.hex)
+          setActiveName(data.name)
+        }
+        closePicker()
+      } else if (res.status === 404) {
+        setPickerError(t('errors.notFound', { name: target.name }))
+        const list = await fetchColors()
+        if (list) setColors(list)
+      } else if (res.status === 409) {
+        setPickerError(t('errors.conflict', { name }))
+      } else if (res.status === 429) {
+        setPickerError(t('errors.rateLimit'))
+      } else {
+        setPickerError(res.status >= 500 ? t('errors.server') : data.error || t('errors.server'))
+      }
+    } catch {
+      setPickerError(t('errors.network'))
     } finally {
       setSaving(false)
     }
@@ -183,6 +240,23 @@ const App = () => {
                   {labelFor(c)}
                 </button>
                 <button
+                  className='chip-edit'
+                  onClick={() => {
+                    setPickerError(null)
+                    setEditTarget(c)
+                  }}
+                  aria-label={`${t('edit')}: ${labelFor(c)}`}
+                  title={`${t('edit')}: ${labelFor(c)}`}
+                >
+                  <svg aria-hidden='true' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor'>
+                    <path
+                      strokeWidth='2.2'
+                      strokeLinejoin='round'
+                      d='M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'
+                    />
+                  </svg>
+                </button>
+                <button
                   className='chip-x'
                   onClick={(e) => {
                     e.stopPropagation()
@@ -209,18 +283,16 @@ const App = () => {
         </header>
       </main>
 
-      {pickerOpen && (
+      {(pickerOpen || editTarget) && (
         <ColorPicker
+          initial={editTarget ?? undefined}
           existingNames={colors.map((c) => c.name)}
           saving={saving}
           serverError={pickerError}
           onClearError={() => setPickerError(null)}
-          onConfirm={handleAddColor}
+          onConfirm={editTarget ? handleEditColor : handleAddColor}
           onCancel={() => {
-            if (!saving) {
-              setPickerOpen(false)
-              setPickerError(null)
-            }
+            if (!saving) closePicker()
           }}
         />
       )}

@@ -192,6 +192,51 @@ test.describe('Color Management — Add & Delete', () => {
     await expect(homePage.pickerCard.getByRole('alert')).toContainText('Server error. Please try again.')
   })
 
+  // ── edit color ───────────────────────────────────────────────────────────
+
+  test('renames a color and keeps its hex', async ({ homePage, page }) => {
+    const renamed = { name: 'Crimson', hex: '#e74c3c' }
+    let saved = false
+    let sent: unknown
+    await page.route('**/api/colors', async (route: Route) => {
+      const list = saved ? INITIAL_COLORS.map((c) => (c.name === 'Red' ? renamed : c)) : INITIAL_COLORS
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(list) })
+    })
+    await page.route('**/api/colors/Red', async (route: Route) => {
+      sent = route.request().postDataJSON()
+      saved = true
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(renamed) })
+    })
+
+    await homePage.goto()
+    await homePage.clickEditChip('Red')
+    await expect(homePage.pickerHexInput).toHaveValue('#e74c3c')
+    await homePage.pickerNameInput.fill('Crimson')
+    await homePage.pickerSaveBtn.click()
+
+    await expect(homePage.pickerCard).not.toBeVisible()
+    await expect(page.getByRole('button', { name: 'Change background to Crimson', exact: true })).toBeVisible()
+    expect(sent).toEqual(renamed)
+  })
+
+  test('rejects renaming to another existing name', async ({ homePage }) => {
+    await homePage.goto()
+    await homePage.clickEditChip('Red')
+    await homePage.pickerNameInput.fill('Yellow')
+    await homePage.pickerSaveBtn.click()
+    await expect(homePage.pickerCard.getByText('"Yellow" already exists')).toBeVisible()
+  })
+
+  test('cancelling an edit changes nothing', async ({ homePage, page }) => {
+    await homePage.goto()
+    await homePage.clickEditChip('Red')
+    await homePage.pickerNameInput.fill('Crimson')
+    await homePage.pickerCancelBtn.click()
+
+    await expect(homePage.pickerCard).not.toBeVisible()
+    await expect(page.getByRole('button', { name: 'Change background to Red', exact: true })).toBeVisible()
+  })
+
   // ── delete color ─────────────────────────────────────────────────────────
 
   test('chip-x click opens confirm dialog with color name', async ({ homePage, page }) => {

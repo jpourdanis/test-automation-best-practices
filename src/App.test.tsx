@@ -19,10 +19,18 @@ const en: Dict = {
   add: '+ Add color',
   loading: 'Loading colors...',
   remove: 'Remove color',
+  edit: 'Edit color',
   confirmTitle: 'Delete color?',
   cancel: 'Cancel',
   delete: 'Delete',
   deleting: 'Deleting\u2026',
+  errors: {
+    notFound: '"{{name}}" no longer exists.',
+    network: 'Network error \u2014 could not reach the server.',
+    conflict: 'A color named "{{name}}" already exists.',
+    rateLimit: 'Too many requests. Try again in a moment.',
+    server: 'Server error. Please try again.'
+  },
   colorPicker: {
     title: 'Add a color',
     dialogAriaLabel: 'Add custom color',
@@ -34,6 +42,9 @@ const en: Dict = {
     cancel: 'Cancel',
     addColor: 'Add color',
     saving: 'Saving\u2026',
+    editTitle: 'Edit color',
+    editAriaLabel: 'Edit saved color',
+    save: 'Save',
     errors: {
       nameRequired: 'Name is required',
       nameInvalid: 'Letters, numbers and spaces only',
@@ -913,5 +924,90 @@ describe('Frontend Unit Tests', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('Network error')
       })
     })
+  })
+})
+
+describe('App edit color', () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+  const yellow = { name: 'Yellow', hex: '#f1c40f' }
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+
+  beforeEach(() => mockFetch.mockReset())
+
+  const openEditor = async (name: string) => {
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: `Edit color: ${name}` }))
+  }
+  const rename = (from: string, to: string) =>
+    fireEvent.change(screen.getByDisplayValue(from), { target: { value: to } })
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  test('unchanged save closes the dialog without a request', async () => {
+    mockFetch.mockResolvedValueOnce(reply([red]))
+    await openEditor('Red')
+    save()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+  })
+
+  test('sends PUT and follows the edited color when it is selected', async () => {
+    mockFetch
+      .mockResolvedValueOnce(reply([red]))
+      .mockResolvedValueOnce(reply({ name: 'Crimson', hex: '#e74c3c' }))
+      .mockResolvedValueOnce(reply([{ name: 'Crimson', hex: '#e74c3c' }]))
+    await openEditor('Red')
+    rename('Red', 'Crimson')
+    save()
+    const chip = await screen.findByRole('button', { name: 'Change background to Crimson' })
+    expect(chip).toHaveAttribute('aria-pressed', 'true')
+    expect(mockFetch.mock.calls[1][0]).toBe('/api/colors/Red')
+    expect(mockFetch.mock.calls[1][1]).toMatchObject({ method: 'PUT' })
+  })
+
+  test('keeps the selection when another color is edited', async () => {
+    mockFetch
+      .mockResolvedValueOnce(reply([red, yellow]))
+      .mockResolvedValueOnce(reply({ name: 'Gold', hex: '#f1c40f' }))
+      .mockResolvedValueOnce(reply([red, { name: 'Gold', hex: '#f1c40f' }]))
+    await openEditor('Yellow')
+    rename('Yellow', 'Gold')
+    save()
+    await screen.findByRole('button', { name: 'Change background to Gold' })
+    expect(screen.getByRole('button', { name: 'Change background to Red' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('404 reloads the list and says the color no longer exists', async () => {
+    mockFetch
+      .mockResolvedValueOnce(reply([red, yellow]))
+      .mockResolvedValueOnce(reply({ error: 'Color not found' }, 404))
+      .mockResolvedValueOnce(reply([yellow]))
+    await openEditor('Red')
+    rename('Red', 'Crimson')
+    save()
+    expect(await screen.findByText('"Red" no longer exists.')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Change background to Red' })).not.toBeInTheDocument()
+    )
+  })
+
+  test.each([
+    [409, 'A color named "Crimson" already exists.'],
+    [429, 'Too many requests. Try again in a moment.'],
+    [500, 'Server error. Please try again.']
+  ])('shows the %i error inside the dialog', async (status, message) => {
+    mockFetch.mockResolvedValueOnce(reply([red])).mockResolvedValueOnce(reply({}, status))
+    await openEditor('Red')
+    rename('Red', 'Crimson')
+    save()
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  test('shows a network error inside the dialog', async () => {
+    mockFetch.mockResolvedValueOnce(reply([red])).mockRejectedValueOnce(new Error('offline'))
+    await openEditor('Red')
+    rename('Red', 'Crimson')
+    save()
+    expect(await screen.findByText('Network error \u2014 could not reach the server.')).toBeInTheDocument()
   })
 })

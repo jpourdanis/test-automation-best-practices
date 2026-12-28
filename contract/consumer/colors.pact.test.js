@@ -3,7 +3,7 @@
  *
  * The tests call the real @color-app/shared client against a Pact mock server.
  * Matchers pin types and formats, not seed values, and only the calls and fields
- * the apps actually use are recorded (neither app calls PUT).
+ * the apps actually use are recorded (only the web app calls PUT).
  */
 const { PactV4, MatchersV3 } = require('@pact-foundation/pact')
 const { createApiClient } = require('@color-app/shared')
@@ -133,6 +133,57 @@ describe('Colors API consumer contract', () => {
         const res = await api.createColor({ name: 'Ocean', hex: 'blue' })
 
         expect(res.status).toBe(400)
+        expect((await res.json()).error).toBeDefined()
+      }
+    ))
+
+  it('updates a color', () =>
+    interaction(
+      {
+        state: SEEDED,
+        description: 'a request to update the color Red',
+        request: { method: 'PUT', path: '/api/colors/Red', body: { name: 'Crimson', hex: '#dc143c' } },
+        status: 200,
+        body: color('Crimson', '#dc143c')
+      },
+      async (api) => {
+        const res = await api.updateColor('Red', { name: 'Crimson', hex: '#dc143c' })
+
+        expect(res.status).toBe(200)
+        expect(await res.json()).toEqual({ name: 'Crimson', hex: '#dc143c' })
+      }
+    ))
+
+  it('gets a 409 with an error message when renaming to an existing name', () =>
+    interaction(
+      {
+        state: SEEDED,
+        description: 'a request to rename a color to an existing name',
+        request: { method: 'PUT', path: '/api/colors/Red', body: { name: 'Yellow', hex: '#e74c3c' } },
+        status: 409,
+        body: errorBody('Color "Yellow" already exists')
+      },
+      async (api) => {
+        const res = await api.updateColor('Red', { name: 'Yellow', hex: '#e74c3c' })
+
+        expect(res.status).toBe(409)
+        expect((await res.json()).error).toBeDefined()
+      }
+    ))
+
+  it('gets a 404 with an error message when updating an unknown color', () =>
+    interaction(
+      {
+        state: SEEDED,
+        description: 'a request to update an unknown color',
+        request: { method: 'PUT', path: '/api/colors/Magenta', body: { hex: '#ff00ff' } },
+        status: 404,
+        body: errorBody('Color not found')
+      },
+      async (api) => {
+        const res = await api.updateColor('Magenta', { hex: '#ff00ff' })
+
+        expect(res.status).toBe(404)
         expect((await res.json()).error).toBeDefined()
       }
     ))

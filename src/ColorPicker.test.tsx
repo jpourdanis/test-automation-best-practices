@@ -914,3 +914,48 @@ describe('Component Tests', () => {
     })
   })
 })
+
+describe('ColorPicker edit mode', () => {
+  const initial = { name: 'Red', hex: '#e74c3c' }
+
+  test('prefills name and hex and shows edit title and Save', () => {
+    render(<ColorPicker {...makeProps({ initial, existingNames: ['Red', 'Yellow'] })} />)
+    expect(screen.getByRole('heading', { name: 'Edit color' })).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Red')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('#e74c3c')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+  })
+
+  test.each(['#e74c3c', '#1ABC9C', '#010203'])('saves the untouched hex %s exactly', (hex) => {
+    const onConfirm = jest.fn()
+    render(<ColorPicker {...makeProps({ initial: { name: 'Red', hex }, existingNames: ['Red'], onConfirm })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onConfirm).toHaveBeenCalledWith({ name: 'Red', hex })
+  })
+
+  test('allows a case-only rename of itself but not another name', () => {
+    const onConfirm = jest.fn()
+    render(<ColorPicker {...makeProps({ initial, existingNames: ['Red', 'Yellow'], onConfirm })} />)
+    fireEvent.change(screen.getByDisplayValue('Red'), { target: { value: 'yellow' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByText('"yellow" already exists')).toBeInTheDocument()
+    fireEvent.change(screen.getByDisplayValue('yellow'), { target: { value: 'RED' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onConfirm).toHaveBeenCalledWith({ name: 'RED', hex: '#e74c3c' })
+  })
+
+  test('uses the new hex once the lightness changes', () => {
+    const onConfirm = jest.fn()
+    render(<ColorPicker {...makeProps({ initial, onConfirm })} />)
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '20' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onConfirm.mock.calls[0][0].hex).not.toBe('#e74c3c')
+  })
+
+  test('Enter does not submit again while saving', () => {
+    const onConfirm = jest.fn()
+    render(<ColorPicker {...makeProps({ initial, saving: true, onConfirm })} />)
+    fireEvent.keyDown(screen.getByDisplayValue('Red'), { key: 'Enter' })
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+})

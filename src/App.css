@@ -132,6 +132,22 @@
   cursor: pointer;
 }
 
+.color-chip > .chip-edit {
+  display: inline-flex;
+  align-items: center;
+  background-color: #1d6fa5;
+  color: #fff;
+  border: none;
+  border-left: 1px solid rgb(255 255 255 / 20%);
+  padding: 0 10px;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.color-chip > .chip-edit:hover {
+  background-color: #155f8b;
+}
+
 .color-chip > .chip-x {
   background-color: #1d6fa5;
   color: #fff;
