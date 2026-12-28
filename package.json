@@ -127,7 +127,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@babel/preset-env": "^7.29.17",
+    "@babel/preset-env": "^8.1.5",
     "@babel/preset-react": "^7.29.17",
     "@babel/preset-typescript": "^7.29.17",
     "@cucumber/cucumber": "^13.3.0",
