@@ -92,7 +92,7 @@
     "nanoid": "^5.1.16",
     "react-test-renderer": "19.3.0",
     "@puppeteer/browsers": "^3.2.3",
-    "node-forge": "^1.4.4",
+    "node-forge": "^1.5.0",
     "cross-spawn": "^7.1.2"
   }
 }
