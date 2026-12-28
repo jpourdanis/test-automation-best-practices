@@ -21,6 +21,11 @@ const App = () => {
   const [pickerError, setPickerError] = React.useState<string | null>(null)
 
   const [editTarget, setEditTarget] = React.useState<Color | null>(null)
+  // The selection can change while a save is in flight, so the save reads it from here.
+  const activeNameRef = React.useRef(activeName)
+  React.useEffect(() => {
+    activeNameRef.current = activeName
+  }, [activeName])
 
   const [confirmTarget, setConfirmTarget] = React.useState<Color | null>(null)
   const [deleting, setDeleting] = React.useState(false)
@@ -118,11 +123,12 @@ const App = () => {
     setError(null)
     try {
       const res = await apiClient.updateColor(target.name, { name, hex })
-      const data = await res.json().catch(() => ({}))
+      // If a successful response can't be read, what was submitted is what got saved.
+      const data = await res.json().catch(() => (res.ok ? { name, hex } : {}))
       if (res.ok) {
         const list = await fetchColors()
         setColors((current) => list ?? current.map((c) => (c.name === target.name ? data : c)))
-        if (activeName === target.name) {
+        if (activeNameRef.current === target.name) {
           setBackgroundColor(data.hex)
           setActiveName(data.name)
         }
@@ -285,6 +291,8 @@ const App = () => {
 
       {(pickerOpen || editTarget) && (
         <ColorPicker
+          // A new target must start from its own values, not the previous draft.
+          key={editTarget?.name ?? ''}
           initial={editTarget ?? undefined}
           existingNames={colors.map((c) => c.name)}
           saving={saving}

@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import App from './App'
 
 // Mock fetch globally
@@ -1009,5 +1009,62 @@ describe('App edit color', () => {
     rename('Red', 'Crimson')
     save()
     expect(await screen.findByText('Network error \u2014 could not reach the server.')).toBeInTheDocument()
+  })
+})
+
+describe('App edit color: review follow-ups', () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+  const yellow = { name: 'Yellow', hex: '#f1c40f' }
+  const gold = { name: 'Gold', hex: '#f1c40f' }
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+
+  beforeEach(() => mockFetch.mockReset())
+
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  test('switching to another pencil starts from that color, not the earlier draft', async () => {
+    mockFetch.mockResolvedValueOnce(reply([red, yellow]))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit color: Red' }))
+    fireEvent.change(screen.getByDisplayValue('Red'), { target: { value: 'Draft' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Edit color: Yellow' }))
+    expect(screen.getByDisplayValue('Yellow')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('#f1c40f')).toBeInTheDocument()
+  })
+
+  test('keeps the edited color selected if the selection arrives while saving', async () => {
+    let finishSelect: (value: unknown) => void = () => {}
+    let finishSave: (value: unknown) => void = () => {}
+    mockFetch
+      .mockResolvedValueOnce(reply([red, yellow]))
+      .mockReturnValueOnce(new Promise((resolve) => (finishSelect = resolve)))
+      .mockReturnValueOnce(new Promise((resolve) => (finishSave = resolve)))
+      .mockResolvedValueOnce(reply([red, gold]))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Change background to Yellow' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit color: Yellow' }))
+    fireEvent.change(screen.getByDisplayValue('Yellow'), { target: { value: 'Gold' } })
+    save()
+    await act(async () => finishSelect(reply(yellow)))
+    await act(async () => finishSave(reply(gold)))
+    expect(await screen.findByRole('button', { name: 'Change background to Gold' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+  })
+
+  test('uses the submitted values when a successful response cannot be read', async () => {
+    const unreadable = { ok: true, status: 200, json: () => Promise.reject(new Error('truncated')) }
+    mockFetch
+      .mockResolvedValueOnce(reply([red]))
+      .mockResolvedValueOnce(unreadable)
+      .mockResolvedValueOnce(reply([{ name: 'Crimson', hex: '#e74c3c' }]))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit color: Red' }))
+    fireEvent.change(screen.getByDisplayValue('Red'), { target: { value: 'Crimson' } })
+    save()
+    const chip = await screen.findByRole('button', { name: 'Change background to Crimson' })
+    expect(chip).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/#e74c3c/)).toBeInTheDocument()
   })
 })
