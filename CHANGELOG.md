@@ -1,3 +1,11 @@
+## [1.4.2](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.4.1...v1.4.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ConfirmDialog:** restore focus on close, refocus after busy, and patch npm audit advisories ([bd26fff](https://github.com/jpourdanis/test-automation-best-practices/commit/bd26fff82c1587301705182fd3e5e8ed68f85221))
+* **ConfirmDialog:** scope Enter key to focused button and focus Cancel by default ([9d022d2](https://github.com/jpourdanis/test-automation-best-practices/commit/9d022d26914b4fe6896bba73a60c10fbbc9b3bb6))
+
 ## [1.4.1](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.4.0...v1.4.1) (2026-12-11)
 
 

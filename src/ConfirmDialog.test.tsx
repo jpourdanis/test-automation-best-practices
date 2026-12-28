@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { ConfirmDialog } from './ConfirmDialog'
 
 function makeProps(overrides: Partial<Parameters<typeof ConfirmDialog>[0]> = {}) {
@@ -17,13 +18,45 @@ function makeProps(overrides: Partial<Parameters<typeof ConfirmDialog>[0]> = {})
 
 describe('Component Tests', () => {
   describe('ConfirmDialog', () => {
-    test('renders title, body, and both buttons', () => {
+    test('renders title, body, and both buttons with type="button"', () => {
       render(<ConfirmDialog {...makeProps()} />)
       expect(screen.getByRole('alertdialog')).toBeInTheDocument()
       expect(screen.getByText('Delete color?')).toBeInTheDocument()
       expect(screen.getByText('Are you sure you want to delete Red?')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Delete' })).toHaveAttribute('type', 'button')
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveAttribute('type', 'button')
+      expect(screen.getByRole('button', { name: 'Close dialog' })).toHaveAttribute('type', 'button')
+    })
+
+    test('moves initial focus to the Cancel button for safe keyboard defaults', () => {
+      render(<ConfirmDialog {...makeProps()} />)
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    })
+
+    test('restores focus to the previously focused element on unmount if still connected', () => {
+      const trigger = document.createElement('button')
+      trigger.textContent = 'Remove color: Red'
+      document.body.appendChild(trigger)
+      trigger.focus()
+      expect(trigger).toHaveFocus()
+
+      const { unmount } = render(<ConfirmDialog {...makeProps()} />)
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+
+      unmount()
+      expect(trigger).toHaveFocus()
+      trigger.remove()
+    })
+
+    test('refocuses the Cancel button when leaving the busy state', () => {
+      const props = makeProps({ busy: true })
+      const { rerender } = render(<ConfirmDialog {...props} />)
+      const cancelBtn = screen.getByRole('button', { name: 'Cancel' })
+      expect(cancelBtn).toBeDisabled()
+      expect(cancelBtn).not.toHaveFocus()
+
+      rerender(<ConfirmDialog {...props} busy={false} />)
+      expect(cancelBtn).toHaveFocus()
     })
 
     test('swatch div has the correct background color', () => {
@@ -53,11 +86,49 @@ describe('Component Tests', () => {
       expect(onCancel).toHaveBeenCalledTimes(1)
     })
 
-    test('Enter key calls onConfirm when not busy', () => {
+    test('Enter key while focused on Cancel calls onCancel once and does NOT call onConfirm', async () => {
+      const user = userEvent.setup()
       const onConfirm = jest.fn()
-      render(<ConfirmDialog {...makeProps({ onConfirm })} />)
-      fireEvent.keyDown(globalThis as unknown as Window, { key: 'Enter' })
+      const onCancel = jest.fn()
+      render(<ConfirmDialog {...makeProps({ onConfirm, onCancel })} />)
+
+      const cancelBtn = screen.getByRole('button', { name: 'Cancel' })
+      expect(cancelBtn).toHaveFocus()
+      await user.keyboard('{Enter}')
+
+      expect(onCancel).toHaveBeenCalledTimes(1)
+      expect(onConfirm).not.toHaveBeenCalled()
+    })
+
+    test('Enter key while focused on Delete calls onConfirm once and does NOT call onCancel', async () => {
+      const user = userEvent.setup()
+      const onConfirm = jest.fn()
+      const onCancel = jest.fn()
+      render(<ConfirmDialog {...makeProps({ onConfirm, onCancel })} />)
+
+      const confirmBtn = screen.getByRole('button', { name: 'Delete' })
+      confirmBtn.focus()
+      expect(confirmBtn).toHaveFocus()
+      await user.keyboard('{Enter}')
+
       expect(onConfirm).toHaveBeenCalledTimes(1)
+      expect(onCancel).not.toHaveBeenCalled()
+    })
+
+    test('Enter key on non-confirm dialog focus does NOT call onConfirm or onCancel', async () => {
+      const user = userEvent.setup()
+      const onConfirm = jest.fn()
+      const onCancel = jest.fn()
+      render(<ConfirmDialog {...makeProps({ onConfirm, onCancel })} />)
+
+      const dialog = screen.getByRole('alertdialog')
+      dialog.focus()
+      expect(dialog).toHaveFocus()
+      await user.keyboard('{Enter}')
+      fireEvent.keyDown(globalThis as unknown as Window, { key: 'Enter' })
+
+      expect(onConfirm).not.toHaveBeenCalled()
+      expect(onCancel).not.toHaveBeenCalled()
     })
 
     test('Escape key does NOT call onCancel when busy', () => {
@@ -67,11 +138,17 @@ describe('Component Tests', () => {
       expect(onCancel).not.toHaveBeenCalled()
     })
 
-    test('Enter key does NOT call onConfirm when busy', () => {
+    test('Enter key does NOT call onConfirm or onCancel when busy', async () => {
+      const user = userEvent.setup()
       const onConfirm = jest.fn()
-      render(<ConfirmDialog {...makeProps({ busy: true, onConfirm })} />)
+      const onCancel = jest.fn()
+      render(<ConfirmDialog {...makeProps({ busy: true, onConfirm, onCancel })} />)
+
+      await user.keyboard('{Enter}')
       fireEvent.keyDown(globalThis as unknown as Window, { key: 'Enter' })
+
       expect(onConfirm).not.toHaveBeenCalled()
+      expect(onCancel).not.toHaveBeenCalled()
     })
 
     test('backdrop click calls onCancel when not busy', () => {
@@ -116,6 +193,24 @@ describe('Component Tests', () => {
       const dialog = screen.getByRole('alertdialog')
       expect(dialog).toHaveAttribute('aria-modal', 'true')
       expect(dialog).toHaveAttribute('aria-labelledby', 'confirm-title')
+      expect(dialog).toHaveAttribute('tabindex', '-1')
+    })
+
+    test('removes keydown listener on unmount', () => {
+      const onCancel = jest.fn()
+      const { unmount } = render(<ConfirmDialog {...makeProps({ onCancel })} />)
+      unmount()
+      fireEvent.keyDown(globalThis as unknown as Window, { key: 'Escape' })
+      expect(onCancel).not.toHaveBeenCalled()
+    })
+
+    test('updates Escape handler when busy transitions from false to true', () => {
+      const onCancel = jest.fn()
+      const props = makeProps({ busy: false, onCancel })
+      const { rerender } = render(<ConfirmDialog {...props} />)
+      rerender(<ConfirmDialog {...props} busy={true} />)
+      fireEvent.keyDown(globalThis as unknown as Window, { key: 'Escape' })
+      expect(onCancel).not.toHaveBeenCalled()
     })
 
     test('title is rendered in the element with id confirm-title', () => {

@@ -14,7 +14,7 @@ test.describe('Hybrid E2E Testing', () => {
 
   test.afterEach(async ({ request }) => {
     if (createdColorName) {
-      await request.delete(`/api/colors/${createdColorName}`).catch(() => {})
+      await request.delete(`/api/colors/${encodeURIComponent(createdColorName)}`).catch(() => {})
       createdColorName = null
     }
   })
@@ -50,5 +50,57 @@ test.describe('Hybrid E2E Testing', () => {
 
     // Check raw CSS to ensure correct visual rendering from DOM level
     await expect(homePage.header).toHaveCSS('background-color', 'rgb(142, 68, 173)')
+  })
+
+  test('pressing Enter on Cancel in ConfirmDialog does not delete persisted color', async ({
+    homePage,
+    page,
+    request
+  }) => {
+    const uniqueName = `Cerulean ${faker.string.alphanumeric(8)}`
+    const syntheticColor = { name: uniqueName, hex: '#007ba7' }
+    createdColorName = syntheticColor.name
+
+    const deleteRequests: string[] = []
+    page.on('request', (req) => {
+      if (req.method() === 'DELETE' && req.url().includes('/api/colors/')) {
+        deleteRequests.push(req.url())
+      }
+    })
+
+    await test.step('Arrange: seed synthetic color via API and open ConfirmDialog', async () => {
+      const createResponse = await request.post('/api/colors', {
+        data: syntheticColor
+      })
+      expect(createResponse.status()).toBe(201)
+      expect(createResponse.headers()['content-type']).toContain('application/json')
+      expect(await createResponse.json()).toMatchObject(syntheticColor)
+
+      await homePage.goto()
+      await homePage.clickDeleteChip(syntheticColor.name)
+      await expect(homePage.confirmCard).toBeVisible()
+      await expect(homePage.confirmCancelBtn).toBeFocused()
+    })
+
+    await test.step('Act: press Enter while Cancel is focused', async () => {
+      await page.keyboard.press('Enter')
+    })
+
+    await test.step('Assert: dialog closes, zero DELETE sent, and GET /api/colors retains color', async () => {
+      await expect(homePage.confirmCard).not.toBeVisible()
+      expect(deleteRequests).toHaveLength(0)
+      await expect(
+        page.getByRole('button', { name: `Remove color: ${syntheticColor.name}`, exact: true })
+      ).toBeVisible()
+
+      const listResponse = await request.get('/api/colors')
+      expect(listResponse.status()).toBe(200)
+      expect(listResponse.headers()['content-type']).toContain('application/json')
+
+      const colors = (await listResponse.json()) as Array<{ name: string; hex: string }>
+      const persistedColor = colors.find((c) => c.name === syntheticColor.name)
+      expect(persistedColor).toBeDefined()
+      expect(persistedColor).toMatchObject(syntheticColor)
+    })
   })
 })

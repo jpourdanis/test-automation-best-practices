@@ -58,5 +58,13 @@ module.exports = [
     rules: {
       '@typescript-eslint/no-require-imports': 'off'
     }
+  },
+
+  // Contract tests run under Jest
+  {
+    files: ['contract/**/*.test.js'],
+    languageOptions: {
+      globals: { ...globals.jest }
+    }
   }
 ]
