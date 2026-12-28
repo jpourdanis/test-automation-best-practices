@@ -234,6 +234,8 @@ export function ColorPicker({
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [onCancel])
 
+  const submitLabel = t(initial ? 'colorPicker.save' : 'colorPicker.addColor')
+
   const gradRgbMid = hslToRgb(hue, sat, 0.5)
   const sliderBg = `linear-gradient(to right, #000 0%, rgb(${gradRgbMid.join(',')}) 50%, #fff 100%)`
 
@@ -313,7 +315,7 @@ export function ColorPicker({
                 {t('colorPicker.cancel')}
               </button>
               <button className='btn-primary' onClick={submit} disabled={saving}>
-                {saving ? t('colorPicker.saving') : t(initial ? 'colorPicker.save' : 'colorPicker.addColor')}
+                {saving ? t('colorPicker.saving') : submitLabel}
               </button>
             </div>
 
