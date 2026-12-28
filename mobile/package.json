@@ -4,8 +4,8 @@
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
-    "android": "expo run:android",
-    "ios": "expo run:ios",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
     "web": "expo start --web",
     "build:dev:ios": "eas build --platform ios --profile development --non-interactive",
     "build:dev:android": "eas build --platform android --profile development --non-interactive",
