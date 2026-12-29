@@ -1338,7 +1338,7 @@ jobs:
       needs.performance-testing-frontend.result == 'success' &&
       needs.publish-reports.result == 'success' &&
       (needs.contract-testing.result == 'success' || needs.contract-testing.outputs.pact_blocked == 'true')))
-    environment: ${{ needs.contract-testing.outputs.pact_blocked == 'true' && 'production-override' || 'production-deploy' }}
+    environment: ${{ needs.contract-testing.outputs.pact_blocked == 'true' && 'production-override' || 'Production' }}
     permissions:
       contents: read
       actions: read
