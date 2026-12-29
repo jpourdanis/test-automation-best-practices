@@ -2595,12 +2595,12 @@ A normal API test is written by whoever knows the API. Pact turns it around: the
 
 ```mermaid
 flowchart LR
-  subgraph Consumer side - no API, no database
+  subgraph consumer["Consumer side: no API, no database"]
     T[Consumer test] --> C[Real API client] --> M[Pact mock server]
   end
   M -- writes --> P[(Pact file)]
   P -- replayed by --> V[Pact verifier]
-  subgraph Provider side - no frontend
+  subgraph provider["Provider side: no frontend"]
     V --> A[Real Express app] --> D[(MongoDB)]
   end
 ```
