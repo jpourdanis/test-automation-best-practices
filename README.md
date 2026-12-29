@@ -2668,7 +2668,7 @@ flowchart LR
   B -- contracts --> V[Provider verification]
   V -- publish result --> B
   B --> Q{can-i-deploy to production?}
-  Q -- yes on main --> R[record-deployment after Vercel succeeds]
+  Q -- yes on main --> D[CI deploys to Vercel] --> R[record-deployment]
   R --> B
 ```
 
@@ -2677,7 +2677,7 @@ The contract job in [`ci.yml`](.github/workflows/ci.yml) does this for every pul
 1. Publishes the contract, tagged with the commit and branch.
 2. Verifies the branch's contract, plus those on `main` and in production, and publishes the result.
 3. Runs `can-i-deploy --to-environment production`; a "no" fails the job.
-4. On `main`, the `pact-record-deployment` job waits for Vercel to report success, then records the deployment.
+4. On `main`, the `deploy-production` job deploys to Vercel and records the deployment. Vercel's own deployment of `main` is turned off in [`vercel.json`](vercel.json), so a commit that fails `can-i-deploy` never reaches production.
 
 **Running your own broker** (free tiers, nothing to pay for):
 
@@ -2694,7 +2694,8 @@ Forks and Dependabot pull requests have no secrets, so they verify the local pac
 
 **Limits**
 
-- Vercel deploys `main` on its own, so `can-i-deploy` reports a problem on the pull request but does not stop that deployment.
+- The broker must be reachable for a production deploy. If it is down, re-run the failed job once it is back.
+- The release commit (`[skip ci]`) only changes the version and changelog, and is not deployed.
 - Web and mobile share one consumer name (`color-app-clients`), so an already released mobile build is not tracked separately.
 
 ---

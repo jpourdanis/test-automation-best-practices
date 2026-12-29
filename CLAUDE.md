@@ -103,8 +103,8 @@ npm run contract:openapi:check   # Fails if server/openapi.json is stale
 `contract/` holds the Pact tests. When a client starts using a new endpoint or field, add an interaction to the consumer test.
 Approved breaking API changes go in `contract/oasdiff-ignore.txt`.
 CI publishes the contract and verification results to the Pact Broker (`render.yaml`; secrets `PACT_BROKER_USERNAME` /
-`PACT_BROKER_PASSWORD`, variable `PACT_BROKER_BASE_URL`), runs `can-i-deploy` against `production`, and records each
-deployment of `main`. Without the secrets, verification uses the local pact file.
+`PACT_BROKER_PASSWORD`, variable `PACT_BROKER_BASE_URL`), and runs `can-i-deploy` against `production`. Vercel does not
+deploy `main` itself (`vercel.json`): the `deploy-production` job does, after that check, and records the deployment. Without the secrets, verification uses the local pact file.
 
 ### Mobile Testing
 

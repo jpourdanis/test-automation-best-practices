@@ -14,7 +14,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A run on main deploys to production, so a newer push must not cut it off.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: write
   pages: write
@@ -585,50 +586,54 @@ jobs:
           review: false # never upload specs to a third party
 
   # ==========================================
-  # 1i. PACT BROKER - RECORD THE PRODUCTION DEPLOYMENT
-  # Vercel deploys main itself. This waits for that deployment to succeed and
-  # tells the broker which version is now in production.
+  # 1i. PRODUCTION DEPLOYMENT
+  # Vercel does not deploy main by itself (vercel.json), so a commit reaches
+  # production only after the contract job, including `can-i-deploy`, passes.
+  # The job also runs on the schedule, where it does nothing, so the production
+  # test jobs that need it are not skipped there.
   # ==========================================
-  pact-record-deployment:
-    name: Record Deployment in Pact Broker
+  deploy-production:
+    name: Deploy to Production
     needs: [contract-testing]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     permissions:
       contents: read
-      statuses: read
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       PACT_BROKER_BASE_URL: ${{ vars.PACT_BROKER_BASE_URL }}
-      PACT_BROKER_USERNAME: ${{ secrets.PACT_BROKER_USERNAME }}
-      PACT_BROKER_PASSWORD: ${{ secrets.PACT_BROKER_PASSWORD }}
       PACT_CLI: "@pact-foundation/pact-cli@19.0.1"
       PACT_DO_NOT_TRACK: "true"
     steps:
-      - name: Wait for the Vercel production deployment
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@v7
+        if: github.event_name == 'push'
+
+      # Without the token nothing would reach production, so say so loudly.
+      - name: Require the Vercel token
+        if: github.event_name == 'push' && env.VERCEL_TOKEN == ''
         run: |
-          for _ in $(seq 1 60); do
-            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" \
-              --jq '[.statuses[] | select(.context == "Vercel")][0].state // "pending"')
-            case "$state" in
-              success) exit 0 ;;
-              failure | error)
-                echo "::error::The Vercel deployment failed, so nothing is recorded"
-                exit 1
-                ;;
-              *) sleep 15 ;;
-            esac
-          done
-          echo "::error::Vercel did not report a successful deployment within 15 minutes"
+          echo "::error::VERCEL_TOKEN is not set, so production cannot be deployed"
           exit 1
 
-      - name: Record the deployment
+      - name: Deploy to Vercel (Production)
+        if: github.event_name == 'push'
+        uses: amondnet/vercel-action@v42
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+          vercel-version: latest
+          vercel-args: "--prod --yes"
+
+      - name: Record the deployment in the Pact Broker
+        if: github.event_name == 'push' && env.PACT_BROKER_BASE_URL != ''
+        env:
+          PACT_BROKER_USERNAME: ${{ secrets.PACT_BROKER_USERNAME }}
+          PACT_BROKER_PASSWORD: ${{ secrets.PACT_BROKER_PASSWORD }}
         run: |
-          if [ -z "$PACT_BROKER_BASE_URL" ] || [ -z "$PACT_BROKER_PASSWORD" ]; then
-            echo "No Pact Broker configured, nothing to record."
-            exit 0
-          fi
           for pacticipant in color-app-clients colors-api; do
             npx --yes -p "$PACT_CLI" pact broker record-deployment \
               --pacticipant "$pacticipant" --version "$GITHUB_SHA" --environment production
@@ -1089,7 +1094,7 @@ jobs:
   # ==========================================
   e2e-production:
     name: E2E Tests (BrowserStack - Production)
-    needs: [e2e-sharded]
+    needs: [e2e-sharded, deploy-production]
     # Runs on manual dispatch (when opted in), the weekly schedule, or push to main.
     if: github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
