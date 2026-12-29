@@ -920,7 +920,7 @@ describe('Frontend Unit Tests', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
       await waitFor(() => {
-        expect(screen.getByRole('alert')).toHaveTextContent('DB error')
+        expect(screen.getByRole('alert')).toHaveTextContent('Server error. Please try again.')
       })
     })
 
@@ -1181,11 +1181,11 @@ describe('App edit and delete: failure paths', () => {
 
   test.each([
     ['shows the server message for a rejected value', reply({ error: 'hex is invalid' }, 400), 'hex is invalid'],
-    ['falls back to a generic message without one', reply({}, 400), 'Server error. Please try again.'],
+    ['names the status without one', reply({}, 400), 'Request failed (HTTP 400)'],
     [
       'copes with an unreadable error body',
       { ok: false, status: 400, json: () => Promise.reject(new Error('not JSON')) },
-      'Server error. Please try again.'
+      'Request failed (HTTP 400)'
     ]
   ])('%s', async (_case, response, message) => {
     mockFetch.mockResolvedValueOnce(reply([red])).mockResolvedValueOnce(response)

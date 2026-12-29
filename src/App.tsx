@@ -10,17 +10,27 @@ import { type Color, apiClient, readableOn } from '@color-app/shared'
 
 const SEEDED_NAMES = new Set(['Red', 'Turquoise', 'Yellow'])
 
+/** An error to show, kept as a translation key so it follows the selected language. */
+interface Message {
+  key: string
+  values?: Record<string, string | number>
+  /** Fills {{name}} with the color's label in the current language. */
+  color?: string
+  /** The API's own wording. It is English, so only the English UI shows it. */
+  serverText?: string
+}
+
 const App = () => {
   const { t, i18n } = useTranslation()
 
   const [colors, setColors] = React.useState<Color[]>([])
   const [backgroundColor, setBackgroundColor] = React.useState('#1abc9c')
   const [activeName, setActiveName] = React.useState<string | null>(null)
-  const [error, setError] = React.useState<string | null>(null)
+  const [error, setError] = React.useState<Message | null>(null)
 
   const [pickerOpen, setPickerOpen] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
-  const [pickerError, setPickerError] = React.useState<string | null>(null)
+  const [pickerError, setPickerError] = React.useState<Message | null>(null)
 
   const [editTarget, setEditTarget] = React.useState<Color | null>(null)
   // The selection can change while a save is in flight, so the save reads it from here.
@@ -37,7 +47,7 @@ const App = () => {
 
   const [confirmTarget, setConfirmTarget] = React.useState<Color | null>(null)
   const [deleting, setDeleting] = React.useState(false)
-  const [deleteError, setDeleteError] = React.useState<string | null>(null)
+  const [deleteError, setDeleteError] = React.useState<Message | null>(null)
 
   React.useEffect(() => {
     apiClient
@@ -53,7 +63,7 @@ const App = () => {
           setActiveName(data[0].name)
         }
       })
-      .catch(() => setError('Failed to load colors'))
+      .catch(() => setError({ key: 'errors.loadColors' }))
   }, [])
 
   const changeLanguage = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -84,7 +94,7 @@ const App = () => {
       if (request !== selectionRef.current) return
       const edited = editedRef.current.get(colorName)
       if (edited) select(edited)
-      else setError(`Failed to load color: ${colorName}`)
+      else setError({ key: 'errors.loadColor', color: colorName })
     }
   }
 
@@ -95,11 +105,10 @@ const App = () => {
       const res = await apiClient.createColor({ name, hex })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        let msg = data.error || `Request failed (HTTP ${res.status})`
-        if (res.status === 409) msg = data.error || `A color named "${name}" already exists.`
-        if (res.status === 429) msg = 'Too many requests. Try again in a moment.'
-        if (res.status >= 500) msg = 'Server error. Please try again.'
-        setPickerError(msg)
+        if (res.status === 409) setPickerError({ key: 'errors.conflict', values: { name }, serverText: data.error })
+        else if (res.status === 429) setPickerError({ key: 'errors.rateLimit' })
+        else if (res.status >= 500) setPickerError({ key: 'errors.server' })
+        else setPickerError({ key: 'errors.requestFailed', values: { status: res.status }, serverText: data.error })
         return
       }
       const listRes = await apiClient.getColors()
@@ -109,7 +118,7 @@ const App = () => {
       setActiveName(data.name)
       setPickerOpen(false)
     } catch {
-      setPickerError('Network error — could not reach the server.')
+      setPickerError({ key: 'errors.network' })
     } finally {
       setSaving(false)
     }
@@ -172,21 +181,23 @@ const App = () => {
         }
         closePicker()
       } else if (res.status === 404) {
-        setPickerError(t('errors.notFound', { name: target.name }))
+        setPickerError({ key: 'errors.notFound', color: target.name })
         const list = await fetchColors()
         if (list) {
           setColors(list)
           dropColor(target.name, list)
         }
       } else if (res.status === 409) {
-        setPickerError(t('errors.conflict', { name }))
+        setPickerError({ key: 'errors.conflict', values: { name } })
       } else if (res.status === 429) {
-        setPickerError(t('errors.rateLimit'))
+        setPickerError({ key: 'errors.rateLimit' })
+      } else if (res.status >= 500) {
+        setPickerError({ key: 'errors.server' })
       } else {
-        setPickerError(res.status >= 500 ? t('errors.server') : data.error || t('errors.server'))
+        setPickerError({ key: 'errors.requestFailed', values: { status: res.status }, serverText: data.error })
       }
     } catch {
-      setPickerError(t('errors.network'))
+      setPickerError({ key: 'errors.network' })
     } finally {
       setSaving(false)
     }
@@ -203,7 +214,7 @@ const App = () => {
       const data = await res.json().catch(() => ({}))
       // Failures are shown in the confirmation: the page is hidden behind the dialogs.
       if (res.status === 404) {
-        setDeleteError(t('errors.notFound', { name: target.name }))
+        setDeleteError({ key: 'errors.notFound', color: target.name })
         const list = await fetchColors()
         if (list) {
           setColors(list)
@@ -212,7 +223,9 @@ const App = () => {
         return
       }
       if (!res.ok) {
-        setDeleteError(res.status === 429 ? t('errors.rateLimit') : data.error || `Failed to delete "${target.name}"`)
+        if (res.status === 429) setDeleteError({ key: 'errors.rateLimit' })
+        else if (res.status >= 500) setDeleteError({ key: 'errors.server' })
+        else setDeleteError({ key: 'errors.deleteFailed', color: target.name, serverText: data.error })
         return
       }
       const list = (await fetchColors()) ?? colors.filter((c) => c.name !== target.name)
@@ -221,24 +234,32 @@ const App = () => {
       setConfirmTarget(null)
       closePicker()
     } catch {
-      setDeleteError(t('errors.deleteNetwork'))
+      setDeleteError({ key: 'errors.deleteNetwork' })
     } finally {
       setDeleting(false)
     }
   }
 
-  const labelFor = (c: Color): string => {
+  const labelFor = (c: Pick<Color, 'name'>): string => {
     // Only the default colors, spelled exactly as seeded, have translated labels.
     if (!SEEDED_NAMES.has(c.name)) return c.name
     const translated = t(`colors.${c.name.toLowerCase()}`, { defaultValue: '' })
     return translated || c.name
   }
 
+  const say = (message: Message | null): string | null => {
+    if (!message) return null
+    const { key, values, color, serverText } = message
+    if (serverText && i18n.resolvedLanguage === 'en') return serverText
+    return t(key, { ...values, ...(color && { name: labelFor({ name: color }) }) })
+  }
+
   const textColor = readableOn(backgroundColor)
 
   return (
     <div className='App'>
-      <main>
+      {/* A dialog is open: keep focus and clicks off the page behind it. */}
+      <main inert={pickerOpen || editTarget !== null}>
         <header className='App-header' style={{ backgroundColor, color: textColor }}>
           <div className='language-selector'>
             <select aria-label={t('languageSelector')} value={i18n.resolvedLanguage} onChange={changeLanguage}>
@@ -253,7 +274,7 @@ const App = () => {
 
           {error && (
             <div className='error-message' role='alert'>
-              {error}
+              {say(error)}
             </div>
           )}
 
@@ -334,7 +355,7 @@ const App = () => {
           initial={editTarget ?? undefined}
           existingNames={colors.map((c) => c.name)}
           saving={saving}
-          serverError={pickerError}
+          serverError={say(pickerError)}
           onClearError={() => setPickerError(null)}
           onConfirm={editTarget ? handleEditColor : handleAddColor}
           onCancel={() => {
@@ -354,7 +375,7 @@ const App = () => {
           confirmLabel={deleting ? t('deleting') : t('delete')}
           cancelLabel={t('cancel')}
           busy={deleting}
-          error={deleteError}
+          error={say(deleteError)}
           onConfirm={handleDeleteColor}
           onCancel={() => {
             if (deleting) return

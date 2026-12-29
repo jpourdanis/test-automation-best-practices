@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { hslToRgb, rgbToHex, hexToRgb, rgbToHsl, readableOn, STRICT_NAME_REGEX } from '@color-app/shared'
+import { useDialogFocus, useFocusTrap } from './useDialogFocus'
 
 // ---------- color wheel pixel painter (canvas-specific, web only) ----------
 export function paintWheelPixel(img: ImageData, i: number, dx: number, dy: number, dist: number, r: number): void {
@@ -240,6 +241,10 @@ export function ColorPicker({
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [onCancel, covered])
 
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  useDialogFocus(dialogRef, '.btn-add')
+  useFocusTrap(dialogRef, !covered)
+
   const submitLabel = t(initial ? 'colorPicker.save' : 'colorPicker.addColor')
 
   const gradRgbMid = hslToRgb(hue, sat, 0.5)
@@ -249,6 +254,8 @@ export function ColorPicker({
     <div className='picker-backdrop' inert={covered}>
       <button type='button' className='picker-backdrop-dismiss' aria-hidden='true' tabIndex={-1} onClick={onCancel} />
       <dialog
+        ref={dialogRef}
+        tabIndex={-1}
         className='picker-card'
         aria-label={t(initial ? 'colorPicker.editAriaLabel' : 'colorPicker.dialogAriaLabel')}
         open
