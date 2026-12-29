@@ -72,7 +72,7 @@ const App = () => {
       // An edit saved since the click makes this answer stale.
       const edited = editedRef.current.get(colorName)
       if (edited) select(edited)
-      else if (data && data.hex) select(data)
+      else if (data?.hex) select(data)
     } catch {
       const edited = editedRef.current.get(colorName)
       if (edited) select(edited)
