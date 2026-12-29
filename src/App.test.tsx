@@ -1068,3 +1068,13 @@ describe('App edit color: review follow-ups', () => {
     expect(screen.getByText(/#e74c3c/)).toBeInTheDocument()
   })
 })
+
+describe('App delete badge', () => {
+  test('comes first on its chip, so tab order matches its top-left position', async () => {
+    mockFetch.mockReset()
+    mockFetch.mockResolvedValueOnce({ ok: true, status: 200, json: async () => [{ name: 'Red', hex: '#e74c3c' }] })
+    render(<App />)
+    const remove = await screen.findByRole('button', { name: 'Remove color: Red' })
+    expect(remove.parentElement?.firstElementChild).toBe(remove)
+  })
+})

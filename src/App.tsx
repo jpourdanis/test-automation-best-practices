@@ -236,6 +236,17 @@ const App = () => {
             {colors.map((c) => (
               <span key={c.name} className={`color-chip${activeName === c.name ? ' is-active' : ''}`}>
                 <button
+                  className='chip-x'
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setConfirmTarget(c)
+                  }}
+                  aria-label={`${t('remove')}: ${labelFor(c)}`}
+                  title={`${t('remove')}: ${labelFor(c)}`}
+                >
+                  ×
+                </button>
+                <button
                   onClick={() => handleColorClick(c.name)}
                   aria-label={`${t('changeColor')} ${labelFor(c)}`}
                   aria-pressed={activeName === c.name}
@@ -261,17 +272,6 @@ const App = () => {
                       d='M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'
                     />
                   </svg>
-                </button>
-                <button
-                  className='chip-x'
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setConfirmTarget(c)
-                  }}
-                  aria-label={`${t('remove')}: ${labelFor(c)}`}
-                  title={`${t('remove')}: ${labelFor(c)}`}
-                >
-                  ×
                 </button>
               </span>
             ))}
