@@ -476,7 +476,8 @@ jobs:
       PACT_BROKER_BASE_URL: ${{ vars.PACT_BROKER_BASE_URL }}
       PACT_CLI: "@pact-foundation/pact-cli@19.0.1"
       PACT_DO_NOT_TRACK: "true"
-      GIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      # The checked-out commit: on a pull request, the merge commit.
+      GIT_SHA: ${{ github.sha }}
       GIT_BRANCH: ${{ github.head_ref || github.ref_name }}
     steps:
       - uses: actions/checkout@v7
@@ -1067,8 +1068,9 @@ jobs:
     needs: [e2e-sharded, deploy-production]
     # Runs on manual dispatch (when opted in), the weekly schedule, or push to main.
     if: >-
-      !cancelled() && needs.e2e-sharded.result == 'success' && needs.deploy-production.result == 'success' &&
-      (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+      !cancelled() && needs.e2e-sharded.result == 'success' &&
+      ((github.event_name == 'schedule' && needs.deploy-production.result == 'success') ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.deploy-production.outputs.deployed == 'true'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -1334,11 +1336,14 @@ jobs:
       needs.e2e-sharded.result == 'success' &&
       needs.performance-testing-api.result == 'success' &&
       needs.performance-testing-frontend.result == 'success' &&
+      needs.publish-reports.result == 'success' &&
       (needs.contract-testing.result == 'success' || needs.contract-testing.outputs.pact_blocked == 'true')))
     environment: ${{ needs.contract-testing.outputs.pact_blocked == 'true' && 'production-override' || 'production-deploy' }}
     permissions:
       contents: read
       actions: read
+    outputs:
+      deployed: ${{ steps.vercel.outcome == 'success' }}
     concurrency:
       group: deploy-production
       cancel-in-progress: false
@@ -1376,6 +1381,7 @@ jobs:
           exit 1
 
       - name: Deploy to Vercel (Production)
+        id: vercel
         if: github.event_name == 'push'
         uses: amondnet/vercel-action@v42
         with:

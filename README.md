@@ -2728,33 +2728,6 @@ pact broker record-deployment --pacticipant colors-api --version "$GIT_SHA" --en
 - **Failures are specific.** The report names the request and the missing field, not just a broken page.
 - **A controlled escape hatch.** An urgent fix can still ship, but only with a reviewer's recorded approval.
 
-**Deploying despite a failed check.** If only the Pact checks fail (broker unreachable, verification or `can-i-deploy`), the deploy job waits for approval instead of being skipped. A failing consumer test, a stale OpenAPI spec or any other failing test cannot be overridden.
-
-1. In GitHub, open **Settings → Environments** and create `production-override`.
-2. Turn on **Required reviewers** and add yourself. Without a reviewer, the job refuses to deploy.
-3. When a run on `main` waits, open it and choose **Review deployments**, then approve or reject.
-
-The run stays red, so no release is cut from it, and later runs on `main` wait until you approve or reject.
-
-**Running your own broker** (free tiers, nothing to pay for):
-
-| Part        | Where  | Notes                                                                           |
-| ----------- | ------ | ------------------------------------------------------------------------------- |
-| Pact Broker | Render | Described by [`render.yaml`](render.yaml). Sleeps when idle; CI wakes it first. |
-| Database    | Neon   | Use the direct connection string (pooling off) as `PACT_BROKER_DATABASE_URL`.   |
-
-1. Create a Neon project and copy its connection string.
-2. In Render, create a Blueprint from this repository and enter `PACT_BROKER_DATABASE_URL`, `PACT_BROKER_BASIC_AUTH_USERNAME` and `PACT_BROKER_BASIC_AUTH_PASSWORD`.
-3. In GitHub, add the secrets `PACT_BROKER_USERNAME` and `PACT_BROKER_PASSWORD`, and the variable `PACT_BROKER_BASE_URL`.
-
-Forks and Dependabot pull requests have no secrets, so they verify the local pact file instead.
-
-**Limits**
-
-- A production deploy needs the broker. If it is down, re-run the job once it is back, or approve the override.
-- The release commit (`[skip ci]`) only changes the version and changelog, and is not deployed.
-- Web and mobile share one consumer name (`color-app-clients`), so an already released mobile build is not tracked separately.
-
 ---
 
 ## AI-Assisted Test Automation
