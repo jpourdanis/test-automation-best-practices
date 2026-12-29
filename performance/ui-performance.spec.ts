@@ -20,6 +20,10 @@ const successfulActionsRate = new Rate('successful_actions_rate')
 const configs = JSON.parse(open('./configs/test-config.json'))
 const testConfig = getConfig(configs, testType)
 
+// The app's own texts, so the language check follows every wording change
+const en = JSON.parse(open('../packages/shared/src/locales/en.json'))
+const es = JSON.parse(open('../packages/shared/src/locales/es.json'))
+
 export const options = {
   scenarios: {
     Browser: {
@@ -126,7 +130,7 @@ export default async function performanceTest() {
       ]
       const randomColor = testData[Math.floor(Math.random() * testData.length)]
 
-      const colorButton = page.locator('button', { hasText: randomColor.name })
+      const colorButton = page.locator(`button[aria-label="${en.changeColor} ${randomColor.name}"]`)
       await colorButton.click()
 
       // Simulate user reading the color result before moving on
@@ -142,37 +146,25 @@ export default async function performanceTest() {
           textContext !== null && textContext.includes(randomColor.expectedHex)
       })
 
-      // --- Scenario 3: Language toggle ---
-      // Cycles through a second locale and back to verify i18n renders without breaking layout
-      const langButton = page
-        .locator('[data-testid="language-selector"], select, [aria-label*="lang"], [aria-label*="Language"]')
-        .first()
-      const langButtonExists = await langButton.isVisible().catch((e: unknown) => {
-        console.log(`[UI] Language selector not found or not visible: ${e}`)
-        return false
+      // --- Scenario 3: Language change ---
+      // Switches to Spanish and back. A selector that changes nothing must fail here:
+      // waitFor throws when the translated heading never appears.
+      const languageShown = async (code: string, title: string) => {
+        await page.locator('.language-selector select').selectOption(code)
+        await page.locator(`//h1[text()="${title}"]`).waitFor({ state: 'visible', timeout: 5000 })
+        return (await page.locator('html').getAttribute('lang')) === code
+      }
+      const spanishShown = await languageShown('es', es.title)
+      const englishRestored = await languageShown('en', en.title)
+      const languageChanged = check(page, {
+        'Language changes to Spanish': () => spanishShown,
+        'Language changes back to English': () => englishRestored
       })
 
-      let langToggleWorked = true
-      if (langButtonExists) {
-        await langButton.click()
-        await page.waitForTimeout(500)
-        // Switch back to ensure default locale is restored for subsequent iterations
-        const headerAfterLang = page.locator('header')
-        await headerAfterLang.waitFor({ state: 'visible' })
-        langToggleWorked = await headerAfterLang.isVisible()
-        check(page, {
-          'Header still visible after language toggle': () => langToggleWorked
-        })
-      }
-
-      if (isHeaderVisible && colorUpdated) {
-        successfulActionsRate.add(1)
-      } else {
-        successfulActionsRate.add(0)
-      }
+      successfulActionsRate.add(isHeaderVisible && colorUpdated && languageChanged)
 
       // If smoke test, continue looping until duration is reached
-      if (testType === 'smoke' && Date.now() - startTime < maxRuntime) {
+      if (testType === 'smoke-ui' && Date.now() - startTime < maxRuntime) {
         console.log(
           `[Smoke] Action complete. Time remaining: ${Math.round((maxRuntime - (Date.now() - startTime)) / 1000)}s. Looping...`
         )
@@ -183,6 +175,8 @@ export default async function performanceTest() {
     }
   } catch (e) {
     console.error(`[Test Error] ${e}`)
+    // Without this a crashed action would be missing from the rate instead of lowering it
+    successfulActionsRate.add(false)
     throw e
   } finally {
     await page.close()
