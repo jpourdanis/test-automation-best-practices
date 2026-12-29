@@ -2697,13 +2697,16 @@ pact broker publish contract/pacts --consumer-app-version "$GIT_SHA" --branch "$
 
 **Step 3 - verify the API.** The provider test fetches contracts from the broker instead of from disk: those of this branch, of `main`, and of the version deployed to production. It replays each against the real API and publishes the result for this commit. Checking the production contract is what catches an API change that would break the clients already released.
 
-**Step 4 - ask `can-i-deploy`.** It reads the published results and exits with an error unless these versions have a successful verification between them:
+**Step 4 - ask `can-i-deploy`.** It reads the published results and exits with an error when a needed verification is missing or failed. CI asks twice: do the new clients and the new API work together, and does the new API still serve the clients in production now?
 
 ```bash
 pact broker can-i-deploy \
   --pacticipant color-app-clients --version "$GIT_SHA" \
   --pacticipant colors-api --version "$GIT_SHA" \
   --to-environment production
+
+# the API alone, against the clients already in production
+pact broker can-i-deploy --pacticipant colors-api --version "$GIT_SHA" --to-environment production
 ```
 
 On a pull request this is an early warning, before anything is merged. On `main` it gates the deployment.

@@ -541,6 +541,11 @@ jobs:
             --pacticipant color-app-clients --version "$GIT_SHA" \
             --pacticipant colors-api --version "$GIT_SHA" \
             --to-environment production
+          # The check above pairs the new clients with the new API. This one asks
+          # about the API alone: does it still serve the clients in production?
+          npx --yes -p "$PACT_CLI" pact broker can-i-deploy \
+            --pacticipant colors-api --version "$GIT_SHA" \
+            --to-environment production
 
       # Only a failure in a broker step can be overridden at deploy time; a
       # failing consumer test or a stale OpenAPI spec cannot.
