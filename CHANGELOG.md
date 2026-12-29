@@ -1,3 +1,30 @@
+# [1.5.0](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.4.2...v1.5.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* address the multi-station review findings ([831c41a](https://github.com/jpourdanis/test-automation-best-practices/commit/831c41a7db8355a4993c8244cbb14585b1b2870b))
+* handle edits that overlap other requests, and case-only renames ([2b28a03](https://github.com/jpourdanis/test-automation-best-practices/commit/2b28a03909c28470b6e66faf754c4f5df46a9b42))
+* keep edit state correct across target, selection and response changes ([1999da2](https://github.com/jpourdanis/test-automation-best-practices/commit/1999da21f41a9e3e5840ef7f33127ddb542efde1))
+* keep the edit dialog open when a delete is cancelled ([95526ce](https://github.com/jpourdanis/test-automation-best-practices/commit/95526cebafbf73ecc1f3b6f7eed99ce9f6524445))
+* **mobile:** clear the high-severity advisories ([87d4aea](https://github.com/jpourdanis/test-automation-best-practices/commit/87d4aeacc94c0a2d6cf824654fdc12407a1e4fe0)), closes [hi#severity](https://github.com/hi/issues/severity)
+* **mobile:** require domutils 4.1 or later ([ac8e55f](https://github.com/jpourdanis/test-automation-best-practices/commit/ac8e55fa66d5bb03d1caca3fec5cc4b97747d3a0)), closes [hi#severity](https://github.com/hi/issues/severity)
+* **mobile:** restore the android and ios start scripts ([0d9ab91](https://github.com/jpourdanis/test-automation-best-practices/commit/0d9ab9140d6382e48eaab359a4c515115abd1c17))
+* show delete errors, wrap long names, ignore stale selections ([d81bb85](https://github.com/jpourdanis/test-automation-best-practices/commit/d81bb85ab8bb654966cb3e17965d26277ea7eb77))
+
+
+### Features
+
+* add contract testing with Pact and an OpenAPI breaking-change gate ([e8369db](https://github.com/jpourdanis/test-automation-best-practices/commit/e8369dbd60bbf95e0fb00f3df9b48c0e28e1f885))
+* edit a saved color in the web app ([b402644](https://github.com/jpourdanis/test-automation-best-practices/commit/b4026445c37333898dfb1d7bb94da9a93331ee3e))
+* move delete into the edit dialog ([578a652](https://github.com/jpourdanis/test-automation-best-practices/commit/578a6522d401c11e6fa1a6c8ed54325a970078d5))
+* show delete as a round badge on the chip's top-left corner ([e774551](https://github.com/jpourdanis/test-automation-best-practices/commit/e7745512938931a7fbf894ea5a38ae2e026a0f67))
+
+
+### Reverts
+
+* **mobile:** drop the domutils override ([263c08f](https://github.com/jpourdanis/test-automation-best-practices/commit/263c08ff228ad912610765700127a4fc68d7c6f6))
+
 ## [1.4.2](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.4.1...v1.4.2) (2026-12-23)
 
 
