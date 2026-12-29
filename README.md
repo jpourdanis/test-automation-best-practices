@@ -55,7 +55,7 @@ Every pattern here solves a real problem that teams hit in production:
 | Integration      | Testcontainers (real MongoDB in Docker)                         |
 | Performance      | k6 (API load + browser UI tests)                                |
 | Mutation         | Stryker Mutator                                                 |
-| Contract         | Pact, oasdiff (OpenAPI breaking-change gate)                    |
+| Contract         | Pact, Pact Broker (`can-i-deploy`), oasdiff                     |
 | Security         | Trivy, npm audit, Playwright security suite                     |
 | CI/CD            | GitHub Actions, Docker Compose, Vercel Preview                  |
 | Quality Gates    | SonarCloud, Coveralls, NYC (80% threshold), MegaLinter          |
@@ -101,7 +101,7 @@ Every pattern here solves a real problem that teams hit in production:
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-**Frontend** (`src/`) — React 19 + TypeScript color-picker. On load it fetches `/api/colors`, renders each as a button, and updates the header background color on click. Built with Vite; the E2E image is instrumented with `vite-plugin-istanbul` (`INSTRUMENT_COVERAGE=1`) for coverage collection.
+**Frontend** (`src/`) — React 19 + TypeScript color-picker. On load it fetches `/api/colors`, renders each as a button, and updates the header background color on click. Colors can be added, edited and deleted (delete is inside the edit dialog, behind a confirmation). Dialogs keep keyboard focus and return it when they close, and error messages follow the selected language (EN / ES / EL). Built with Vite; the E2E image is instrumented with `vite-plugin-istanbul` (`INSTRUMENT_COVERAGE=1`) for coverage collection.
 
 **Backend** (`server/`) — Express 5 REST API. Zod validates every request body. Mongoose persists to MongoDB. Swagger serves the OpenAPI spec at `/api-docs`. Seeds three default colors (Turquoise, Red, Yellow) on startup.
 
@@ -776,11 +776,11 @@ npx playwright test e2e/tests/pom-refactored.spec.ts
 
 #### 2. Behavior-Driven Development (BDD) with Cucumber
 
-**Files:** [`e2e/features/home.feature`](/e2e/features/home.feature) · [`e2e/features/error-handling.feature`](/e2e/features/error-handling.feature) · [`e2e/features/i18n.feature`](/e2e/features/i18n.feature) · [`e2e/tests/bdd.spec.ts`](/e2e/tests/bdd.spec.ts)
+**Files:** [`e2e/features/home.feature`](/e2e/features/home.feature) · [`e2e/features/error-handling.feature`](/e2e/features/error-handling.feature) · [`e2e/features/i18n.feature`](/e2e/features/i18n.feature) · [`e2e/features/color-picker.feature`](/e2e/features/color-picker.feature) · [`e2e/features/edit-color.feature`](/e2e/features/edit-color.feature) · [`e2e/tests/bdd.spec.ts`](/e2e/tests/bdd.spec.ts)
 
 **The problem:** Automated tests are written in TypeScript that Product Managers, Business Analysts, and QA leads cannot read. Requirements and tests drift apart silently.
 
-**The solution:** Express tests in plain English (Gherkin) using `playwright-bdd` to compile `.feature` files into native Playwright tests. Three feature files cover distinct areas: background color theming, API error resilience, and language switching.
+**The solution:** Express tests in plain English (Gherkin) using `playwright-bdd` to compile `.feature` files into native Playwright tests. Five feature files cover distinct areas: background color theming, adding a color, editing and deleting a color, API error resilience, and language switching.
 
 **Why it matters:**
 
@@ -2654,11 +2654,48 @@ npm run contract:openapi:check   # is the committed spec up to date?
 **Practices applied**
 
 - Match types and formats, not seed values.
-- Record only what clients use: neither app calls `PUT`, so it isn't in the contract.
+- Record only what clients use. `PUT` is in the contract because the web app edits colors with it.
 - Set up data through provider states, so interactions don't depend on order.
 - Approve an intentional breaking change in [`contract/oasdiff-ignore.txt`](contract/oasdiff-ignore.txt), in the same PR.
 
-**Limit:** the contract comes from the current branch. It does not replay contracts from older released apps; a Pact Broker with `can-i-deploy` is the next step for that.
+**The Pact Broker and `can-i-deploy`**
+
+A pact file in one checkout only proves that this branch agrees with itself. The [Pact Broker](https://docs.pact.io/pact_broker) keeps every published contract, every verification result and which version is in each environment, so it can answer "is this version safe to release?".
+
+```mermaid
+flowchart LR
+  C[Consumer tests] -- publish contract --> B[(Pact Broker)]
+  B -- contracts --> V[Provider verification]
+  V -- publish result --> B
+  B --> Q{can-i-deploy to production?}
+  Q -- yes on main --> R[record-deployment after Vercel succeeds]
+  R --> B
+```
+
+The contract job in [`ci.yml`](.github/workflows/ci.yml) does this for every pull request and push:
+
+1. Publishes the contract, tagged with the commit and branch.
+2. Verifies the branch's contract, plus those on `main` and in production, and publishes the result.
+3. Runs `can-i-deploy --to-environment production`; a "no" fails the job.
+4. On `main`, the `pact-record-deployment` job waits for Vercel to report success, then records the deployment.
+
+**Running your own broker** (free tiers, nothing to pay for):
+
+| Part        | Where  | Notes                                                                           |
+| ----------- | ------ | ------------------------------------------------------------------------------- |
+| Pact Broker | Render | Described by [`render.yaml`](render.yaml). Sleeps when idle; CI wakes it first. |
+| Database    | Neon   | Use the direct connection string (pooling off) as `PACT_BROKER_DATABASE_URL`.   |
+
+1. Create a Neon project and copy its connection string.
+2. In Render, create a Blueprint from this repository and enter `PACT_BROKER_DATABASE_URL`, `PACT_BROKER_BASIC_AUTH_USERNAME` and `PACT_BROKER_BASIC_AUTH_PASSWORD`.
+3. In GitHub, add the secrets `PACT_BROKER_USERNAME` and `PACT_BROKER_PASSWORD`, and the variable `PACT_BROKER_BASE_URL`.
+
+Forks and Dependabot pull requests have no secrets, so they verify the local pact file instead.
+
+**Limits**
+
+- Vercel deploys `main` on its own, so `can-i-deploy` reports a problem on the pull request but does not stop that deployment.
+- Web and mobile share one consumer name (`color-app-clients`), so an already released mobile build is not tracked separately.
 
 ---
 
@@ -2802,6 +2839,7 @@ contract/
 ├── oasdiff-ignore.txt   # Approved breaking API changes
 ├── oasdiff-self-test/   # Fixture specs proving the gate rejects a breaking change
 └── pact.config.js       # Consumer/provider names and pact output path
+render.yaml              # Render Blueprint for the Pact Broker
 performance/
 ├── api-performance.spec.ts
 └── ui-performance.spec.ts
