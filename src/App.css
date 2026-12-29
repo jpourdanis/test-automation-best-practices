@@ -770,3 +770,13 @@
     min-height: 44px;
   }
 }
+
+/* Last, so it wins over every animation and transition above. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

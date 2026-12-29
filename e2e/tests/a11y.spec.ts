@@ -130,6 +130,8 @@ test.describe('Accessibility by state', () => {
     await homePage.goto()
     await homePage.clickEditChip('Red')
     await expect(homePage.pickerCard).toBeVisible()
+    // The app honours the reduced-motion setting, so there is no fade-in to scan half-way
+    await expect(homePage.pickerCard).toHaveCSS('animation-name', 'none')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
     await homePage.pickerNameInput.fill('')
