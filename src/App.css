@@ -132,6 +132,7 @@
   font-size: 0.9rem;
   cursor: pointer;
   min-width: 0;
+
   /* A long name wraps, so the edit button stays on screen. */
   overflow-wrap: anywhere;
 }
