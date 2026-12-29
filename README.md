@@ -2679,6 +2679,14 @@ The contract job in [`ci.yml`](.github/workflows/ci.yml) does this for every pul
 3. Runs `can-i-deploy --to-environment production`; a "no" fails the job.
 4. On `main`, the `deploy-production` job deploys to Vercel and records the deployment. Vercel's own deployment of `main` is turned off in [`vercel.json`](vercel.json), so a commit that fails `can-i-deploy` never reaches production.
 
+**Deploying despite a failed check.** If only the Pact checks fail (broker unreachable, verification or `can-i-deploy`), the deploy job waits for approval instead of being skipped. A failing consumer test or a stale OpenAPI spec cannot be overridden.
+
+1. In GitHub, open **Settings → Environments** and create `production-override`.
+2. Turn on **Required reviewers** and add yourself. Without a reviewer, the job refuses to deploy.
+3. When a run on `main` waits, open it and choose **Review deployments**, then approve or reject.
+
+The run stays red, so no release is cut from it, and later runs on `main` wait until you approve or reject.
+
 **Running your own broker** (free tiers, nothing to pay for):
 
 | Part        | Where  | Notes                                                                           |
@@ -2694,7 +2702,7 @@ Forks and Dependabot pull requests have no secrets, so they verify the local pac
 
 **Limits**
 
-- The broker must be reachable for a production deploy. If it is down, re-run the failed job once it is back.
+- A production deploy needs the broker. If it is down, re-run the job once it is back, or approve the override.
 - The release commit (`[skip ci]`) only changes the version and changelog, and is not deployed.
 - Web and mobile share one consumer name (`color-app-clients`), so an already released mobile build is not tracked separately.
 
