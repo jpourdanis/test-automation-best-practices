@@ -30,6 +30,7 @@
   },
   "edit": "Editar color",
   "colorPicker": {
+    "delete": "Eliminar color",
     "editTitle": "Editar color",
     "editAriaLabel": "Editar color guardado",
     "save": "Guardar",

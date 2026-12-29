@@ -93,16 +93,16 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 18px;
+  gap: 10px;
   margin-top: 12px;
   max-width: 720px;
 }
 
 .color-chip {
-  position: relative;
   display: inline-flex;
   align-items: stretch;
   border-radius: 6px;
+  overflow: hidden;
   box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
   transition:
     transform 120ms ease,
@@ -129,7 +129,6 @@
   font-weight: 600;
   border: none;
   font-size: 0.9rem;
-  border-radius: 6px 0 0 6px;
   cursor: pointer;
 }
 
@@ -141,41 +140,12 @@
   border: none;
   border-left: 1px solid rgb(255 255 255 / 20%);
   padding: 0 10px;
-  border-radius: 0 6px 6px 0;
   cursor: pointer;
   transition: background-color 120ms ease;
 }
 
 .color-chip > .chip-edit:hover {
   background-color: #155f8b;
-}
-
-.color-chip > .chip-x {
-  position: absolute;
-  top: -12px;
-  left: -12px;
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  background-color: #fff;
-  color: #c0392b;
-  border: 1px solid rgb(0 0 0 / 15%);
-  border-radius: 50%;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
-  padding: 0;
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease;
-}
-
-.color-chip > .chip-x:hover {
-  background-color: #c0392b;
-  color: #fff;
 }
 
 .color-chip .swatch {
@@ -562,6 +532,31 @@
     flex: 1 1 0;
     min-height: 44px;
   }
+}
+
+.btn-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  padding: 9px 4px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #c0392b;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.btn-delete:hover {
+  text-decoration: underline;
+}
+
+.btn-delete:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .btn-ghost,

@@ -236,17 +236,6 @@ const App = () => {
             {colors.map((c) => (
               <span key={c.name} className={`color-chip${activeName === c.name ? ' is-active' : ''}`}>
                 <button
-                  className='chip-x'
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setConfirmTarget(c)
-                  }}
-                  aria-label={`${t('remove')}: ${labelFor(c)}`}
-                  title={`${t('remove')}: ${labelFor(c)}`}
-                >
-                  ×
-                </button>
-                <button
                   onClick={() => handleColorClick(c.name)}
                   aria-label={`${t('changeColor')} ${labelFor(c)}`}
                   aria-pressed={activeName === c.name}
@@ -302,6 +291,14 @@ const App = () => {
           onCancel={() => {
             if (!saving) closePicker()
           }}
+          onDelete={
+            editTarget
+              ? () => {
+                  closePicker()
+                  setConfirmTarget(editTarget)
+                }
+              : undefined
+          }
         />
       )}
 

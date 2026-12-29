@@ -123,6 +123,8 @@ export interface ColorPickerProps {
   readonly onCancel: () => void
   /** The saved color being edited; omit to add a new one. */
   readonly initial?: { readonly name: string; readonly hex: string }
+  /** Shows "Delete color"; omit where there is nothing to delete. */
+  readonly onDelete?: () => void
 }
 
 /** Starting wheel position and lightness: the edited color's, or the add-flow default. */
@@ -138,7 +140,8 @@ export function ColorPicker({
   onClearError,
   onConfirm,
   onCancel,
-  initial
+  initial,
+  onDelete
 }: ColorPickerProps) {
   const { t } = useTranslation()
   const [startHue, startSat, startLight] = initialHsl(initial?.hex)
@@ -311,6 +314,18 @@ export function ColorPicker({
             </label>
 
             <div className='picker-actions'>
+              {onDelete && (
+                <button type='button' className='btn-delete' onClick={onDelete} disabled={saving}>
+                  <svg aria-hidden='true' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor'>
+                    <path
+                      strokeWidth='2.2'
+                      strokeLinecap='round'
+                      d='M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3'
+                    />
+                  </svg>
+                  {t('colorPicker.delete')}
+                </button>
+              )}
               <button className='btn-ghost' onClick={onCancel} disabled={saving}>
                 {t('colorPicker.cancel')}
               </button>

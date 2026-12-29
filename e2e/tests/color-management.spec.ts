@@ -34,12 +34,12 @@ test.describe('Color Management — Add & Delete', () => {
 
   // ── chips & active state ─────────────────────────────────────────────────
 
-  test('shows a chip for each color with a swatch, name, and delete button', async ({ homePage, page }) => {
+  test('shows a chip for each color with a swatch, name, and edit button', async ({ homePage, page }) => {
     await homePage.goto()
 
     for (const color of INITIAL_COLORS) {
       await expect(page.getByRole('button', { name: `Change background to ${color.name}`, exact: true })).toBeVisible()
-      await expect(page.getByRole('button', { name: `Remove color: ${color.name}`, exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: `Edit color: ${color.name}`, exact: true })).toBeVisible()
     }
   })
 
@@ -239,9 +239,9 @@ test.describe('Color Management — Add & Delete', () => {
 
   // ── delete color ─────────────────────────────────────────────────────────
 
-  test('chip-x click opens confirm dialog with color name', async ({ homePage, page }) => {
+  test('Delete color in the edit dialog opens confirm dialog with color name', async ({ homePage, page }) => {
     await homePage.goto()
-    await homePage.clickDeleteChip('Red')
+    await homePage.openDeleteConfirm('Red')
 
     await expect(homePage.confirmCard).toBeVisible()
     await expect(page.getByText('Delete color?')).toBeVisible()
@@ -251,7 +251,7 @@ test.describe('Color Management — Add & Delete', () => {
 
   test('cancel in confirm dialog closes it without deleting', async ({ homePage }) => {
     await homePage.goto()
-    await homePage.clickDeleteChip('Red')
+    await homePage.openDeleteConfirm('Red')
     await homePage.confirmCancelBtn.click()
 
     await expect(homePage.confirmCard).not.toBeVisible()
@@ -260,7 +260,7 @@ test.describe('Color Management — Add & Delete', () => {
 
   test('Escape key closes the confirm dialog', async ({ homePage, page }) => {
     await homePage.goto()
-    await homePage.clickDeleteChip('Red')
+    await homePage.openDeleteConfirm('Red')
     await page.keyboard.press('Escape')
     await expect(homePage.confirmCard).not.toBeVisible()
   })
@@ -282,7 +282,7 @@ test.describe('Color Management — Add & Delete', () => {
 
     await test.step('Arrange: open confirm dialog and verify safe initial focus on Cancel', async () => {
       await homePage.goto()
-      await homePage.clickDeleteChip('Red')
+      await homePage.openDeleteConfirm('Red')
       await expect(homePage.confirmCard).toBeVisible()
       await expect(homePage.confirmCancelBtn).toBeFocused()
     })
@@ -327,7 +327,7 @@ test.describe('Color Management — Add & Delete', () => {
 
     await test.step('Arrange: open confirm dialog and move focus to Delete', async () => {
       await homePage.goto()
-      await homePage.clickDeleteChip('Red')
+      await homePage.openDeleteConfirm('Red')
       await expect(homePage.confirmCard).toBeVisible()
       await homePage.confirmDeleteBtn.focus()
       await expect(homePage.confirmDeleteBtn).toBeFocused()
@@ -426,7 +426,7 @@ test.describe('Color Management — Add & Delete', () => {
     })
 
     await homePage.goto()
-    await homePage.clickDeleteChip('Red')
+    await homePage.openDeleteConfirm('Red')
     await homePage.confirmDeleteBtn.click()
 
     await expect(page.getByRole('alert')).toContainText('DB error')

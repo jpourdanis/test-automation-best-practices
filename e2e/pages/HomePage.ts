@@ -28,7 +28,7 @@ export class HomePage {
     this.page = page
     this.header = page.locator('header')
     this.currentColorText = page.getByText('Current color:')
-    // Exact aria-label prevents matching the chip-x "Remove color: X" buttons
+    // Exact aria-label keeps each color button apart from its "Edit color: X" neighbour
     this.turquoiseBtn = page.getByRole('button', { name: 'Change background to Turquoise', exact: true })
     this.redBtn = page.getByRole('button', { name: 'Change background to Red', exact: true })
     this.yellowBtn = page.getByRole('button', { name: 'Change background to Yellow', exact: true })
@@ -59,8 +59,9 @@ export class HomePage {
     await this.page.locator('button.chip-main', { hasText: colorName }).click()
   }
 
-  async clickDeleteChip(colorName: string) {
-    await this.page.getByRole('button', { name: `Remove color: ${colorName}`, exact: true }).click()
+  async openDeleteConfirm(colorName: string) {
+    await this.clickEditChip(colorName)
+    await this.page.getByRole('button', { name: 'Delete color', exact: true }).click()
   }
 
   async clickEditChip(colorName: string) {
@@ -76,7 +77,7 @@ export class HomePage {
   }
 
   async deleteColor(colorName: string) {
-    await this.clickDeleteChip(colorName)
+    await this.openDeleteConfirm(colorName)
     await this.confirmDeleteBtn.click()
   }
 }
