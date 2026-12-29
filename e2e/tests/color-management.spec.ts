@@ -459,4 +459,14 @@ test.describe('Color Management — Add & Delete', () => {
 
     await expect(page.getByRole('alert')).toContainText('DB error')
   })
+
+  test('a long color name keeps its edit button on a phone screen', async ({ homePage, page }) => {
+    const name = 'W'.repeat(24)
+    await page.route('**/api/colors', (route: Route) => route.fulfill({ json: [{ name, hex: '#123456' }] }))
+    await page.setViewportSize({ width: 375, height: 667 })
+
+    await homePage.goto()
+
+    await expect(page.getByRole('button', { name: `Edit color: ${name}` })).toBeInViewport({ ratio: 1 })
+  })
 })

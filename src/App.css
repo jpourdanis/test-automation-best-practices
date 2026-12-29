@@ -109,6 +109,21 @@
     box-shadow 160ms ease;
 }
 
+/* A long name wraps inside the chip, so the edit button stays on screen. */
+.color-chip {
+  max-width: 100%;
+}
+
+.color-chip > .chip-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.color-chip > .chip-edit,
+.color-chip .swatch {
+  flex-shrink: 0;
+}
+
 .color-chip:hover {
   transform: translateY(-1px);
   box-shadow: 0 4px 10px rgb(0 0 0 / 18%);
@@ -711,6 +726,16 @@
   font-size: 14px;
   color: #4b5563;
   line-height: 1.5;
+}
+
+.confirm-error {
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.confirm-body,
+.confirm-error {
+  overflow-wrap: anywhere;
 }
 
 .confirm-icon {

@@ -31,9 +31,12 @@ const App = () => {
 
   // Edits saved while a color was still loading, keyed by the name that was requested.
   const editedRef = React.useRef(new Map<string, Color>())
+  // Only the reply to the latest click may change the selection or report an error.
+  const selectionRef = React.useRef(0)
 
   const [confirmTarget, setConfirmTarget] = React.useState<Color | null>(null)
   const [deleting, setDeleting] = React.useState(false)
+  const [deleteError, setDeleteError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     apiClient
@@ -61,6 +64,7 @@ const App = () => {
   const handleColorClick = async (colorName: string) => {
     setError(null)
     editedRef.current.delete(colorName)
+    const request = ++selectionRef.current
     const select = (color: Color) => {
       setBackgroundColor(color.hex)
       setActiveName(color.name)
@@ -69,11 +73,13 @@ const App = () => {
       const res = await apiClient.getColor(colorName)
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`)
       const data = await res.json()
+      if (request !== selectionRef.current) return
       // An edit saved since the click makes this answer stale.
       const edited = editedRef.current.get(colorName)
       if (edited) select(edited)
       else if (data?.hex) select(data)
     } catch {
+      if (request !== selectionRef.current) return
       const edited = editedRef.current.get(colorName)
       if (edited) select(edited)
       else setError(`Failed to load color: ${colorName}`)
@@ -138,6 +144,10 @@ const App = () => {
       // If a successful response can't be read, what was submitted is what got saved.
       const data = await res.json().catch(() => (res.ok ? { name, hex } : {}))
       if (res.ok) {
+        // Earlier renames that ended at this color now end at its new values.
+        editedRef.current.forEach((color, requested) => {
+          if (color.name === target.name) editedRef.current.set(requested, data)
+        })
         editedRef.current.set(target.name, data)
         const list = await fetchColors()
         setColors((current) => list ?? current.map((c) => (c.name === target.name ? data : c)))
@@ -169,15 +179,22 @@ const App = () => {
     const target = confirmTarget
     setDeleting(true)
     setError(null)
+    setDeleteError(null)
     try {
       const res = await apiClient.deleteColor(target.name)
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        setError(data.error || `Failed to delete "${target.name}"`)
+      // Failures are shown in the confirmation: the page is hidden behind the dialogs.
+      if (res.status === 404) {
+        setDeleteError(t('errors.notFound', { name: target.name }))
+        const list = await fetchColors()
+        if (list) setColors(list)
         return
       }
-      const listRes = await apiClient.getColors()
-      const list: Color[] = await listRes.json()
+      if (!res.ok) {
+        setDeleteError(res.status === 429 ? t('errors.rateLimit') : data.error || `Failed to delete "${target.name}"`)
+        return
+      }
+      const list = (await fetchColors()) ?? colors.filter((c) => c.name !== target.name)
       setColors(list)
       if (activeName === target.name) {
         if (list.length > 0) {
@@ -190,7 +207,7 @@ const App = () => {
       setConfirmTarget(null)
       closePicker()
     } catch {
-      setError('Network error — could not delete color.')
+      setDeleteError('Network error — could not delete color.')
     } finally {
       setDeleting(false)
     }
@@ -323,9 +340,12 @@ const App = () => {
           confirmLabel={deleting ? t('deleting') : t('delete')}
           cancelLabel={t('cancel')}
           busy={deleting}
+          error={deleteError}
           onConfirm={handleDeleteColor}
           onCancel={() => {
-            if (!deleting) setConfirmTarget(null)
+            if (deleting) return
+            setConfirmTarget(null)
+            setDeleteError(null)
           }}
         />
       )}
