@@ -33,6 +33,7 @@ const App = () => {
   const editedRef = React.useRef(new Map<string, Color>())
   // Only the reply to the latest click may change the selection or report an error.
   const selectionRef = React.useRef(0)
+  const requestedRef = React.useRef('')
 
   const [confirmTarget, setConfirmTarget] = React.useState<Color | null>(null)
   const [deleting, setDeleting] = React.useState(false)
@@ -65,6 +66,7 @@ const App = () => {
     setError(null)
     editedRef.current.delete(colorName)
     const request = ++selectionRef.current
+    requestedRef.current = colorName
     const select = (color: Color) => {
       setBackgroundColor(color.hex)
       setActiveName(color.name)
@@ -129,10 +131,23 @@ const App = () => {
     setPickerError(null)
   }
 
+  // A color that is gone: drop a reply still on its way, and select one that exists.
+  const dropColor = (name: string, list: Color[]) => {
+    const requested = requestedRef.current
+    if ((editedRef.current.get(requested)?.name ?? requested) === name) selectionRef.current++
+    if (activeNameRef.current !== name) return
+    if (list.length > 0) {
+      setBackgroundColor(list[0].hex)
+      setActiveName(list[0].name)
+    } else {
+      setActiveName(null)
+    }
+  }
+
   const handleEditColor = async ({ name, hex }: { name: string; hex: string }) => {
     if (!editTarget) return
     const target = editTarget
-    if (name === target.name && hex === target.hex) {
+    if (name === target.name && hex.toLowerCase() === target.hex.toLowerCase()) {
       closePicker()
       return
     }
@@ -159,7 +174,10 @@ const App = () => {
       } else if (res.status === 404) {
         setPickerError(t('errors.notFound', { name: target.name }))
         const list = await fetchColors()
-        if (list) setColors(list)
+        if (list) {
+          setColors(list)
+          dropColor(target.name, list)
+        }
       } else if (res.status === 409) {
         setPickerError(t('errors.conflict', { name }))
       } else if (res.status === 429) {
@@ -187,7 +205,10 @@ const App = () => {
       if (res.status === 404) {
         setDeleteError(t('errors.notFound', { name: target.name }))
         const list = await fetchColors()
-        if (list) setColors(list)
+        if (list) {
+          setColors(list)
+          dropColor(target.name, list)
+        }
         return
       }
       if (!res.ok) {
@@ -196,18 +217,11 @@ const App = () => {
       }
       const list = (await fetchColors()) ?? colors.filter((c) => c.name !== target.name)
       setColors(list)
-      if (activeName === target.name) {
-        if (list.length > 0) {
-          setBackgroundColor(list[0].hex)
-          setActiveName(list[0].name)
-        } else {
-          setActiveName(null)
-        }
-      }
+      dropColor(target.name, list)
       setConfirmTarget(null)
       closePicker()
     } catch {
-      setDeleteError('Network error — could not delete color.')
+      setDeleteError(t('errors.deleteNetwork'))
     } finally {
       setDeleting(false)
     }

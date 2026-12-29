@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test'
 import { test, expect } from '../baseFixtures'
+import { esTranslations } from '@color-app/shared'
 
 const INITIAL_COLORS = [
   { name: 'Turquoise', hex: '#1abc9c' },
@@ -239,12 +240,28 @@ test.describe('Color Management — Add & Delete', () => {
 
   test('cancelling a delete returns to the edit dialog with the draft', async ({ homePage }) => {
     await homePage.goto()
-    await homePage.openDeleteConfirm('Red')
+    await homePage.clickEditChip('Red')
+    await homePage.pickerNameInput.fill('Crimson')
+    const deleteBtn = homePage.page.getByRole('button', { name: 'Delete color', exact: true })
+    await deleteBtn.click()
     await homePage.confirmCancelBtn.click()
 
     await expect(homePage.confirmCard).not.toBeVisible()
     await expect(homePage.pickerCard).toBeVisible()
-    await expect(homePage.pickerNameInput).toHaveValue('Red')
+    await expect(homePage.pickerNameInput).toHaveValue('Crimson')
+    // Keyboard users return to where they were.
+    await expect(deleteBtn).toBeFocused()
+  })
+
+  test('a network failure while deleting is reported in the chosen language', async ({ homePage, page }) => {
+    await page.route('**/api/colors/Red', (route: Route) => route.abort())
+    await homePage.goto()
+    await page.locator('.language-selector select').selectOption('es')
+    await page.locator('.chip-edit').nth(1).click()
+    await page.locator('.picker-delete').click()
+    await page.locator('.confirm-card .btn-danger').click()
+
+    await expect(page.locator('.confirm-card').getByRole('alert')).toContainText(esTranslations.errors.deleteNetwork)
   })
 
   for (const size of [

@@ -29,7 +29,8 @@ const en: Dict = {
     network: 'Network error \u2014 could not reach the server.',
     conflict: 'A color named "{{name}}" already exists.',
     rateLimit: 'Too many requests. Try again in a moment.',
-    server: 'Server error. Please try again.'
+    server: 'Server error. Please try again.',
+    deleteNetwork: 'Network error (translated).'
   },
   colorPicker: {
     title: 'Add a color',
@@ -1285,7 +1286,7 @@ describe('App delete failures show in the confirmation', () => {
 
   test.each([
     ['the server message', () => Promise.resolve(reply({ error: 'DB error' }, 500)), 'DB error'],
-    ['a network failure', () => Promise.reject(new Error('offline')), 'Network error — could not delete color.'],
+    ['a network failure', () => Promise.reject(new Error('offline')), 'Network error (translated).'],
     ['the rate limit', () => Promise.resolve(reply({}, 429)), 'Too many requests. Try again in a moment.']
   ])('shows %s inside the confirmation', async (_case, response, message) => {
     mockFetch.mockImplementationOnce(response)
@@ -1372,5 +1373,76 @@ describe('App color selection: only the latest request counts', () => {
     await act(async () => finish(reply({}, 404)))
     expect(chip('Ruby')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText(/#654321/)).toBeInTheDocument()
+  })
+})
+
+describe('App review findings: deleted and stale colors', () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+  const yellow = { name: 'Yellow', hex: '#f1c40f' }
+  const crimson = { name: 'Crimson', hex: '#123456' }
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+  const chip = (name: string) => screen.getByRole('button', { name: `Change background to ${name}` })
+  let finish: (value: unknown) => void
+
+  beforeEach(() => mockFetch.mockReset())
+
+  // Starts with Yellow selected and leaves the request for Red unanswered.
+  const selectRedSlowly = async () => {
+    mockFetch
+      .mockResolvedValueOnce(reply([yellow, red]))
+      .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Change background to Red' }))
+  }
+  const deleteColor = async (name: string) => {
+    openDelete(name)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  }
+
+  test('a selection still loading cannot bring back a deleted color', async () => {
+    await selectRedSlowly()
+    mockFetch.mockResolvedValueOnce(reply({})).mockResolvedValueOnce(reply([yellow]))
+    await deleteColor('Red')
+    await act(async () => finish(reply(red)))
+    expect(chip('Yellow')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/#f1c40f/)).toBeInTheDocument()
+  })
+
+  test('nor after that color was renamed while loading', async () => {
+    await selectRedSlowly()
+    mockFetch.mockResolvedValueOnce(reply(crimson)).mockResolvedValueOnce(reply([yellow, crimson]))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit color: Red' }))
+    fireEvent.change(screen.getByDisplayValue('Red'), { target: { value: 'Crimson' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('button', { name: 'Change background to Crimson' })
+    mockFetch.mockResolvedValueOnce(reply({})).mockResolvedValueOnce(reply([yellow]))
+    await deleteColor('Crimson')
+    await act(async () => finish(reply(red)))
+    expect(chip('Yellow')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/#f1c40f/)).toBeInTheDocument()
+  })
+
+  test('saving a color that was deleted elsewhere moves the selection to one that exists', async () => {
+    mockFetch
+      .mockResolvedValueOnce(reply([red, yellow]))
+      .mockResolvedValueOnce(reply({}, 404))
+      .mockResolvedValueOnce(reply([yellow]))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit color: Red' }))
+    fireEvent.change(screen.getByDisplayValue('Red'), { target: { value: 'Draft' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(chip('Yellow')).toHaveAttribute('aria-pressed', 'true'))
+    expect(screen.getByText(/#f1c40f/)).toBeInTheDocument()
+  })
+
+  test('retyping a stored hex in another letter case sends no request', async () => {
+    mockFetch.mockResolvedValueOnce(reply([{ name: 'Red', hex: '#E74C3C' }]))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit color: Red' }))
+    fireEvent.change(screen.getByDisplayValue('#E74C3C'), { target: { value: '#e74c3c' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(mockFetch).toHaveBeenCalledTimes(1)
   })
 })

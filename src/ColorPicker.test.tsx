@@ -959,3 +959,30 @@ describe('ColorPicker edit mode', () => {
     expect(onConfirm).not.toHaveBeenCalled()
   })
 })
+
+describe('ColorPicker review findings', () => {
+  const initial = { name: 'Red', hex: '#e74c3c' }
+
+  test('changing the hex clears a server error', () => {
+    const onClearError = jest.fn()
+    render(<ColorPicker {...makeProps({ initial, serverError: 'Server error', onClearError })} />)
+    onClearError.mockClear()
+    fireEvent.change(screen.getByDisplayValue('#e74c3c'), { target: { value: '#123456' } })
+    expect(onClearError).toHaveBeenCalled()
+  })
+
+  test('Enter in the hex field saves', () => {
+    const onConfirm = jest.fn()
+    render(<ColorPicker {...makeProps({ initial, onConfirm })} />)
+    fireEvent.keyDown(screen.getByDisplayValue('#e74c3c'), { key: 'Enter' })
+    expect(onConfirm).toHaveBeenCalledWith(initial)
+  })
+
+  test('the close button is disabled while saving, and no button submits a form', () => {
+    render(<ColorPicker {...makeProps({ initial, saving: true })} />)
+    expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled()
+    for (const name of ['Close', 'Cancel', 'Saving…']) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('type', 'button')
+    }
+  })
+})

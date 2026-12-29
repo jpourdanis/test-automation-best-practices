@@ -211,7 +211,7 @@ export function ColorPicker({
   useEffect(() => {
     if (serverError) onClearError()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name])
+  }, [name, hex, hexDraft])
 
   const submit = () => {
     if (saving) return
@@ -255,7 +255,13 @@ export function ColorPicker({
       >
         <div className='picker-head'>
           <h2>{t(initial ? 'colorPicker.editTitle' : 'colorPicker.title')}</h2>
-          <button className='picker-x' onClick={onCancel} aria-label={t('colorPicker.closeAriaLabel')}>
+          <button
+            type='button'
+            className='picker-x'
+            onClick={onCancel}
+            disabled={saving}
+            aria-label={t('colorPicker.closeAriaLabel')}
+          >
             ×
           </button>
         </div>
@@ -310,6 +316,7 @@ export function ColorPicker({
                 type='text'
                 value={hexInput}
                 onChange={(e) => onHexChange(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && submit()}
                 spellCheck={false}
                 aria-invalid={!!hexError}
               />
@@ -326,10 +333,10 @@ export function ColorPicker({
                 {t('colorPicker.delete')}
               </button>
             )}
-            <button className='btn-ghost' onClick={onCancel} disabled={saving}>
+            <button type='button' className='btn-ghost' onClick={onCancel} disabled={saving}>
               {t('colorPicker.cancel')}
             </button>
-            <button className='btn-primary' onClick={submit} disabled={saving}>
+            <button type='button' className='btn-primary' onClick={submit} disabled={saving}>
               {saving ? t('colorPicker.saving') : submitLabel}
             </button>
           </div>

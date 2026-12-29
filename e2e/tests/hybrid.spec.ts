@@ -28,7 +28,7 @@ test.describe('Hybrid E2E Testing', () => {
     const createResponse = await request.post('/api/colors', {
       data: newColor
     })
-    expect(createResponse.ok()).toBeTruthy()
+    expect(createResponse.status()).toBe(201)
 
     // 2. Act - Navigate to the UI which will now fetch the new state
     await homePage.goto()
@@ -100,5 +100,24 @@ test.describe('Hybrid E2E Testing', () => {
       expect(persistedColor).toBeDefined()
       expect(persistedColor).toMatchObject(syntheticColor)
     })
+  })
+
+  test('an edit made in the UI is persisted', async ({ homePage, request }) => {
+    const color = { name: `Teal ${faker.string.alphanumeric(8)}`, hex: '#008080' }
+    const renamed = `Navy ${faker.string.alphanumeric(8)}`
+    createdColorName = color.name
+    expect((await request.post('/api/colors', { data: color })).status()).toBe(201)
+
+    await homePage.goto()
+    await homePage.clickEditChip(color.name)
+    await homePage.pickerNameInput.fill(renamed)
+    await homePage.pickerHexInput.fill('#000080')
+    createdColorName = renamed
+    await homePage.pickerSaveBtn.click()
+    await expect(homePage.pickerCard).not.toBeVisible()
+
+    const colors = (await (await request.get('/api/colors')).json()) as Array<{ name: string; hex: string }>
+    expect(colors.find((c) => c.name === renamed)).toMatchObject({ name: renamed, hex: '#000080' })
+    expect(colors.map((c) => c.name)).not.toContain(color.name)
   })
 })
