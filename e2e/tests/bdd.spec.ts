@@ -313,7 +313,8 @@ Then('the color picker server error should not be shown', async () => {
 })
 
 Then('the {string} color chip should be visible', async ({}, name: string) => {
-  await expect(homePage.page.locator('button.chip-main', { hasText: name })).toBeVisible()
+  // A regular expression: a plain string would ignore case, so "Red" would pass for "RED".
+  await expect(homePage.page.locator('button.chip-main', { hasText: new RegExp(`^${name}$`) })).toBeVisible()
 })
 
 Then('the color picker submit button should show {string} and be disabled', async ({}, label: string) => {
