@@ -1296,16 +1296,12 @@ jobs:
 
       # Consolidates new and historical results into a new interactive Allure build report
       - name: Build Allure report
-        uses: simple-elf/allure-report-action@v1.15
-        with:
-          gh_pages: gh-pages
-          allure_history: allure-history
-          allure_results: allure-results
+        run: scripts/build-allure-report.sh gh-pages allure-results allure-history
 
       - name: Copy summary.json for Badges
         run: |
-          sudo mkdir -p allure-history/widgets
-          sudo cp allure-history/${{ github.run_number }}/widgets/summary.json allure-history/widgets/summary.json
+          mkdir -p allure-history/widgets
+          cp allure-history/${{ github.run_number }}/widgets/summary.json allure-history/widgets/summary.json
 
       # Commits the new Allure trend graphs and test statuses directly to GitHub Pages
       - name: Publish test report to GH Pages
