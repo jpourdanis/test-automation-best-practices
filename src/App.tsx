@@ -317,8 +317,8 @@ const App = () => {
           </span>
 
           <div className='btn-group-colors'>
-            {listState === 'loading' && <p role='status'>{t('loading')}</p>}
-            {listState === 'loaded' && colors.length === 0 && <p role='status'>{t('empty')}</p>}
+            {listState === 'loading' && <output>{t('loading')}</output>}
+            {listState === 'loaded' && colors.length === 0 && <output>{t('empty')}</output>}
             {colors.map((c) => (
               <span key={c.name} className={`color-chip${activeName === c.name ? ' is-active' : ''}`}>
                 <button
