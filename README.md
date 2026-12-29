@@ -2660,24 +2660,72 @@ npm run contract:openapi:check   # is the committed spec up to date?
 
 **The Pact Broker and `can-i-deploy`**
 
-A pact file in one checkout only proves that this branch agrees with itself. The [Pact Broker](https://docs.pact.io/pact_broker) keeps every published contract, every verification result and which version is in each environment, so it can answer "is this version safe to release?".
+A pact file in one checkout only proves that this branch agrees with itself. It says nothing about what is running in production. The [Pact Broker](https://docs.pact.io/pact_broker) closes that gap. It keeps every published contract, every verification result and which version is deployed, so it can answer one question before a release: **"is this version safe to deploy?"** `can-i-deploy` is the command that asks it.
+
+| Term                | Meaning here                                                             |
+| ------------------- | ------------------------------------------------------------------------ |
+| Pacticipant         | An application in the contract: `color-app-clients` and `colors-api`     |
+| Version             | The git commit SHA                                                       |
+| Environment         | Where versions are deployed: `production`                                |
+| Verification result | Whether the API at one version satisfied the contract of another version |
+| Recorded deployment | The broker's note of which version is in an environment now              |
 
 ```mermaid
-flowchart LR
-  C[Consumer tests] -- publish contract --> B[(Pact Broker)]
-  B -- contracts --> V[Provider verification]
-  V -- publish result --> B
-  B --> Q{can-i-deploy to production?}
-  Q -- yes on main --> D[CI deploys to Vercel] --> R[record-deployment]
-  R --> B
+flowchart TD
+  A[1. Consumer tests write the pact] --> B[2. Publish it to the Pact Broker]
+  B --> C[3. Verify the API and publish the result]
+  C --> D{4. can-i-deploy to production?}
+  D -- pull request --> E[The answer shows as the Contract Tests check]
+  D -- yes, on main --> F[5. CI deploys to Vercel]
+  D -- no, on main --> G{Reviewer approves the override?}
+  G -- yes --> F
+  G -- no --> H[Nothing is deployed]
+  F --> I[6. record-deployment in the broker]
+  I -. defines what is in production for the next run .-> C
 ```
 
-The contract job in [`ci.yml`](.github/workflows/ci.yml) does this for every pull request and push:
+The `contract-testing` and `deploy-production` jobs in [`ci.yml`](.github/workflows/ci.yml) run these steps. Steps 1-4 run on every pull request and push to `main`; steps 5 and 6 run only on `main`.
 
-1. Publishes the contract, tagged with the commit and branch.
-2. Verifies the branch's contract, plus those on `main` and in production, and publishes the result.
-3. Runs `can-i-deploy --to-environment production`; a "no" fails the job.
-4. On `main`, the `deploy-production` job deploys to Vercel and records the deployment. Vercel's own deployment of `main` is turned off in [`vercel.json`](vercel.json), so a commit that fails `can-i-deploy` never reaches production.
+**Step 1 - write the contract.** The OpenAPI spec is checked for staleness, then the consumer tests run and write the pact file. A failure here stops the run and cannot be overridden.
+
+**Step 2 - publish it.** The broker on a free tier sleeps when idle, so CI wakes it first. The pact is then published under the commit SHA and branch:
+
+```bash
+pact broker publish contract/pacts --consumer-app-version "$GIT_SHA" --branch "$GIT_BRANCH"
+```
+
+**Step 3 - verify the API.** The provider test fetches contracts from the broker instead of from disk: those of this branch, of `main`, and of the version deployed to production. It replays each against the real API and publishes the result for this commit. Checking the production contract is what catches an API change that would break the clients already released.
+
+**Step 4 - ask `can-i-deploy`.** It reads the published results and exits with an error unless these versions have a successful verification between them:
+
+```bash
+pact broker can-i-deploy \
+  --pacticipant color-app-clients --version "$GIT_SHA" \
+  --pacticipant colors-api --version "$GIT_SHA" \
+  --to-environment production
+```
+
+On a pull request this is an early warning, before anything is merged. On `main` it gates the deployment.
+
+**Step 5 - deploy.** The `deploy-production` job deploys to Vercel only when the contract job passed. Vercel's own deployment of `main` is turned off in [`vercel.json`](vercel.json), so a push cannot skip the check. A manual deploy from the Vercel dashboard still can, and the broker would not know about it. The production tests (BrowserStack, Percy, k6) start after the deployment.
+
+**Step 6 - record the deployment.** CI tells the broker what is now in production, which is what step 3 verifies against next time:
+
+```bash
+pact broker record-deployment --pacticipant colors-api --version "$GIT_SHA" --environment production
+```
+
+**Example.** A developer renames `hex` to `code` in the API and updates the web client and its tests to match. Unit, API and end-to-end tests pass, because they all changed together. Verification fails anyway: the contract of the version in production still expects `hex`. The pull request shows a failed check, and if it is merged, production is not deployed. The safe way is to expand, then contract: return both fields, release the clients that read `code`, then remove `hex`.
+
+**Benefits**
+
+- **Breaking changes are caught before release,** including ones that tests updated in the same commit cannot see.
+- **The release decision is automatic.** It comes from recorded results, not from memory or a checklist.
+- **Fast feedback without a full environment.** Each side is tested on its own, with no deployed frontend and backend needed together.
+- **It tests against reality.** The check uses the version actually in production, not just the latest code.
+- **A visible history.** The broker shows which version was verified against which, and what is deployed.
+- **Failures are specific.** The report names the request and the missing field, not just a broken page.
+- **A controlled escape hatch.** An urgent fix can still ship, but only with a reviewer's recorded approval.
 
 **Deploying despite a failed check.** If only the Pact checks fail (broker unreachable, verification or `can-i-deploy`), the deploy job waits for approval instead of being skipped. A failing consumer test or a stale OpenAPI spec cannot be overridden.
 
