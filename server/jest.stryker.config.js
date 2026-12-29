@@ -5,5 +5,5 @@ const base = require('./jest.config.js')
 // normal unit test run covers it.
 module.exports = {
   ...base,
-  testPathIgnorePatterns: [...base.testPathIgnorePatterns, 'serverless\\.test\\.js$']
+  testPathIgnorePatterns: [...base.testPathIgnorePatterns, String.raw`serverless\.test\.js$`]
 }
