@@ -40,6 +40,8 @@ defaulting to native Read/Grep/Bash/Glob first.
 Native `Read` → `Edit`/`StrReplace` stays fully supported. Write, Delete, Glob — use normally.
 If no `ctx_*` tools are listed in this session, use the native tools throughout.
 
+Detailed guides live in `docs/guides/`; the README is a short overview. Update both when behavior changes.
+
 ## Commands
 
 ### Development
@@ -98,6 +100,7 @@ npx jest src/App.test.tsx --coverage
 npm run test:contract            # Pact consumer tests, then provider verification (Docker or CONTRACT_MONGO_URI)
 npm run test:contract:consumer   # Consumer side only
 npm run contract:openapi:check   # Fails if server/openapi.json is stale
+npm run contract:client:check    # Fails if packages/shared/src/api/openapi.d.ts is stale
 ```
 
 `contract/` holds the Pact tests. When a client starts using a new endpoint or field, add an interaction to the consumer test.
@@ -140,6 +143,7 @@ it does not cover redirects); in the cloud environment the production host is al
 
 ```bash
 npm run test:perf:api:smoke   # k6 API smoke test
+npm run test:perf:api:selftest # Proves the API smoke test rejects a broken API
 npm run test:perf:api:load    # k6 API load test
 npm run test:perf:ui:smoke    # k6 UI smoke test
 npm run test:perf:ui:load     # k6 UI load test
@@ -149,7 +153,8 @@ npm run test:perf:ui:load     # k6 UI load test
 
 ```bash
 npm run coverage               # NYC coverage report
-npm run coverage:check         # Enforce 80% threshold
+npm run coverage:check         # Enforce 80% threshold on the last local run
+npm run test:scripts           # Tests of the CI coverage gate (scripts/check-coverage.mjs)
 npm run sonar:scan             # SonarCloud analysis
 npm run mutation:frontend      # Stryker mutation testing (70% break threshold)
 ```
@@ -225,7 +230,7 @@ npm run generate:client    # Generate TypeScript API client from OpenAPI spec
   - `security.spec.ts` — security checks
   - `cross-browser.spec.ts` — multi-browser
 - `features/` — Gherkin BDD scenarios: `home.feature`, `error-handling.feature`, `i18n.feature`
-- `baseFixtures.ts` — core fixture wrapping coverage collection, logging, Allure BDD mapper
+- `baseFixtures.ts` — core fixtures: coverage collection, logging, Allure BDD mapper, and `trackColor(name)`, which deletes a color after the test and fails if it cannot. Specs and Gherkin scenarios both use it
 - `helper.ts` — shared test utilities
 - `global-setup.ts` — global initialization
 - `snapshots/` — visual regression baselines (desktop, tablet, mobile breakpoints)
@@ -234,6 +239,7 @@ npm run generate:client    # Generate TypeScript API client from OpenAPI spec
 
 - k6 scripts for API and UI smoke/load testing
 - `configs/test-config.json` — shared performance thresholds
+- UI runs use the `*-ui` configs: browser metrics only, never `http_req_duration`
 - `utils/` — shared k6 utilities
 - `k6-remotes.d.ts` — TypeScript type definitions for k6
 
@@ -297,4 +303,5 @@ Stored in `.env.local` (not committed). Required variables:
 - `SONAR_TOKEN` — SonarCloud token
 - `PERCY_TOKEN` — Percy visual regression token (enables Percy project in Playwright)
 - `BROWSERSTACK_USERNAME` / `BROWSERSTACK_ACCESS_KEY` — BrowserStack credentials (enables BrowserStack project)
+- `JIRA_BASE_URL` — optional; turns `@jira:` tags on BDD scenarios into links in the Allure report
 - `RESEED_API_TOKEN` — Token for reseeding the database between test runs
