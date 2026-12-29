@@ -1100,3 +1100,85 @@ describe('App delete from the edit dialog', () => {
     expect(screen.queryByRole('button', { name: 'Delete color' })).not.toBeInTheDocument()
   })
 })
+
+describe('App edit and delete: failure paths', () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+  const yellow = { name: 'Yellow', hex: '#f1c40f' }
+  const crimson = { name: 'Crimson', hex: '#e74c3c' }
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+  const chip = (name: string) => screen.queryByRole('button', { name: `Change background to ${name}` })
+
+  beforeEach(() => mockFetch.mockReset())
+
+  const renameRed = async () => {
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit color: Red' }))
+    fireEvent.change(screen.getByDisplayValue('Red'), { target: { value: 'Crimson' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  }
+
+  test.each([
+    ['is rejected', () => Promise.resolve(reply({}, 500))],
+    ['cannot be sent', () => Promise.reject(new Error('offline'))]
+  ])('updates only the edited chip when the list reload %s', async (_case, reload) => {
+    mockFetch
+      .mockResolvedValueOnce(reply([red, yellow]))
+      .mockResolvedValueOnce(reply(crimson))
+      .mockImplementationOnce(reload)
+    await renameRed()
+    await screen.findByRole('button', { name: 'Change background to Crimson' })
+    expect(chip('Red')).not.toBeInTheDocument()
+    expect(chip('Yellow')).toBeInTheDocument()
+  })
+
+  test('keeps the chips when a 404 is followed by a failed reload', async () => {
+    mockFetch
+      .mockResolvedValueOnce(reply([red]))
+      .mockResolvedValueOnce(reply({}, 404))
+      .mockResolvedValueOnce(reply({}, 500))
+    await renameRed()
+    expect(await screen.findByText('"Red" no longer exists.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled())
+    expect(chip('Red')).toBeInTheDocument()
+  })
+
+  test.each([
+    ['shows the server message for a rejected value', reply({ error: 'hex is invalid' }, 400), 'hex is invalid'],
+    ['falls back to a generic message without one', reply({}, 400), 'Server error. Please try again.'],
+    [
+      'copes with an unreadable error body',
+      { ok: false, status: 400, json: () => Promise.reject(new Error('not JSON')) },
+      'Server error. Please try again.'
+    ]
+  ])('%s', async (_case, response, message) => {
+    mockFetch.mockResolvedValueOnce(reply([red])).mockResolvedValueOnce(response)
+    await renameRed()
+    expect(await screen.findByText(message)).toBeInTheDocument()
+  })
+
+  test('Escape does not close the edit dialog while saving', async () => {
+    mockFetch.mockResolvedValueOnce(reply([red])).mockReturnValueOnce(new Promise(() => {}))
+    await renameRed()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  test('Escape does not close the confirmation while deleting', async () => {
+    mockFetch.mockResolvedValueOnce(reply([red])).mockReturnValueOnce(new Promise(() => {}))
+    render(<App />)
+    await screen.findByRole('button', { name: 'Edit color: Red' })
+    openDelete('Red')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+  })
+
+  test('names the color when a failed delete gives no message', async () => {
+    mockFetch.mockResolvedValueOnce(reply([red])).mockResolvedValueOnce(reply({}, 500))
+    render(<App />)
+    await screen.findByRole('button', { name: 'Edit color: Red' })
+    openDelete('Red')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('Failed to delete "Red"')).toBeInTheDocument()
+  })
+})
