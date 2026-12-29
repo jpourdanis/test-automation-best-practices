@@ -1,6 +1,6 @@
 /* no test cases */
 // playwright-bdd requires the first step argument to be an object pattern (fixtures), so `{}` is intentional.
-/* eslint-disable no-empty-pattern */
+
 import { createBdd } from 'playwright-bdd'
 import { expect, type Page } from '@playwright/test'
 import { HomePage } from '../pages/HomePage'
@@ -337,4 +337,102 @@ Then('{int} color creation request(s) should have been sent', async ({}, count: 
 
 Then('focus should be inside the color picker', async () => {
   await expect.poll(() => homePage.page.evaluate(() => !!document.activeElement?.closest('.picker-card'))).toBe(true)
+})
+
+// ---------------------------------------------------------------------------
+// Edit color steps (edit-color.feature)
+// ---------------------------------------------------------------------------
+
+/** Number of PUT /api/colors/:name requests seen by the edit mock. */
+let updateRequests = 0
+
+const DEFAULT_COLORS = [
+  { name: 'Turquoise', hex: '#1abc9c' },
+  { name: 'Red', hex: '#e74c3c' },
+  { name: 'Yellow', hex: '#f1c40f' }
+]
+
+/**
+ * Given Step: Route mock — an in-memory copy of the default colors serves the
+ * list, updates and deletions, so scenarios never touch the shared database.
+ */
+Given('the API holds the default colors and accepts changes', async ({ page }) => {
+  updateRequests = 0
+  let colors = DEFAULT_COLORS.map((c) => ({ ...c }))
+  await page.route('**/api/colors', (route) => route.fulfill({ json: colors }))
+  await page.route('**/api/colors/*', (route) => {
+    const method = route.request().method()
+    const name = decodeURIComponent(new URL(route.request().url()).pathname.split('/').pop() ?? '')
+    if (method === 'PUT') {
+      updateRequests++
+      const body = route.request().postDataJSON()
+      colors = colors.map((c) => (c.name === name ? body : c))
+      return route.fulfill({ json: body })
+    }
+    if (method === 'DELETE') {
+      colors = colors.filter((c) => c.name !== name)
+      return route.fulfill({ json: { message: `Color "${name}" deleted successfully` } })
+    }
+    return route.fulfill({ json: colors.find((c) => c.name === name) })
+  })
+})
+
+/** Overrides the edit mock for one method; other requests fall through to it. */
+async function rejectColorRequests(page: Page, method: 'PUT' | 'DELETE', status: number) {
+  await page.route('**/api/colors/*', (route) =>
+    route.request().method() === method ? route.fulfill({ status, json: {} }) : route.fallback()
+  )
+}
+
+Given('the API rejects color updates with status {int}', async ({ page }, status: number) => {
+  await rejectColorRequests(page, 'PUT', status)
+})
+
+Given('the API rejects color deletion with status {int}', async ({ page }, status: number) => {
+  await rejectColorRequests(page, 'DELETE', status)
+})
+
+/**
+ * When Step: Open a color from its chip. Uses classes so it works in every language.
+ */
+When('I edit the {string} color', async ({}, label: string) => {
+  const main = homePage.page.locator('.chip-main', { hasText: new RegExp(`^${label}$`) })
+  await homePage.page.locator('.color-chip').filter({ has: main }).locator('.chip-edit').click()
+})
+
+When('I ask to delete the color', async () => {
+  await homePage.page.locator('.picker-delete').click()
+})
+
+When('I confirm the deletion', async () => {
+  await homePage.confirmCard.locator('.btn-danger').click()
+})
+
+When('I cancel the deletion', async () => {
+  await homePage.confirmCancelBtn.click()
+})
+
+Then('the delete confirmation should be closed', async () => {
+  await expect(homePage.confirmCard).toBeHidden()
+})
+
+Then('I should see the delete error {string}', async ({}, message: string) => {
+  await expect(homePage.confirmCard.getByRole('alert')).toContainText(message)
+})
+
+Then('the color name field should contain {string}', async ({}, name: string) => {
+  await expect(homePage.pickerNameInput).toHaveValue(name)
+})
+
+Then('the hex field should contain {string}', async ({}, hex: string) => {
+  await expect(homePage.pickerHexInput).toHaveValue(hex)
+})
+
+Then('the {string} color chip should not be visible', async ({}, name: string) => {
+  await expect(homePage.page.locator('.chip-main', { hasText: new RegExp(`^${name}$`) })).toHaveCount(0)
+})
+
+Then('{int} color update requests should have been sent', async ({}, count: number) => {
+  // The dialog is closed or has refused the input, so any request has already left.
+  expect(updateRequests).toBe(count)
 })
