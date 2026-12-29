@@ -30,7 +30,11 @@ const en: Dict = {
     conflict: 'A color named "{{name}}" already exists.',
     rateLimit: 'Too many requests. Try again in a moment.',
     server: 'Server error. Please try again.',
-    deleteNetwork: 'Network error (translated).'
+    deleteNetwork: 'Network error (translated).',
+    loadColors: 'Failed to load colors',
+    loadColor: 'Failed to load color: {{name}}',
+    requestFailed: 'Request failed (HTTP {{status}})',
+    deleteFailed: 'Failed to delete "{{name}}"'
   },
   colorPicker: {
     title: 'Add a color',
@@ -57,6 +61,7 @@ const en: Dict = {
 }
 
 const mockChangeLanguage = jest.fn()
+let mockLanguage = 'en'
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -75,7 +80,7 @@ jest.mock('react-i18next', () => ({
       }
       return typeof result === 'string' ? result : key
     },
-    i18n: { changeLanguage: mockChangeLanguage, resolvedLanguage: 'en' }
+    i18n: { changeLanguage: mockChangeLanguage, resolvedLanguage: mockLanguage }
   }),
   Trans: ({
     i18nKey,
@@ -915,7 +920,7 @@ describe('Frontend Unit Tests', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
       await waitFor(() => {
-        expect(screen.getByRole('alert')).toHaveTextContent('DB error')
+        expect(screen.getByRole('alert')).toHaveTextContent('Server error. Please try again.')
       })
     })
 
@@ -1176,11 +1181,11 @@ describe('App edit and delete: failure paths', () => {
 
   test.each([
     ['shows the server message for a rejected value', reply({ error: 'hex is invalid' }, 400), 'hex is invalid'],
-    ['falls back to a generic message without one', reply({}, 400), 'Server error. Please try again.'],
+    ['names the status without one', reply({}, 400), 'Request failed (HTTP 400)'],
     [
       'copes with an unreadable error body',
       { ok: false, status: 400, json: () => Promise.reject(new Error('not JSON')) },
-      'Server error. Please try again.'
+      'Request failed (HTTP 400)'
     ]
   ])('%s', async (_case, response, message) => {
     mockFetch.mockResolvedValueOnce(reply([red])).mockResolvedValueOnce(response)
@@ -1206,7 +1211,7 @@ describe('App edit and delete: failure paths', () => {
   })
 
   test('names the color when a failed delete gives no message', async () => {
-    mockFetch.mockResolvedValueOnce(reply([red])).mockResolvedValueOnce(reply({}, 500))
+    mockFetch.mockResolvedValueOnce(reply([red])).mockResolvedValueOnce(reply({}, 400))
     render(<App />)
     await screen.findByRole('button', { name: 'Edit color: Red' })
     openDelete('Red')
@@ -1285,7 +1290,12 @@ describe('App delete failures show in the confirmation', () => {
   }
 
   test.each([
-    ['the server message', () => Promise.resolve(reply({ error: 'DB error' }, 500)), 'DB error'],
+    ['the server message', () => Promise.resolve(reply({ error: 'Name is locked' }, 400)), 'Name is locked'],
+    [
+      'a translated message for a server error',
+      () => Promise.resolve(reply({ error: 'DB error' }, 500)),
+      'Server error. Please try again.'
+    ],
     ['a network failure', () => Promise.reject(new Error('offline')), 'Network error (translated).'],
     ['the rate limit', () => Promise.resolve(reply({}, 429)), 'Too many requests. Try again in a moment.']
   ])('shows %s inside the confirmation', async (_case, response, message) => {
@@ -1444,5 +1454,113 @@ describe('App review findings: deleted and stale colors', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(mockFetch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("App error messages: the server's English text is only shown in English", () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+
+  beforeEach(() => {
+    mockFetch.mockReset()
+    mockFetch.mockResolvedValueOnce(reply([red]))
+    mockLanguage = 'es'
+  })
+  afterEach(() => {
+    mockLanguage = 'en'
+  })
+
+  const add = async (response: unknown) => {
+    mockFetch.mockResolvedValueOnce(response)
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: '+ Add color' }))
+    fireEvent.change(screen.getByPlaceholderText('e.g. Ocean'), { target: { value: 'Ocean' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add color' }))
+    return screen.findByRole('alert')
+  }
+
+  test.each([
+    [400, 'Request failed (HTTP 400)'],
+    [409, 'A color named "Ocean" already exists.']
+  ])('adding, HTTP %i', async (status, message) => {
+    expect(await add(reply({ error: 'English from the server' }, status))).toHaveTextContent(message)
+  })
+
+  test('saving an edit', async () => {
+    mockFetch.mockResolvedValueOnce(reply({ error: 'English from the server' }, 400))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit color: Red' }))
+    fireEvent.change(screen.getByDisplayValue('Red'), { target: { value: 'Ocean' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Request failed (HTTP 400)')
+  })
+
+  test('deleting', async () => {
+    mockFetch.mockResolvedValueOnce(reply({ error: 'English from the server' }, 400))
+    render(<App />)
+    await screen.findByRole('button', { name: 'Edit color: Red' })
+    openDelete('Red')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to delete "Red"')
+  })
+})
+
+describe('App dialogs: keyboard focus', () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+
+  beforeEach(() => {
+    mockFetch.mockReset()
+    mockFetch.mockResolvedValueOnce(reply([red]))
+  })
+
+  const open = async (name: string) => {
+    render(<App />)
+    await screen.findByRole('button', { name: 'Edit color: Red' })
+    const opener = screen.getByRole('button', { name })
+    opener.focus()
+    fireEvent.click(opener)
+    return opener
+  }
+
+  test.each(['+ Add color', 'Edit color: Red'])('%s moves focus into the dialog and gives it back', async (name) => {
+    const opener = await open(name)
+    expect(screen.getByRole('dialog')).toHaveFocus()
+    expect(screen.getByRole('main', { hidden: true })).toHaveAttribute('inert')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(opener).toHaveFocus()
+    expect(screen.getByRole('main')).not.toHaveAttribute('inert')
+  })
+
+  test('Tab and Shift+Tab stay inside the dialog', async () => {
+    await open('+ Add color')
+    const first = screen.getByRole('button', { name: 'Close' })
+    const last = screen.getByRole('button', { name: 'Add color' })
+    last.focus()
+    fireEvent.keyDown(last, { key: 'Tab' })
+    expect(first).toHaveFocus()
+    fireEvent.keyDown(first, { key: 'Tab', shiftKey: true })
+    expect(last).toHaveFocus()
+  })
+
+  test('Tab stays inside the delete confirmation', async () => {
+    await open('Edit color: Red')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete color' }))
+    const dialog = screen.getByRole('alertdialog')
+    const cancel = within(dialog).getByRole('button', { name: 'Cancel' })
+    const confirm = within(dialog).getByRole('button', { name: 'Delete' })
+    confirm.focus()
+    fireEvent.keyDown(confirm, { key: 'Tab' })
+    expect(cancel).toHaveFocus()
+    fireEvent.keyDown(cancel, { key: 'Tab', shiftKey: true })
+    expect(confirm).toHaveFocus()
+  })
+
+  test('after deleting, focus goes to "+ Add color"', async () => {
+    mockFetch.mockResolvedValueOnce(reply({})).mockResolvedValueOnce(reply([]))
+    await open('Edit color: Red')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete color' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: '+ Add color' })).toHaveFocus())
   })
 })

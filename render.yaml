@@ -1,0 +1,23 @@
+# Render Blueprint: the Pact Broker that stores this project's contracts and
+# verification results. Free tiers: Render runs it, Neon holds the database.
+# Values marked `sync: false` are secrets, entered in the Render Dashboard.
+services:
+  - type: web
+    name: color-app-pact-broker
+    runtime: image
+    image:
+      url: docker.io/pactfoundation/pact-broker:3.3.1-pactbroker2.125.0
+    plan: free
+    region: frankfurt
+    envVars:
+      - key: PORT
+        value: "9292"
+      # Neon suspends an idle database, so allow it a moment to wake.
+      - key: PACT_BROKER_DATABASE_CONNECT_MAX_RETRIES
+        value: "5"
+      - key: PACT_BROKER_DATABASE_URL
+        sync: false
+      - key: PACT_BROKER_BASIC_AUTH_USERNAME
+        sync: false
+      - key: PACT_BROKER_BASIC_AUTH_PASSWORD
+        sync: false

@@ -670,6 +670,11 @@
   margin-top: 1px;
 }
 
+/* The dialog takes focus when it opens; its controls still show their own outline. */
+.picker-card:focus {
+  outline: none;
+}
+
 /* Confirm dialog */
 .confirm-card {
   background: #fff;

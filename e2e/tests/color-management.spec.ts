@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test'
 import { test, expect } from '../baseFixtures'
-import { esTranslations } from '@color-app/shared'
+import { elTranslations, esTranslations } from '@color-app/shared'
 
 const INITIAL_COLORS = [
   { name: 'Turquoise', hex: '#1abc9c' },
@@ -474,7 +474,7 @@ test.describe('Color Management — Add & Delete', () => {
     await homePage.openDeleteConfirm('Red')
     await homePage.confirmDeleteBtn.click()
 
-    await expect(page.getByRole('alert')).toContainText('DB error')
+    await expect(page.getByRole('alert')).toContainText('Server error. Please try again.')
   })
 
   test('a long color name keeps its edit button on a phone screen', async ({ homePage, page }) => {
@@ -485,5 +485,71 @@ test.describe('Color Management — Add & Delete', () => {
     await homePage.goto()
 
     await expect(page.getByRole('button', { name: `Edit color: ${name}` })).toBeInViewport({ ratio: 1 })
+  })
+
+  // ── translated errors ────────────────────────────────────────────────────
+
+  for (const [code, locale] of [
+    ['es', esTranslations],
+    ['el', elTranslations]
+  ] as const) {
+    test(`error messages follow the language (${code})`, async ({ homePage, page }) => {
+      await page.route('**/api/colors/Yellow', (route: Route) => route.fulfill({ status: 500, json: {} }))
+      await page.route('**/api/colors/Red', (route: Route) => route.fulfill({ status: 500, json: { error: 'x' } }))
+      await homePage.goto()
+      await homePage.yellowBtn.click()
+      const banner = page.locator('.App-header .error-message')
+      await expect(banner).toHaveText('Failed to load color: Yellow')
+
+      // The message already on screen is translated too, color name included.
+      await page.locator('.language-selector select').selectOption(code)
+      await expect(banner).toHaveText(locale.errors.loadColor.replace('{{name}}', locale.colors.yellow))
+
+      await page.locator('.chip-edit').nth(1).click()
+      await page.locator('.picker-delete').click()
+      await page.locator('.confirm-card .btn-danger').click()
+      await expect(page.locator('.confirm-card').getByRole('alert')).toContainText(locale.errors.server)
+    })
+
+    test(`a failed list load is reported in the language (${code})`, async ({ homePage, page }) => {
+      await page.route('**/api/colors', (route: Route) => route.fulfill({ status: 500, json: {} }))
+      await homePage.goto()
+      await page.locator('.language-selector select').selectOption(code)
+      await expect(page.locator('.App-header .error-message')).toHaveText(locale.errors.loadColors)
+    })
+  }
+
+  // ── keyboard focus ───────────────────────────────────────────────────────
+
+  const focusIsIn = (page: Page, selector: string) =>
+    page.evaluate((s) => !!document.activeElement?.closest(s), selector)
+
+  for (const opener of ['+ Add color', 'Edit color: Red']) {
+    test(`focus stays in the dialog opened with "${opener}" and returns to it`, async ({ homePage, page }) => {
+      await homePage.goto()
+      const button = page.getByRole('button', { name: opener, exact: true })
+      await button.focus()
+      await page.keyboard.press('Enter')
+      await expect.poll(() => focusIsIn(page, '.picker-card')).toBe(true)
+
+      for (const key of ['Tab', 'Shift+Tab']) {
+        for (let i = 0; i < 10; i++) {
+          await page.keyboard.press(key)
+          expect(await focusIsIn(page, '.picker-card')).toBe(true)
+        }
+      }
+
+      await page.keyboard.press('Escape')
+      await expect(button).toBeFocused()
+    })
+  }
+
+  test('focus stays in the delete confirmation', async ({ homePage, page }) => {
+    await homePage.goto()
+    await homePage.openDeleteConfirm('Red')
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press('Tab')
+      expect(await focusIsIn(page, '.confirm-card')).toBe(true)
+    }
   })
 })

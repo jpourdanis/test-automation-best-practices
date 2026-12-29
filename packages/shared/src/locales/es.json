@@ -26,7 +26,9 @@
     "rateLimit": "Demasiadas solicitudes. Inténtalo de nuevo en un momento.",
     "server": "Error del servidor. Inténtalo de nuevo.",
     "deleteNetwork": "Error de red — no se pudo eliminar el color.",
-    "notFound": "\"{{name}}\" ya no existe."
+    "notFound": "\"{{name}}\" ya no existe.",
+    "requestFailed": "La solicitud falló (HTTP {{status}})",
+    "deleteFailed": "No se pudo eliminar \"{{name}}\""
   },
   "edit": "Editar color",
   "colorPicker": {

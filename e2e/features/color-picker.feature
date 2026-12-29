@@ -234,9 +234,7 @@ Feature: Add Color Picker Modal
   # Accessibility and localisation
   # ---------------------------------------------------------------------------
 
-  # Known gap: focus stays on "+ Add color" when the dialog opens.
-  # @fail marks the scenario as an expected failure until focus management is added.
-  @story:Picker_A11y @severity:normal @jira:UI-960 @fail
+  @story:Picker_A11y @severity:normal @jira:UI-960
   Scenario: Focus moves into the picker when it opens
     When I open the color picker
     Then focus should be inside the color picker

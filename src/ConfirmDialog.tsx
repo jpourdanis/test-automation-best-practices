@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react'
+import { useFocusTrap } from './useDialogFocus'
 
 export interface ConfirmDialogProps {
   title: string
@@ -24,6 +25,8 @@ export function ConfirmDialog({
   onCancel
 }: Readonly<ConfirmDialogProps>) {
   const cancelBtnRef = useRef<HTMLButtonElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(cardRef)
 
   useEffect(() => {
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -56,7 +59,14 @@ export function ConfirmDialog({
       onClick={(e) => e.target === e.currentTarget && !busy && onCancel()}
       disabled={busy}
     >
-      <div className='confirm-card' role='alertdialog' aria-modal='true' aria-labelledby='confirm-title' tabIndex={-1}>
+      <div
+        ref={cardRef}
+        className='confirm-card'
+        role='alertdialog'
+        aria-modal='true'
+        aria-labelledby='confirm-title'
+        tabIndex={-1}
+      >
         <div className='confirm-icon' style={{ background: swatch }} aria-hidden='true' />
         <h2 id='confirm-title'>{title}</h2>
         <p className='confirm-body'>{body}</p>

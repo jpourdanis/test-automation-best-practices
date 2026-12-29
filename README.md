@@ -55,7 +55,7 @@ Every pattern here solves a real problem that teams hit in production:
 | Integration      | Testcontainers (real MongoDB in Docker)                         |
 | Performance      | k6 (API load + browser UI tests)                                |
 | Mutation         | Stryker Mutator                                                 |
-| Contract         | Pact, oasdiff (OpenAPI breaking-change gate)                    |
+| Contract         | Pact, Pact Broker (`can-i-deploy`), oasdiff                     |
 | Security         | Trivy, npm audit, Playwright security suite                     |
 | CI/CD            | GitHub Actions, Docker Compose, Vercel Preview                  |
 | Quality Gates    | SonarCloud, Coveralls, NYC (80% threshold), MegaLinter          |
@@ -101,7 +101,7 @@ Every pattern here solves a real problem that teams hit in production:
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-**Frontend** (`src/`) — React 19 + TypeScript color-picker. On load it fetches `/api/colors`, renders each as a button, and updates the header background color on click. Built with Vite; the E2E image is instrumented with `vite-plugin-istanbul` (`INSTRUMENT_COVERAGE=1`) for coverage collection.
+**Frontend** (`src/`) — React 19 + TypeScript color-picker. On load it fetches `/api/colors`, renders each as a button, and updates the header background color on click. Colors can be added, edited and deleted (delete is inside the edit dialog, behind a confirmation). Dialogs keep keyboard focus and return it when they close, and error messages follow the selected language (EN / ES / EL). Built with Vite; the E2E image is instrumented with `vite-plugin-istanbul` (`INSTRUMENT_COVERAGE=1`) for coverage collection.
 
 **Backend** (`server/`) — Express 5 REST API. Zod validates every request body. Mongoose persists to MongoDB. Swagger serves the OpenAPI spec at `/api-docs`. Seeds three default colors (Turquoise, Red, Yellow) on startup.
 
@@ -776,11 +776,11 @@ npx playwright test e2e/tests/pom-refactored.spec.ts
 
 #### 2. Behavior-Driven Development (BDD) with Cucumber
 
-**Files:** [`e2e/features/home.feature`](/e2e/features/home.feature) · [`e2e/features/error-handling.feature`](/e2e/features/error-handling.feature) · [`e2e/features/i18n.feature`](/e2e/features/i18n.feature) · [`e2e/tests/bdd.spec.ts`](/e2e/tests/bdd.spec.ts)
+**Files:** [`e2e/features/home.feature`](/e2e/features/home.feature) · [`e2e/features/error-handling.feature`](/e2e/features/error-handling.feature) · [`e2e/features/i18n.feature`](/e2e/features/i18n.feature) · [`e2e/features/color-picker.feature`](/e2e/features/color-picker.feature) · [`e2e/features/edit-color.feature`](/e2e/features/edit-color.feature) · [`e2e/tests/bdd.spec.ts`](/e2e/tests/bdd.spec.ts)
 
 **The problem:** Automated tests are written in TypeScript that Product Managers, Business Analysts, and QA leads cannot read. Requirements and tests drift apart silently.
 
-**The solution:** Express tests in plain English (Gherkin) using `playwright-bdd` to compile `.feature` files into native Playwright tests. Three feature files cover distinct areas: background color theming, API error resilience, and language switching.
+**The solution:** Express tests in plain English (Gherkin) using `playwright-bdd` to compile `.feature` files into native Playwright tests. Five feature files cover distinct areas: background color theming, adding a color, editing and deleting a color, API error resilience, and language switching.
 
 **Why it matters:**
 
@@ -2654,11 +2654,79 @@ npm run contract:openapi:check   # is the committed spec up to date?
 **Practices applied**
 
 - Match types and formats, not seed values.
-- Record only what clients use: neither app calls `PUT`, so it isn't in the contract.
+- Record only what clients use. `PUT` is in the contract because the web app edits colors with it.
 - Set up data through provider states, so interactions don't depend on order.
 - Approve an intentional breaking change in [`contract/oasdiff-ignore.txt`](contract/oasdiff-ignore.txt), in the same PR.
 
-**Limit:** the contract comes from the current branch. It does not replay contracts from older released apps; a Pact Broker with `can-i-deploy` is the next step for that.
+**The Pact Broker and `can-i-deploy`**
+
+A pact file in one checkout only proves that this branch agrees with itself. It says nothing about what is running in production. The [Pact Broker](https://docs.pact.io/pact_broker) closes that gap. It keeps every published contract, every verification result and which version is deployed, so it can answer one question before a release: **"is this version safe to deploy?"** `can-i-deploy` is the command that asks it.
+
+| Term                | Meaning here                                                             |
+| ------------------- | ------------------------------------------------------------------------ |
+| Pacticipant         | An application in the contract: `color-app-clients` and `colors-api`     |
+| Version             | The git commit SHA                                                       |
+| Environment         | Where versions are deployed: `production`                                |
+| Verification result | Whether the API at one version satisfied the contract of another version |
+| Recorded deployment | The broker's note of which version is in an environment now              |
+
+```mermaid
+flowchart TD
+  A[1. Consumer tests write the pact] --> B[2. Publish it to the Pact Broker]
+  B --> C[3. Verify the API and publish the result]
+  C --> D{4. can-i-deploy to production?}
+  D -- pull request --> E[The answer shows as the Contract Tests check]
+  D -- on main --> M[All tests pass, reports are merged and published]
+  M -- can-i-deploy said yes --> F[5. CI deploys to Vercel]
+  M -- can-i-deploy said no --> G{Reviewer approves the override?}
+  G -- yes --> F
+  G -- no --> H[Nothing is deployed]
+  F --> I[6. record-deployment in the broker]
+  I -. defines what is in production for the next run .-> C
+```
+
+The `contract-testing` and `deploy-production` jobs in [`ci.yml`](.github/workflows/ci.yml) run these steps. Steps 1-4 run on every pull request and push to `main`; steps 5 and 6 run only on `main`.
+
+**Step 1 - write the contract.** The OpenAPI spec is checked for staleness, then the consumer tests run and write the pact file. A failure here stops the run and cannot be overridden.
+
+**Step 2 - publish it.** The broker on a free tier sleeps when idle, so CI wakes it first. The pact is then published under the commit SHA and branch:
+
+```bash
+pact broker publish contract/pacts --consumer-app-version "$GIT_SHA" --branch "$GIT_BRANCH"
+```
+
+**Step 3 - verify the API.** The provider test fetches contracts from the broker instead of from disk: those of this branch, of `main`, and of the version deployed to production. It replays each against the real API and publishes the result for this commit. Checking the production contract is what catches an API change that would break the clients already released.
+
+**Step 4 - ask `can-i-deploy`.** It reads the published results and exits with an error unless these versions have a successful verification between them:
+
+```bash
+pact broker can-i-deploy \
+  --pacticipant color-app-clients --version "$GIT_SHA" \
+  --pacticipant colors-api --version "$GIT_SHA" \
+  --to-environment production
+```
+
+On a pull request this is an early warning, before anything is merged. On `main` it gates the deployment.
+
+**Step 5 - deploy.** The `deploy-production` job runs last: it deploys to Vercel only after every test has passed, including the contract job, and **Merge Reports & Publish** has finished. Vercel's own deployment of `main` is turned off in [`vercel.json`](vercel.json), so a push cannot skip the check. A manual deploy from the Vercel dashboard still can, and the broker would not know about it. The production tests (BrowserStack, Percy, k6) start after the deployment, so they test the new version. Their results are not in the merged Allure report.
+
+**Step 6 - record the deployment.** CI tells the broker what is now in production, which is what step 3 verifies against next time:
+
+```bash
+pact broker record-deployment --pacticipant colors-api --version "$GIT_SHA" --environment production
+```
+
+**Example.** A developer renames `hex` to `code` in the API and updates the web client and its tests to match. Unit, API and end-to-end tests pass, because they all changed together. Verification fails anyway: the contract of the version in production still expects `hex`. The pull request shows a failed check, and if it is merged, production is not deployed. The safe way is to expand, then contract: return both fields, release the clients that read `code`, then remove `hex`.
+
+**Benefits**
+
+- **Breaking changes are caught before release,** including ones that tests updated in the same commit cannot see.
+- **The release decision is automatic.** It comes from recorded results, not from memory or a checklist.
+- **Fast feedback without a full environment.** Each side is tested on its own, with no deployed frontend and backend needed together.
+- **It tests against reality.** The check uses the version actually in production, not just the latest code.
+- **A visible history.** The broker shows which version was verified against which, and what is deployed.
+- **Failures are specific.** The report names the request and the missing field, not just a broken page.
+- **A controlled escape hatch.** An urgent fix can still ship, but only with a reviewer's recorded approval.
 
 ---
 
@@ -2802,6 +2870,7 @@ contract/
 ├── oasdiff-ignore.txt   # Approved breaking API changes
 ├── oasdiff-self-test/   # Fixture specs proving the gate rejects a breaking change
 └── pact.config.js       # Consumer/provider names and pact output path
+render.yaml              # Render Blueprint for the Pact Broker
 performance/
 ├── api-performance.spec.ts
 └── ui-performance.spec.ts
