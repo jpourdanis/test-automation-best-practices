@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 import App from './App'
 
 // Mock fetch globally
@@ -528,7 +528,7 @@ describe('Frontend Unit Tests', () => {
       await waitFor(() => expect(screen.getByRole('button', { name: 'Deleting\u2026' })).toBeDisabled())
 
       // Cancel while deleting should NOT close dialog
-      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
       expect(screen.getByRole('alertdialog')).toBeInTheDocument()
     })
 
@@ -816,7 +816,7 @@ describe('Frontend Unit Tests', () => {
       openDelete('Red')
       expect(screen.getByRole('alertdialog')).toBeInTheDocument()
 
-      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     })
 
@@ -1084,13 +1084,44 @@ describe('App delete from the edit dialog', () => {
     mockFetch.mockResolvedValueOnce({ ok: true, status: 200, json: async () => [red] })
   })
 
-  test('chips have no delete button, and the dialog swaps to the confirmation', async () => {
+  test('cancelling the confirmation returns to the edit dialog with the draft intact', async () => {
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit color: Red' }))
+    fireEvent.change(screen.getByDisplayValue('Red'), { target: { value: 'Draft' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete color' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByDisplayValue('Draft')).toBeInTheDocument()
+  })
+
+  test('Escape on the confirmation closes only the confirmation', async () => {
+    render(<App />)
+    await screen.findByRole('button', { name: 'Edit color: Red' })
+    openDelete('Red')
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  test('the edit dialog is inert under the confirmation and closes after deleting', async () => {
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({}) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => [] })
+    render(<App />)
+    await screen.findByRole('button', { name: 'Edit color: Red' })
+    openDelete('Red')
+    expect(screen.getByRole('dialog').closest('.picker-backdrop')).toHaveAttribute('inert')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  test('chips have no delete button, and Delete color asks before deleting', async () => {
     render(<App />)
     await screen.findByRole('button', { name: 'Edit color: Red' })
     expect(screen.queryByRole('button', { name: /Remove color|Delete color/ })).not.toBeInTheDocument()
     openDelete('Red')
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(mockFetch).toHaveBeenCalledTimes(1)
   })
 

@@ -237,6 +237,34 @@ test.describe('Color Management — Add & Delete', () => {
     await expect(page.getByRole('button', { name: 'Change background to Red', exact: true })).toBeVisible()
   })
 
+  test('cancelling a delete returns to the edit dialog with the draft', async ({ homePage }) => {
+    await homePage.goto()
+    await homePage.openDeleteConfirm('Red')
+    await homePage.confirmCancelBtn.click()
+
+    await expect(homePage.confirmCard).not.toBeVisible()
+    await expect(homePage.pickerCard).toBeVisible()
+    await expect(homePage.pickerNameInput).toHaveValue('Red')
+  })
+
+  for (const size of [
+    { width: 375, height: 667 },
+    { width: 667, height: 375 }
+  ]) {
+    test(`edit dialog shows its buttons without scrolling at ${size.width}x${size.height}`, async ({
+      homePage,
+      page
+    }) => {
+      await page.setViewportSize(size)
+      await homePage.goto()
+      await homePage.clickEditChip('Red')
+
+      for (const name of ['Delete color', 'Cancel', 'Save']) {
+        await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
+      }
+    })
+  }
+
   // ── delete color ─────────────────────────────────────────────────────────
 
   test('Delete color in the edit dialog opens confirm dialog with color name', async ({ homePage, page }) => {
@@ -246,7 +274,7 @@ test.describe('Color Management — Add & Delete', () => {
     await expect(homePage.confirmCard).toBeVisible()
     await expect(page.getByText('Delete color?')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible()
+    await expect(homePage.confirmCancelBtn).toBeVisible()
   })
 
   test('cancel in confirm dialog closes it without deleting', async ({ homePage }) => {

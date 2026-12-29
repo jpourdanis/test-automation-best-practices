@@ -188,6 +188,7 @@ const App = () => {
         }
       }
       setConfirmTarget(null)
+      closePicker()
     } catch {
       setError('Network error — could not delete color.')
     } finally {
@@ -308,14 +309,9 @@ const App = () => {
           onCancel={() => {
             if (!saving) closePicker()
           }}
-          onDelete={
-            editTarget
-              ? () => {
-                  closePicker()
-                  setConfirmTarget(editTarget)
-                }
-              : undefined
-          }
+          onDelete={editTarget ? () => setConfirmTarget(editTarget) : undefined}
+          // The confirmation opens on top, so cancelling it returns here with the draft intact.
+          covered={confirmTarget !== null}
         />
       )}
 

@@ -534,29 +534,28 @@
   }
 }
 
-.btn-delete {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.picker-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 14px 22px;
+  border-top: 1px solid #eef0f3;
+}
+
+@media (width <= 560px) {
+  .picker-foot {
+    padding: 10px 16px 14px;
+  }
+
+  /* Size by label, so "Delete color" isn't squeezed onto two lines. */
+  .picker-foot .picker-actions > button {
+    flex: 1 1 auto;
+  }
+}
+
+.picker-actions > .picker-delete {
   margin-right: auto;
-  padding: 9px 4px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  color: #c0392b;
-  background: none;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.btn-delete:hover {
-  text-decoration: underline;
-}
-
-.btn-delete:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .btn-ghost,
