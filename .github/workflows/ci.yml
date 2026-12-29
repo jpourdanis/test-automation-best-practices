@@ -464,7 +464,7 @@ jobs:
   # to release. Forks and Dependabot have no secrets and verify locally instead.
   # ==========================================
   contract-testing:
-    name: Contract Tests
+    name: Contract Tests (Pact)
     permissions:
       contents: read
     needs: [backend-unit-tests, frontend-unit-tests]
@@ -483,9 +483,6 @@ jobs:
       - uses: actions/checkout@v7
 
       - uses: ./.github/actions/setup-node-env
-
-      - name: Check the committed OpenAPI spec is up to date
-        run: npm run contract:openapi:check
 
       - name: Consumer contract tests
         id: consumer
@@ -532,7 +529,8 @@ jobs:
 
       - name: Can I deploy to production?
         id: caniuse
-        if: env.USE_PACT_BROKER == 'true'
+        # Also after a failed verification, so the log says which deployed version is affected.
+        if: ${{ !cancelled() && env.USE_PACT_BROKER == 'true' && steps.publish.outcome == 'success' }}
         env:
           PACT_BROKER_USERNAME: ${{ secrets.PACT_BROKER_USERNAME }}
           PACT_BROKER_PASSWORD: ${{ secrets.PACT_BROKER_PASSWORD }}
@@ -541,9 +539,14 @@ jobs:
             --pacticipant color-app-clients --version "$GIT_SHA" \
             --pacticipant colors-api --version "$GIT_SHA" \
             --to-environment production
+          # The check above pairs the new clients with the new API. This one asks
+          # about the API alone: does it still serve the clients in production?
+          npx --yes -p "$PACT_CLI" pact broker can-i-deploy \
+            --pacticipant colors-api --version "$GIT_SHA" \
+            --to-environment production
 
       # Only a failure in a broker step can be overridden at deploy time; a
-      # failing consumer test or a stale OpenAPI spec cannot.
+      # failing consumer test cannot.
       - name: Report whether only the Pact gate failed
         id: gate
         if: always()
@@ -572,6 +575,24 @@ jobs:
           path: contract/pacts/
           if-no-files-found: ignore
           retention-days: 7
+
+  # ==========================================
+  # 1j. OPENAPI BREAKING-CHANGE GATE
+  # Separate from the Pact job, so each reports even when the other fails. It
+  # needs no database and no broker.
+  # ==========================================
+  api-breaking-changes:
+    name: API Breaking Changes (OpenAPI)
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-node-env
+
+      - name: Check the committed OpenAPI spec is up to date
+        run: npm run contract:openapi:check
 
       - name: Prepare the base branch OpenAPI spec
         if: github.event_name == 'pull_request'
@@ -1165,6 +1186,7 @@ jobs:
         backend-integration-tests,
         frontend-unit-tests,
         contract-testing,
+        api-breaking-changes,
         e2e-ephemeral
       ]
     if: always()
@@ -1274,16 +1296,12 @@ jobs:
 
       # Consolidates new and historical results into a new interactive Allure build report
       - name: Build Allure report
-        uses: simple-elf/allure-report-action@v1.15
-        with:
-          gh_pages: gh-pages
-          allure_history: allure-history
-          allure_results: allure-results
+        run: scripts/build-allure-report.sh gh-pages allure-results allure-history
 
       - name: Copy summary.json for Badges
         run: |
-          sudo mkdir -p allure-history/widgets
-          sudo cp allure-history/${{ github.run_number }}/widgets/summary.json allure-history/widgets/summary.json
+          mkdir -p allure-history/widgets
+          cp allure-history/${{ github.run_number }}/widgets/summary.json allure-history/widgets/summary.json
 
       # Commits the new Allure trend graphs and test statuses directly to GitHub Pages
       - name: Publish test report to GH Pages
@@ -1319,6 +1337,7 @@ jobs:
         performance-testing-api,
         performance-testing-frontend,
         contract-testing,
+        api-breaking-changes,
         publish-reports
       ]
     if: >-
@@ -1337,6 +1356,7 @@ jobs:
       needs.performance-testing-api.result == 'success' &&
       needs.performance-testing-frontend.result == 'success' &&
       needs.publish-reports.result == 'success' &&
+      needs.api-breaking-changes.result == 'success' &&
       (needs.contract-testing.result == 'success' || needs.contract-testing.outputs.pact_blocked == 'true')))
     environment: ${{ needs.contract-testing.outputs.pact_blocked == 'true' && 'production-override' || 'Production' }}
     permissions:

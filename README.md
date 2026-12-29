@@ -2582,7 +2582,7 @@ npx semantic-release --dry-run
 
 **The problem:** The API and its clients change together in one repository, but not in the real world: an installed mobile build keeps calling the API long after it was deployed. A renamed field can pass every test that was updated along with it.
 
-**The solution:** Two complementary checks.
+**The solution:** Two complementary checks, each its own CI job, so one failing does not hide the other.
 
 | Check                            | Question it answers                                | When it fails                                              |
 | -------------------------------- | -------------------------------------------------- | ---------------------------------------------------------- |
@@ -2643,7 +2643,7 @@ await new Verifier({
 
 **What a failure looks like:** rename `hex` to `code` in a response and verification fails, reporting that the key `hex` is missing. Adding a new field passes, because clients that don't read it are not affected.
 
-**The breaking-change gate** runs on pull requests and compares `server/openapi.json` with the base branch. It first runs a self-test on two small fixture specs in `contract/oasdiff-self-test/`; the second one removes a required response field. The self-test passes only if `oasdiff` exits with code 1 and reports the removed property, so a crash or an unreadable file is not mistaken for a detection.
+**The breaking-change gate** is the `api-breaking-changes` job. It checks that the committed spec is up to date, then on pull requests compares `server/openapi.json` with the base branch. It first runs a self-test on two small fixture specs in `contract/oasdiff-self-test/`; the second one removes a required response field. The self-test passes only if `oasdiff` exits with code 1 and reports the removed property, so a crash or an unreadable file is not mistaken for a detection.
 
 ```bash
 npm run test:contract            # consumer, then provider (Docker or CONTRACT_MONGO_URI needed)
@@ -2687,7 +2687,7 @@ flowchart TD
 
 The `contract-testing` and `deploy-production` jobs in [`ci.yml`](.github/workflows/ci.yml) run these steps. Steps 1-4 run on every pull request and push to `main`; steps 5 and 6 run only on `main`.
 
-**Step 1 - write the contract.** The OpenAPI spec is checked for staleness, then the consumer tests run and write the pact file. A failure here stops the run and cannot be overridden.
+**Step 1 - write the contract.** The consumer tests run and write the pact file. A failure here stops the run and cannot be overridden.
 
 **Step 2 - publish it.** The broker on a free tier sleeps when idle, so CI wakes it first. The pact is then published under the commit SHA and branch:
 
@@ -2697,18 +2697,21 @@ pact broker publish contract/pacts --consumer-app-version "$GIT_SHA" --branch "$
 
 **Step 3 - verify the API.** The provider test fetches contracts from the broker instead of from disk: those of this branch, of `main`, and of the version deployed to production. It replays each against the real API and publishes the result for this commit. Checking the production contract is what catches an API change that would break the clients already released.
 
-**Step 4 - ask `can-i-deploy`.** It reads the published results and exits with an error unless these versions have a successful verification between them:
+**Step 4 - ask `can-i-deploy`.** It reads the published results and exits with an error when a needed verification is missing or failed. CI asks twice: do the new clients and the new API work together, and does the new API still serve the clients in production now?
 
 ```bash
 pact broker can-i-deploy \
   --pacticipant color-app-clients --version "$GIT_SHA" \
   --pacticipant colors-api --version "$GIT_SHA" \
   --to-environment production
+
+# the API alone, against the clients already in production
+pact broker can-i-deploy --pacticipant colors-api --version "$GIT_SHA" --to-environment production
 ```
 
 On a pull request this is an early warning, before anything is merged. On `main` it gates the deployment.
 
-**Step 5 - deploy.** The `deploy-production` job runs last: it deploys to Vercel only after every test has passed, including the contract job, and **Merge Reports & Publish** has finished. Vercel's own deployment of `main` is turned off in [`vercel.json`](vercel.json), so a push cannot skip the check. A manual deploy from the Vercel dashboard still can, and the broker would not know about it. The production tests (BrowserStack, Percy, k6) start after the deployment, so they test the new version. Their results are not in the merged Allure report.
+**Step 5 - deploy.** The `deploy-production` job runs last: it deploys to Vercel only after every test has passed, including both contract checks, and **Merge Reports & Publish** has finished. Vercel's own deployment of `main` is turned off in [`vercel.json`](vercel.json), so a push cannot skip the check. A manual deploy from the Vercel dashboard still can, and the broker would not know about it. The production tests (BrowserStack, Percy, k6) start after the deployment, so they test the new version. Their results are not in the merged Allure report.
 
 **Step 6 - record the deployment.** CI tells the broker what is now in production, which is what step 3 verifies against next time:
 
