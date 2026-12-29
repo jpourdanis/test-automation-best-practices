@@ -458,6 +458,9 @@ jobs:
   # Consumer tests write the contract, provider verification replays it against
   # the real API and MongoDB, and on pull requests the OpenAPI spec is compared
   # with the base branch to block breaking changes.
+  # When the Pact Broker credentials are available, the contract and the result
+  # are published there and `can-i-deploy` decides whether this commit is safe
+  # to release. Forks and Dependabot have no secrets and verify locally instead.
   # ==========================================
   contract-testing:
     name: Contract Tests
@@ -465,6 +468,13 @@ jobs:
       contents: read
     needs: [backend-unit-tests, frontend-unit-tests]
     runs-on: ubuntu-latest
+    env:
+      USE_PACT_BROKER: ${{ secrets.PACT_BROKER_PASSWORD != '' && vars.PACT_BROKER_BASE_URL != '' }}
+      PACT_BROKER_BASE_URL: ${{ vars.PACT_BROKER_BASE_URL }}
+      PACT_CLI: "@pact-foundation/pact-cli@19.0.1"
+      PACT_DO_NOT_TRACK: "true"
+      GIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      GIT_BRANCH: ${{ github.head_ref || github.ref_name }}
     steps:
       - uses: actions/checkout@v7
 
@@ -473,8 +483,55 @@ jobs:
       - name: Check the committed OpenAPI spec is up to date
         run: npm run contract:openapi:check
 
-      - name: Consumer contract tests and provider verification
-        run: npm run test:contract
+      - name: Consumer contract tests
+        run: npm run test:contract:consumer
+
+      - name: Provider verification (local pact file)
+        if: env.USE_PACT_BROKER != 'true'
+        run: npm run test:contract:provider
+
+      # The free-tier broker sleeps when idle and needs about a minute to wake.
+      - name: Wake the Pact Broker
+        if: env.USE_PACT_BROKER == 'true'
+        env:
+          PACT_BROKER_USERNAME: ${{ secrets.PACT_BROKER_USERNAME }}
+          PACT_BROKER_PASSWORD: ${{ secrets.PACT_BROKER_PASSWORD }}
+        run: |
+          curl --silent --show-error --fail --retry 6 --retry-delay 10 --retry-all-errors --max-time 90 \
+            --user "$PACT_BROKER_USERNAME:$PACT_BROKER_PASSWORD" --output /dev/null \
+            "$PACT_BROKER_BASE_URL/diagnostic/status/heartbeat"
+
+      - name: Publish the contract
+        if: env.USE_PACT_BROKER == 'true'
+        env:
+          PACT_BROKER_USERNAME: ${{ secrets.PACT_BROKER_USERNAME }}
+          PACT_BROKER_PASSWORD: ${{ secrets.PACT_BROKER_PASSWORD }}
+        run: |
+          npx --yes -p "$PACT_CLI" pact broker publish contract/pacts \
+            --consumer-app-version "$GIT_SHA" --branch "$GIT_BRANCH"
+          for pacticipant in color-app-clients colors-api; do
+            npx --yes -p "$PACT_CLI" pact broker create-or-update-pacticipant \
+              --name "$pacticipant" --main-branch main
+          done
+
+      - name: Provider verification (publishes the result)
+        if: env.USE_PACT_BROKER == 'true'
+        env:
+          PACT_BROKER_USERNAME: ${{ secrets.PACT_BROKER_USERNAME }}
+          PACT_BROKER_PASSWORD: ${{ secrets.PACT_BROKER_PASSWORD }}
+          PACT_PUBLISH_RESULTS: "true"
+        run: npm run test:contract:provider
+
+      - name: Can I deploy to production?
+        if: env.USE_PACT_BROKER == 'true'
+        env:
+          PACT_BROKER_USERNAME: ${{ secrets.PACT_BROKER_USERNAME }}
+          PACT_BROKER_PASSWORD: ${{ secrets.PACT_BROKER_PASSWORD }}
+        run: |
+          npx --yes -p "$PACT_CLI" pact broker can-i-deploy \
+            --pacticipant color-app-clients --version "$GIT_SHA" \
+            --pacticipant colors-api --version "$GIT_SHA" \
+            --to-environment production
 
       - name: Upload Contract Test Allure Results
         if: always()
@@ -526,6 +583,56 @@ jobs:
           fail-on: ERR
           err-ignore: contract/oasdiff-ignore.txt
           review: false # never upload specs to a third party
+
+  # ==========================================
+  # 1i. PACT BROKER - RECORD THE PRODUCTION DEPLOYMENT
+  # Vercel deploys main itself. This waits for that deployment to succeed and
+  # tells the broker which version is now in production.
+  # ==========================================
+  pact-record-deployment:
+    name: Record Deployment in Pact Broker
+    needs: [contract-testing]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      statuses: read
+    runs-on: ubuntu-latest
+    env:
+      PACT_BROKER_BASE_URL: ${{ vars.PACT_BROKER_BASE_URL }}
+      PACT_BROKER_USERNAME: ${{ secrets.PACT_BROKER_USERNAME }}
+      PACT_BROKER_PASSWORD: ${{ secrets.PACT_BROKER_PASSWORD }}
+      PACT_CLI: "@pact-foundation/pact-cli@19.0.1"
+      PACT_DO_NOT_TRACK: "true"
+    steps:
+      - name: Wait for the Vercel production deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in $(seq 1 60); do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" \
+              --jq '[.statuses[] | select(.context == "Vercel")][0].state // "pending"')
+            case "$state" in
+              success) exit 0 ;;
+              failure | error)
+                echo "::error::The Vercel deployment failed, so nothing is recorded"
+                exit 1
+                ;;
+              *) sleep 15 ;;
+            esac
+          done
+          echo "::error::Vercel did not report a successful deployment within 15 minutes"
+          exit 1
+
+      - name: Record the deployment
+        run: |
+          if [ -z "$PACT_BROKER_BASE_URL" ] || [ -z "$PACT_BROKER_PASSWORD" ]; then
+            echo "No Pact Broker configured, nothing to record."
+            exit 0
+          fi
+          for pacticipant in color-app-clients colors-api; do
+            npx --yes -p "$PACT_CLI" pact broker record-deployment \
+              --pacticipant "$pacticipant" --version "$GITHUB_SHA" --environment production
+          done
 
   # ==========================================
   # 2a. NON-SHARDED TESTS (API, BDD, Visual, etc.)
