@@ -2,6 +2,7 @@ import { test, expect } from '../baseFixtures'
 import AxeBuilder from '@axe-core/playwright'
 import { playAudit } from 'playwright-lighthouse'
 import { enTranslations, esTranslations, elTranslations } from '@color-app/shared'
+import { convertHexToRGB } from '../helper'
 
 /**
  * Test Suite: Accessibility Tests
@@ -79,6 +80,71 @@ test.describe('Accessibility Tests', () => {
       },
       port: 9222 + (process.env.TEST_WORKER_INDEX ? Number.parseInt(process.env.TEST_WORKER_INDEX) : 0)
     })
+  })
+})
+
+/**
+ * Test Suite: Accessibility of every state a user reaches
+ *
+ * The header text color is computed from the background, so each palette needs its
+ * own scan. The API is mocked with one color, which the app then shows on first render.
+ */
+test.describe('Accessibility by state', () => {
+  const palettes = [
+    { name: 'Red', hex: '#e74c3c' },
+    { name: 'Turquoise', hex: '#1abc9c' },
+    { name: 'Yellow', hex: '#f1c40f' },
+    { name: 'White', hex: '#ffffff' },
+    { name: 'Navy', hex: '#000080' },
+    // Close to the point where the text switches between dark and light
+    { name: 'Dark side of mid gray', hex: '#747474' },
+    { name: 'Light side of mid gray', hex: '#777777' }
+  ]
+  const viewports = [
+    { label: 'desktop', width: 1280, height: 720 },
+    // Smaller text here, so the stricter 4.5:1 contrast limit applies to all of it
+    { label: 'phone', width: 375, height: 667 }
+  ]
+
+  test.beforeEach(async ({ page }) => {
+    // Axe must not measure colors half-way through a transition
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+  })
+
+  for (const viewport of viewports) {
+    for (const color of palettes) {
+      test(`first render on ${color.name} passes axe (${viewport.label})`, async ({ homePage, page }) => {
+        await page.setViewportSize(viewport)
+        await page.route('**/api/colors', (route) => route.fulfill({ json: [color] }))
+        await homePage.goto()
+
+        const { red, green, blue } = convertHexToRGB(color.hex)
+        await expect(homePage.header).toHaveCSS('background-color', `rgb(${red}, ${green}, ${blue})`)
+
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      })
+    }
+  }
+
+  test('edit dialog passes axe, also with invalid input', async ({ homePage, page }) => {
+    await homePage.goto()
+    await homePage.clickEditChip('Red')
+    await expect(homePage.pickerCard).toBeVisible()
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+
+    await homePage.pickerNameInput.fill('')
+    await homePage.pickerSaveBtn.click()
+    await expect(homePage.pickerFieldErrors).toBeVisible()
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+  })
+
+  test('delete confirmation passes axe and is announced by its title', async ({ homePage, page }) => {
+    await homePage.goto()
+    await homePage.openDeleteConfirm('Red')
+    await expect(page.getByRole('alertdialog', { name: enTranslations.confirmTitle })).toBeVisible()
+    await expect(homePage.confirmCancelBtn).toBeFocused()
+
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
 })
 

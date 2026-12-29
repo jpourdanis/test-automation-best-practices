@@ -10,12 +10,14 @@ Feature: API Error Handling
     Given the API returns a server error for the colors list
     And I am on the home page
     Then I should see the error message "Failed to load colors"
+    And I should not see the text "Loading colors..."
 
   @story:Empty_Response @severity:normal @jira:UI-790
-  Scenario: Show loading state when the API returns an empty colors list
+  Scenario: Show the empty state when the API returns an empty colors list
     Given the API returns an empty colors list
     And I am on the home page
-    Then I should see the text "Loading colors..."
+    Then I should see the text "No colors yet. Add the first one."
+    And I should not see the text "Loading colors..."
 
   @story:Color_Fetch_Error @severity:normal @jira:UI-791
   Scenario: Background stays unchanged when fetching a specific color fails

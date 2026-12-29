@@ -27,6 +27,7 @@ const App = () => {
   const [backgroundColor, setBackgroundColor] = React.useState('#1abc9c')
   const [activeName, setActiveName] = React.useState<string | null>(null)
   const [error, setError] = React.useState<Message | null>(null)
+  const [listState, setListState] = React.useState<'loading' | 'loaded' | 'failed'>('loading')
 
   const [pickerOpen, setPickerOpen] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
@@ -49,22 +50,38 @@ const App = () => {
   const [deleting, setDeleting] = React.useState(false)
   const [deleteError, setDeleteError] = React.useState<Message | null>(null)
 
+  const loadColors = React.useCallback(
+    () =>
+      apiClient
+        .getColors()
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`)
+          return res.json()
+        })
+        .then((data: Color[]) => {
+          if (Array.isArray(data) && data.length > 0) {
+            setColors(data)
+            setBackgroundColor(data[0].hex)
+            setActiveName(data[0].name)
+          }
+          setListState('loaded')
+        })
+        .catch(() => {
+          setError({ key: 'errors.loadColors' })
+          setListState('failed')
+        }),
+    []
+  )
+
   React.useEffect(() => {
-    apiClient
-      .getColors()
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`)
-        return res.json()
-      })
-      .then((data: Color[]) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setColors(data)
-          setBackgroundColor(data[0].hex)
-          setActiveName(data[0].name)
-        }
-      })
-      .catch(() => setError({ key: 'errors.loadColors' }))
-  }, [])
+    void loadColors()
+  }, [loadColors])
+
+  const retryLoad = () => {
+    setError(null)
+    setListState('loading')
+    void loadColors()
+  }
 
   const changeLanguage = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const lang = e.target.value
@@ -114,6 +131,8 @@ const App = () => {
       const listRes = await apiClient.getColors()
       const list: Color[] = await listRes.json()
       setColors(list)
+      setListState('loaded')
+      setError(null)
       setBackgroundColor(data.hex)
       setActiveName(data.name)
       setPickerOpen(false)
@@ -275,6 +294,11 @@ const App = () => {
           {error && (
             <div className='error-message' role='alert'>
               {say(error)}
+              {listState === 'failed' && (
+                <button type='button' className='btn-retry' onClick={retryLoad}>
+                  {t('retry')}
+                </button>
+              )}
             </div>
           )}
 
@@ -284,13 +308,7 @@ const App = () => {
             </Trans>
           </p>
 
-          <a
-            className='App-link'
-            href='https://reactjs.org'
-            target='_blank'
-            rel='noopener noreferrer'
-            style={{ color: textColor === '#ffffff' ? '#cfe8ff' : '#003366' }}
-          >
+          <a className='App-link' href='https://reactjs.org' target='_blank' rel='noopener noreferrer'>
             {t('learnReact')}
           </a>
 
@@ -299,7 +317,8 @@ const App = () => {
           </span>
 
           <div className='btn-group-colors'>
-            {colors.length === 0 && <p>{t('loading')}</p>}
+            {listState === 'loading' && <p role='status'>{t('loading')}</p>}
+            {listState === 'loaded' && colors.length === 0 && <p role='status'>{t('empty')}</p>}
             {colors.map((c) => (
               <span key={c.name} className={`color-chip${activeName === c.name ? ' is-active' : ''}`}>
                 <button

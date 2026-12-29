@@ -13,16 +13,41 @@ test.describe('UI Error Handling Coverage', () => {
    * Test: Network failure on initial colors fetch
    *
    * Simulates a total network failure when the app first tries to load the
-   * available colors. Validates that the UI remains in a "Loading" state
-   * rather than breaking or showing empty data.
+   * available colors. The UI must report the failure, stop claiming that it is
+   * loading, and recover when the user retries.
    */
   test('should handle fetch colors network failure gracefully', async ({ homePage, page }) => {
-    // Abort the initial colors fetch
-    await page.route('**/api/colors', (route) => route.abort('failed'))
+    // Fail only the first request, so that the retry succeeds
+    await page.route('**/api/colors', (route) => route.abort('failed'), { times: 1 })
     await homePage.goto()
 
-    // The UI should show "Loading colors..." because colors array is empty
-    await expect(page.locator('text=Loading colors...')).toBeVisible()
+    await expect(page.getByRole('alert')).toContainText('Failed to load colors')
+    await expect(page.getByText('Loading colors...')).toBeHidden()
+
+    await page.getByRole('button', { name: 'Retry' }).click()
+    await expect(homePage.redBtn).toBeVisible()
+    await expect(page.getByRole('alert')).toBeHidden()
+    await expect(page.getByText('Loading colors...')).toBeHidden()
+  })
+
+  /**
+   * Test: Slow response
+   *
+   * Holds the request open, so the loading state is observed rather than raced.
+   */
+  test('should show the loading state only while the request is pending', async ({ homePage, page }) => {
+    let release: () => void = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/api/colors', async (route) => {
+      await held
+      await route.fulfill({ json: [{ name: 'Red', hex: '#e74c3c' }] })
+    })
+    await homePage.goto()
+    await expect(page.getByText('Loading colors...')).toBeVisible()
+
+    release()
+    await expect(homePage.redBtn).toBeVisible()
+    await expect(page.getByText('Loading colors...')).toBeHidden()
   })
 
   /**
@@ -56,21 +81,17 @@ test.describe('UI Error Handling Coverage', () => {
    * Test: Empty API response
    *
    * Mocks a successful API response that returns an empty list of colors.
-   * Ensures the UI handles this state correctly by showing the loading/empty message.
+   * Ensures the UI says so and offers Add, instead of loading forever.
    */
-  test('should show loading state when API returns empty colors', async ({ homePage, page }) => {
-    // Mock the API to return an empty array to cover the `data.length > 0` false branch
+  test('should show the empty state when the API returns no colors', async ({ homePage, page }) => {
     await page.route('**/api/colors', (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
     )
 
-    // We use Playwright's waitForResponse to avoid static waits natively,
-    // ensuring fast and deterministic execution.
-    const responsePromise = page.waitForResponse((resp) => resp.url().includes('/api/colors') && resp.status() === 200)
     await homePage.goto()
-    await responsePromise
 
-    // The UI should show "Loading colors..." because the condition `data.length > 0` is false
-    await expect(page.locator('text=Loading colors...')).toBeVisible()
+    await expect(page.getByText('No colors yet. Add the first one.')).toBeVisible()
+    await expect(page.getByText('Loading colors...')).toBeHidden()
+    await expect(homePage.addColorBtn).toBeEnabled()
   })
 })

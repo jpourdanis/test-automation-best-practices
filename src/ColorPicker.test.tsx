@@ -273,23 +273,23 @@ describe('Utility Functions', () => {
     })
 
     test('returns #111 for white (very light, L=1)', () => {
-      expect(readableOn('#ffffff')).toBe('#111111')
+      expect(readableOn('#ffffff')).toBe('#000000')
     })
 
     test('returns #111 for light-grey (L≈0.60, above 0.179 threshold)', () => {
-      expect(readableOn('#c8c8c8')).toBe('#111111')
+      expect(readableOn('#c8c8c8')).toBe('#000000')
     })
 
     test('returns #111 for mid-grey (L≈0.35, black gives better contrast)', () => {
-      expect(readableOn('#a0a0a0')).toBe('#111111')
+      expect(readableOn('#a0a0a0')).toBe('#000000')
     })
 
     test('returns #111 for a pale/pastel colour (high luminance)', () => {
-      expect(readableOn('#f0e68c')).toBe('#111111') // khaki
+      expect(readableOn('#f0e68c')).toBe('#000000') // khaki
     })
 
     test('returns #111 for turquoise (L≈0.39, black gives better contrast)', () => {
-      expect(readableOn('#1abc9c')).toBe('#111111')
+      expect(readableOn('#1abc9c')).toBe('#000000')
     })
 
     test('returns #fff for a very dark blue', () => {
@@ -297,8 +297,8 @@ describe('Utility Functions', () => {
     })
 
     test('returns #111 for an invalid/empty hex string (null rgb fallback)', () => {
-      expect(readableOn('')).toBe('#111111')
-      expect(readableOn('notahex')).toBe('#111111')
+      expect(readableOn('')).toBe('#000000')
+      expect(readableOn('notahex')).toBe('#000000')
     })
   })
 

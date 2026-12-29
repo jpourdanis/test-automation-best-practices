@@ -52,13 +52,16 @@ export function ConfirmDialog({
   }, [busy, onCancel])
 
   return (
-    <button
-      type='button'
-      className='picker-backdrop'
-      aria-label='Close dialog'
-      onClick={(e) => e.target === e.currentTarget && !busy && onCancel()}
-      disabled={busy}
-    >
+    <div className='picker-backdrop'>
+      {/* Pointer shortcut only: keyboard and screen reader users have Cancel and Escape. */}
+      <button
+        type='button'
+        className='picker-backdrop-dismiss'
+        aria-hidden='true'
+        tabIndex={-1}
+        onClick={onCancel}
+        disabled={busy}
+      />
       <div
         ref={cardRef}
         className='confirm-card'
@@ -87,6 +90,6 @@ export function ConfirmDialog({
           </button>
         </div>
       </div>
-    </button>
+    </div>
   )
 }
