@@ -121,6 +121,18 @@ export interface ColorPickerProps {
   readonly onClearError: () => void
   readonly onConfirm: (color: { readonly name: string; readonly hex: string }) => void
   readonly onCancel: () => void
+  /** The saved color being edited; omit to add a new one. */
+  readonly initial?: { readonly name: string; readonly hex: string }
+  /** Shows "Delete color"; omit where there is nothing to delete. */
+  readonly onDelete?: () => void
+  /** True while another dialog is on top: ignore input until it closes. */
+  readonly covered?: boolean
+}
+
+/** Starting wheel position and lightness: the edited color's, or the add-flow default. */
+function initialHsl(hex?: string): [number, number, number] {
+  const rgb = hex ? hexToRgb(hex) : null
+  return rgb ? rgbToHsl(...rgb) : [210, 0.8, 0.5]
 }
 
 export function ColorPicker({
@@ -129,14 +141,19 @@ export function ColorPicker({
   serverError,
   onClearError,
   onConfirm,
-  onCancel
+  onCancel,
+  initial,
+  onDelete,
+  covered = false
 }: ColorPickerProps) {
   const { t } = useTranslation()
-  const [hue, setHue] = useState(210)
-  const [sat, setSat] = useState(0.8)
-  const [light, setLight] = useState(0.5)
+  const [startHue, startSat, startLight] = initialHsl(initial?.hex)
+  const [hue, setHue] = useState(startHue)
+  const [sat, setSat] = useState(startSat)
+  const [light, setLight] = useState(startLight)
+  const [colorTouched, setColorTouched] = useState(false)
   const [hexDraft, setHexDraft] = useState<string | null>(null)
-  const [name, setName] = useState('')
+  const [name, setName] = useState(initial?.name ?? '')
   const [nameError, setNameError] = useState('')
   const [wheelSize, setWheelSize] = useState(220)
   const leftRef = useRef<HTMLDivElement>(null)
@@ -160,7 +177,8 @@ export function ColorPicker({
   }, [])
 
   const [r, g, b] = hslToRgb(hue, sat, light)
-  const hex = rgbToHex(r, g, b)
+  // Keep the stored hex until the user picks a color, so editing only the name never shifts it.
+  const hex = initial && !colorTouched ? initial.hex : rgbToHex(r, g, b)
 
   // The hex field shows the computed color unless the user has typed something
   // that is not (yet) a valid hex; that draft is kept until it parses or the
@@ -173,6 +191,7 @@ export function ColorPicker({
     setHue(h)
     setSat(s)
     setHexDraft(null)
+    setColorTouched(true)
   }
 
   const onHexChange = (v: string) => {
@@ -183,6 +202,7 @@ export function ColorPicker({
       setSat(s)
       setLight(l)
       setHexDraft(null)
+      setColorTouched(true)
     } else {
       setHexDraft(v)
     }
@@ -191,9 +211,10 @@ export function ColorPicker({
   useEffect(() => {
     if (serverError) onClearError()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name])
+  }, [name, hex, hexDraft])
 
   const submit = () => {
+    if (saving) return
     const n = name.trim()
     if (!n) {
       setNameError(t('colorPicker.errors.nameRequired'))
@@ -203,7 +224,7 @@ export function ColorPicker({
       setNameError(t('colorPicker.errors.nameInvalid'))
       return
     }
-    if (existingNames.some((e) => e.toLowerCase() === n.toLowerCase())) {
+    if (existingNames.some((e) => e !== initial?.name && e.toLowerCase() === n.toLowerCase())) {
       setNameError(t('colorPicker.errors.nameDuplicate', { name: n }))
       return
     }
@@ -213,22 +234,34 @@ export function ColorPicker({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel()
+      if (e.key === 'Escape' && !covered) onCancel()
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [onCancel])
+  }, [onCancel, covered])
+
+  const submitLabel = t(initial ? 'colorPicker.save' : 'colorPicker.addColor')
 
   const gradRgbMid = hslToRgb(hue, sat, 0.5)
   const sliderBg = `linear-gradient(to right, #000 0%, rgb(${gradRgbMid.join(',')}) 50%, #fff 100%)`
 
   return (
-    <div className='picker-backdrop'>
+    <div className='picker-backdrop' inert={covered}>
       <button type='button' className='picker-backdrop-dismiss' aria-hidden='true' tabIndex={-1} onClick={onCancel} />
-      <dialog className='picker-card' aria-label={t('colorPicker.dialogAriaLabel')} open>
+      <dialog
+        className='picker-card'
+        aria-label={t(initial ? 'colorPicker.editAriaLabel' : 'colorPicker.dialogAriaLabel')}
+        open
+      >
         <div className='picker-head'>
-          <h2>{t('colorPicker.title')}</h2>
-          <button className='picker-x' onClick={onCancel} aria-label={t('colorPicker.closeAriaLabel')}>
+          <h2>{t(initial ? 'colorPicker.editTitle' : 'colorPicker.title')}</h2>
+          <button
+            type='button'
+            className='picker-x'
+            onClick={onCancel}
+            disabled={saving}
+            aria-label={t('colorPicker.closeAriaLabel')}
+          >
             ×
           </button>
         </div>
@@ -246,6 +279,7 @@ export function ColorPicker({
                 onChange={(e) => {
                   setLight(Number(e.target.value) / 100)
                   setHexDraft(null)
+                  setColorTouched(true)
                 }}
                 style={{ background: sliderBg }}
                 className='lightness-slider'
@@ -282,30 +316,39 @@ export function ColorPicker({
                 type='text'
                 value={hexInput}
                 onChange={(e) => onHexChange(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && submit()}
                 spellCheck={false}
                 aria-invalid={!!hexError}
               />
               {hexError && <em className='err'>{hexError}</em>}
             </label>
-
-            <div className='picker-actions'>
-              <button className='btn-ghost' onClick={onCancel} disabled={saving}>
-                {t('colorPicker.cancel')}
-              </button>
-              <button className='btn-primary' onClick={submit} disabled={saving}>
-                {saving ? t('colorPicker.saving') : t('colorPicker.addColor')}
-              </button>
-            </div>
-
-            {serverError && (
-              <div className='server-error' role='alert'>
-                <span className='server-error-icon' aria-hidden='true'>
-                  !
-                </span>
-                <span>{serverError}</span>
-              </div>
-            )}
           </div>
+        </div>
+
+        {/* Outside the scrolling body, so the buttons are on screen as soon as the dialog opens. */}
+        <div className='picker-foot'>
+          <div className='picker-actions'>
+            {onDelete && (
+              <button type='button' className='btn-danger picker-delete' onClick={onDelete} disabled={saving}>
+                {t('colorPicker.delete')}
+              </button>
+            )}
+            <button type='button' className='btn-ghost' onClick={onCancel} disabled={saving}>
+              {t('colorPicker.cancel')}
+            </button>
+            <button type='button' className='btn-primary' onClick={submit} disabled={saving}>
+              {saving ? t('colorPicker.saving') : submitLabel}
+            </button>
+          </div>
+
+          {serverError && (
+            <div className='server-error' role='alert'>
+              <span className='server-error-icon' aria-hidden='true'>
+                !
+              </span>
+              <span>{serverError}</span>
+            </div>
+          )}
         </div>
       </dialog>
     </div>

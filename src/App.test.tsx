@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 import App from './App'
 
 // Mock fetch globally
@@ -19,10 +19,19 @@ const en: Dict = {
   add: '+ Add color',
   loading: 'Loading colors...',
   remove: 'Remove color',
+  edit: 'Edit color',
   confirmTitle: 'Delete color?',
   cancel: 'Cancel',
   delete: 'Delete',
   deleting: 'Deleting\u2026',
+  errors: {
+    notFound: '"{{name}}" no longer exists.',
+    network: 'Network error \u2014 could not reach the server.',
+    conflict: 'A color named "{{name}}" already exists.',
+    rateLimit: 'Too many requests. Try again in a moment.',
+    server: 'Server error. Please try again.',
+    deleteNetwork: 'Network error (translated).'
+  },
   colorPicker: {
     title: 'Add a color',
     dialogAriaLabel: 'Add custom color',
@@ -34,6 +43,10 @@ const en: Dict = {
     cancel: 'Cancel',
     addColor: 'Add color',
     saving: 'Saving\u2026',
+    delete: 'Delete color',
+    editTitle: 'Edit color',
+    editAriaLabel: 'Edit saved color',
+    save: 'Save',
     errors: {
       nameRequired: 'Name is required',
       nameInvalid: 'Letters, numbers and spaces only',
@@ -121,6 +134,12 @@ function mockError(status: number, error: string) {
 
 // ─── tests ──────────────────────────────────────────────────────────────────
 
+// Delete lives in the edit dialog: open a color, then press "Delete color".
+const openDelete = (name: string) => {
+  fireEvent.click(screen.getByRole('button', { name: `Edit color: ${name}` }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete color' }))
+}
+
 describe('Frontend Unit Tests', () => {
   describe('App Component', () => {
     beforeEach(() => {
@@ -162,7 +181,7 @@ describe('Frontend Unit Tests', () => {
       const mainBtn = await screen.findByRole('button', { name: 'Change background to Turquoise' })
       expect(mainBtn).toHaveTextContent('Turquoise')
 
-      const deleteBtn = await screen.findByRole('button', { name: 'Remove color: Turquoise' })
+      const deleteBtn = await screen.findByRole('button', { name: 'Edit color: Turquoise' })
       expect(deleteBtn).toBeInTheDocument()
     })
 
@@ -498,9 +517,9 @@ describe('Frontend Unit Tests', () => {
     test('confirm dialog cancel does nothing when deleting=true', async () => {
       mockFetch.mockResolvedValueOnce(mockList())
       render(<App />)
-      await screen.findByRole('button', { name: 'Remove color: Red' })
+      await screen.findByRole('button', { name: 'Edit color: Red' })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Remove color: Red' }))
+      openDelete('Red')
       expect(screen.getByRole('alertdialog')).toBeInTheDocument()
 
       // Start delete that never resolves
@@ -510,16 +529,16 @@ describe('Frontend Unit Tests', () => {
       await waitFor(() => expect(screen.getByRole('button', { name: 'Deleting\u2026' })).toBeDisabled())
 
       // Cancel while deleting should NOT close dialog
-      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
       expect(screen.getByRole('alertdialog')).toBeInTheDocument()
     })
 
     test('confirm button shows "Deleting…" label while delete is in-flight', async () => {
       mockFetch.mockResolvedValueOnce(mockList())
       render(<App />)
-      await screen.findByRole('button', { name: 'Remove color: Red' })
+      await screen.findByRole('button', { name: 'Edit color: Red' })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Remove color: Red' }))
+      openDelete('Red')
 
       // Delete never resolves → stays in Deleting... state
       mockFetch.mockReturnValueOnce(new Promise(() => {}))
@@ -582,9 +601,9 @@ describe('Frontend Unit Tests', () => {
     test('delete sends DELETE request with correct method', async () => {
       mockFetch.mockResolvedValueOnce(mockList())
       render(<App />)
-      await screen.findByRole('button', { name: 'Remove color: Red' })
+      await screen.findByRole('button', { name: 'Edit color: Red' })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Remove color: Red' }))
+      openDelete('Red')
       mockFetch.mockResolvedValueOnce(mockDeleted('Red'))
       mockFetch.mockResolvedValueOnce(mockList([TURQUOISE, YELLOW]))
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
@@ -630,9 +649,9 @@ describe('Frontend Unit Tests', () => {
     test('deleting is false again after a failed delete (finally block)', async () => {
       mockFetch.mockResolvedValueOnce(mockList())
       render(<App />)
-      await screen.findByRole('button', { name: 'Remove color: Red' })
+      await screen.findByRole('button', { name: 'Edit color: Red' })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Remove color: Red' }))
+      openDelete('Red')
       mockFetch.mockResolvedValueOnce(mockError(500, 'fail'))
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
@@ -781,9 +800,9 @@ describe('Frontend Unit Tests', () => {
     test('clicking chip-x opens confirm dialog with color name and swatch', async () => {
       mockFetch.mockResolvedValueOnce(mockList())
       render(<App />)
-      await screen.findByRole('button', { name: 'Remove color: Red' })
+      await screen.findByRole('button', { name: 'Edit color: Red' })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Remove color: Red' }))
+      openDelete('Red')
 
       expect(screen.getByRole('alertdialog')).toBeInTheDocument()
       expect(screen.getByText('Delete color?')).toBeInTheDocument()
@@ -793,21 +812,21 @@ describe('Frontend Unit Tests', () => {
     test('confirm dialog cancel button closes it', async () => {
       mockFetch.mockResolvedValueOnce(mockList())
       render(<App />)
-      await screen.findByRole('button', { name: 'Remove color: Red' })
+      await screen.findByRole('button', { name: 'Edit color: Red' })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Remove color: Red' }))
+      openDelete('Red')
       expect(screen.getByRole('alertdialog')).toBeInTheDocument()
 
-      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     })
 
     test('confirm dialog Escape key closes it', async () => {
       mockFetch.mockResolvedValueOnce(mockList())
       render(<App />)
-      await screen.findByRole('button', { name: 'Remove color: Red' })
+      await screen.findByRole('button', { name: 'Edit color: Red' })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Remove color: Red' }))
+      openDelete('Red')
       fireEvent.keyDown(window, { key: 'Escape' })
 
       await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
@@ -816,9 +835,9 @@ describe('Frontend Unit Tests', () => {
     test('successful delete removes the color chip', async () => {
       mockFetch.mockResolvedValueOnce(mockList())
       render(<App />)
-      await screen.findByRole('button', { name: 'Remove color: Red' })
+      await screen.findByRole('button', { name: 'Edit color: Red' })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Remove color: Red' }))
+      openDelete('Red')
 
       mockFetch.mockResolvedValueOnce(mockDeleted('Red'))
       mockFetch.mockResolvedValueOnce(mockList([TURQUOISE, YELLOW]))
@@ -834,12 +853,12 @@ describe('Frontend Unit Tests', () => {
       mockFetch.mockResolvedValueOnce(mockList())
       const { container } = render(<App />)
       // Turquoise is active by default after load
-      await screen.findByRole('button', { name: 'Remove color: Turquoise' })
+      await screen.findByRole('button', { name: 'Edit color: Turquoise' })
       await waitFor(() =>
         expect(container.querySelector('.App-header')).toHaveStyle('background-color: rgb(26, 188, 156)')
       )
 
-      fireEvent.click(screen.getByRole('button', { name: 'Remove color: Turquoise' }))
+      openDelete('Turquoise')
       mockFetch.mockResolvedValueOnce(mockDeleted('Turquoise'))
       mockFetch.mockResolvedValueOnce(mockList([RED, YELLOW]))
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
@@ -853,9 +872,9 @@ describe('Frontend Unit Tests', () => {
     test('deleting the last color sets activeName to null', async () => {
       mockFetch.mockResolvedValueOnce(mockList([RED]))
       render(<App />)
-      await screen.findByRole('button', { name: 'Remove color: Red' })
+      await screen.findByRole('button', { name: 'Edit color: Red' })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Remove color: Red' }))
+      openDelete('Red')
       mockFetch.mockResolvedValueOnce(mockDeleted('Red'))
       mockFetch.mockResolvedValueOnce(mockList([]))
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
@@ -870,12 +889,12 @@ describe('Frontend Unit Tests', () => {
       mockFetch.mockResolvedValueOnce(mockList())
       const { container } = render(<App />)
       // Turquoise is active
-      await screen.findByRole('button', { name: 'Remove color: Red' })
+      await screen.findByRole('button', { name: 'Edit color: Red' })
       await waitFor(() =>
         expect(container.querySelector('.App-header')).toHaveStyle('background-color: rgb(26, 188, 156)')
       )
 
-      fireEvent.click(screen.getByRole('button', { name: 'Remove color: Red' }))
+      openDelete('Red')
       mockFetch.mockResolvedValueOnce(mockDeleted('Red'))
       mockFetch.mockResolvedValueOnce(mockList([TURQUOISE, YELLOW]))
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
@@ -889,9 +908,9 @@ describe('Frontend Unit Tests', () => {
     test('delete API error shows error alert without closing dialog', async () => {
       mockFetch.mockResolvedValueOnce(mockList())
       render(<App />)
-      await screen.findByRole('button', { name: 'Remove color: Red' })
+      await screen.findByRole('button', { name: 'Edit color: Red' })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Remove color: Red' }))
+      openDelete('Red')
       mockFetch.mockResolvedValueOnce(mockError(500, 'DB error'))
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
@@ -903,9 +922,9 @@ describe('Frontend Unit Tests', () => {
     test('delete network error shows error alert', async () => {
       mockFetch.mockResolvedValueOnce(mockList())
       render(<App />)
-      await screen.findByRole('button', { name: 'Remove color: Red' })
+      await screen.findByRole('button', { name: 'Edit color: Red' })
 
-      fireEvent.click(screen.getByRole('button', { name: 'Remove color: Red' }))
+      openDelete('Red')
       mockFetch.mockRejectedValueOnce(new Error('offline'))
       fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
 
@@ -913,5 +932,517 @@ describe('Frontend Unit Tests', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('Network error')
       })
     })
+  })
+})
+
+describe('App edit color', () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+  const yellow = { name: 'Yellow', hex: '#f1c40f' }
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+
+  beforeEach(() => mockFetch.mockReset())
+
+  const openEditor = async (name: string) => {
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: `Edit color: ${name}` }))
+  }
+  const rename = (from: string, to: string) =>
+    fireEvent.change(screen.getByDisplayValue(from), { target: { value: to } })
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  test('unchanged save closes the dialog without a request', async () => {
+    mockFetch.mockResolvedValueOnce(reply([red]))
+    await openEditor('Red')
+    save()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+  })
+
+  test('sends PUT and follows the edited color when it is selected', async () => {
+    mockFetch
+      .mockResolvedValueOnce(reply([red]))
+      .mockResolvedValueOnce(reply({ name: 'Crimson', hex: '#e74c3c' }))
+      .mockResolvedValueOnce(reply([{ name: 'Crimson', hex: '#e74c3c' }]))
+    await openEditor('Red')
+    rename('Red', 'Crimson')
+    save()
+    const chip = await screen.findByRole('button', { name: 'Change background to Crimson' })
+    expect(chip).toHaveAttribute('aria-pressed', 'true')
+    expect(mockFetch.mock.calls[1][0]).toBe('/api/colors/Red')
+    expect(mockFetch.mock.calls[1][1]).toMatchObject({ method: 'PUT' })
+  })
+
+  test('keeps the selection when another color is edited', async () => {
+    mockFetch
+      .mockResolvedValueOnce(reply([red, yellow]))
+      .mockResolvedValueOnce(reply({ name: 'Gold', hex: '#f1c40f' }))
+      .mockResolvedValueOnce(reply([red, { name: 'Gold', hex: '#f1c40f' }]))
+    await openEditor('Yellow')
+    rename('Yellow', 'Gold')
+    save()
+    await screen.findByRole('button', { name: 'Change background to Gold' })
+    expect(screen.getByRole('button', { name: 'Change background to Red' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('404 reloads the list and says the color no longer exists', async () => {
+    mockFetch
+      .mockResolvedValueOnce(reply([red, yellow]))
+      .mockResolvedValueOnce(reply({ error: 'Color not found' }, 404))
+      .mockResolvedValueOnce(reply([yellow]))
+    await openEditor('Red')
+    rename('Red', 'Crimson')
+    save()
+    expect(await screen.findByText('"Red" no longer exists.')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Change background to Red' })).not.toBeInTheDocument()
+    )
+  })
+
+  test.each([
+    [409, 'A color named "Crimson" already exists.'],
+    [429, 'Too many requests. Try again in a moment.'],
+    [500, 'Server error. Please try again.']
+  ])('shows the %i error inside the dialog', async (status, message) => {
+    mockFetch.mockResolvedValueOnce(reply([red])).mockResolvedValueOnce(reply({}, status))
+    await openEditor('Red')
+    rename('Red', 'Crimson')
+    save()
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  test('shows a network error inside the dialog', async () => {
+    mockFetch.mockResolvedValueOnce(reply([red])).mockRejectedValueOnce(new Error('offline'))
+    await openEditor('Red')
+    rename('Red', 'Crimson')
+    save()
+    expect(await screen.findByText('Network error \u2014 could not reach the server.')).toBeInTheDocument()
+  })
+})
+
+describe('App edit color: review follow-ups', () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+  const yellow = { name: 'Yellow', hex: '#f1c40f' }
+  const gold = { name: 'Gold', hex: '#f1c40f' }
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+
+  beforeEach(() => mockFetch.mockReset())
+
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  test('switching to another pencil starts from that color, not the earlier draft', async () => {
+    mockFetch.mockResolvedValueOnce(reply([red, yellow]))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit color: Red' }))
+    fireEvent.change(screen.getByDisplayValue('Red'), { target: { value: 'Draft' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Edit color: Yellow' }))
+    expect(screen.getByDisplayValue('Yellow')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('#f1c40f')).toBeInTheDocument()
+  })
+
+  test('keeps the edited color selected if the selection arrives while saving', async () => {
+    let finishSelect: (value: unknown) => void = () => {}
+    let finishSave: (value: unknown) => void = () => {}
+    mockFetch
+      .mockResolvedValueOnce(reply([red, yellow]))
+      .mockReturnValueOnce(new Promise((resolve) => (finishSelect = resolve)))
+      .mockReturnValueOnce(new Promise((resolve) => (finishSave = resolve)))
+      .mockResolvedValueOnce(reply([red, gold]))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Change background to Yellow' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit color: Yellow' }))
+    fireEvent.change(screen.getByDisplayValue('Yellow'), { target: { value: 'Gold' } })
+    save()
+    await act(async () => finishSelect(reply(yellow)))
+    await act(async () => finishSave(reply(gold)))
+    expect(await screen.findByRole('button', { name: 'Change background to Gold' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+  })
+
+  test('uses the submitted values when a successful response cannot be read', async () => {
+    const unreadable = { ok: true, status: 200, json: () => Promise.reject(new Error('truncated')) }
+    mockFetch
+      .mockResolvedValueOnce(reply([red]))
+      .mockResolvedValueOnce(unreadable)
+      .mockResolvedValueOnce(reply([{ name: 'Crimson', hex: '#e74c3c' }]))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit color: Red' }))
+    fireEvent.change(screen.getByDisplayValue('Red'), { target: { value: 'Crimson' } })
+    save()
+    const chip = await screen.findByRole('button', { name: 'Change background to Crimson' })
+    expect(chip).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/#e74c3c/)).toBeInTheDocument()
+  })
+})
+
+describe('App delete from the edit dialog', () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+
+  beforeEach(() => {
+    mockFetch.mockReset()
+    mockFetch.mockResolvedValueOnce({ ok: true, status: 200, json: async () => [red] })
+  })
+
+  test('cancelling the confirmation returns to the edit dialog with the draft intact', async () => {
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit color: Red' }))
+    fireEvent.change(screen.getByDisplayValue('Red'), { target: { value: 'Draft' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete color' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByDisplayValue('Draft')).toBeInTheDocument()
+  })
+
+  test('Escape on the confirmation closes only the confirmation', async () => {
+    render(<App />)
+    await screen.findByRole('button', { name: 'Edit color: Red' })
+    openDelete('Red')
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  test('the edit dialog is inert under the confirmation and closes after deleting', async () => {
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({}) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => [] })
+    render(<App />)
+    await screen.findByRole('button', { name: 'Edit color: Red' })
+    openDelete('Red')
+    expect(screen.getByRole('dialog').closest('.picker-backdrop')).toHaveAttribute('inert')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  test('chips have no delete button, and Delete color asks before deleting', async () => {
+    render(<App />)
+    await screen.findByRole('button', { name: 'Edit color: Red' })
+    expect(screen.queryByRole('button', { name: /Remove color|Delete color/ })).not.toBeInTheDocument()
+    openDelete('Red')
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    expect(mockFetch).toHaveBeenCalledTimes(1)
+  })
+
+  test('the add dialog has no delete button', async () => {
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: '+ Add color' }))
+    expect(screen.queryByRole('button', { name: 'Delete color' })).not.toBeInTheDocument()
+  })
+})
+
+describe('App edit and delete: failure paths', () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+  const yellow = { name: 'Yellow', hex: '#f1c40f' }
+  const crimson = { name: 'Crimson', hex: '#e74c3c' }
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+  const chip = (name: string) => screen.queryByRole('button', { name: `Change background to ${name}` })
+
+  beforeEach(() => mockFetch.mockReset())
+
+  const renameRed = async () => {
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit color: Red' }))
+    fireEvent.change(screen.getByDisplayValue('Red'), { target: { value: 'Crimson' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  }
+
+  test.each([
+    ['is rejected', () => Promise.resolve(reply({}, 500))],
+    ['cannot be sent', () => Promise.reject(new Error('offline'))]
+  ])('updates only the edited chip when the list reload %s', async (_case, reload) => {
+    mockFetch
+      .mockResolvedValueOnce(reply([red, yellow]))
+      .mockResolvedValueOnce(reply(crimson))
+      .mockImplementationOnce(reload)
+    await renameRed()
+    await screen.findByRole('button', { name: 'Change background to Crimson' })
+    expect(chip('Red')).not.toBeInTheDocument()
+    expect(chip('Yellow')).toBeInTheDocument()
+  })
+
+  test('keeps the chips when a 404 is followed by a failed reload', async () => {
+    mockFetch
+      .mockResolvedValueOnce(reply([red]))
+      .mockResolvedValueOnce(reply({}, 404))
+      .mockResolvedValueOnce(reply({}, 500))
+    await renameRed()
+    expect(await screen.findByText('"Red" no longer exists.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled())
+    expect(chip('Red')).toBeInTheDocument()
+  })
+
+  test.each([
+    ['shows the server message for a rejected value', reply({ error: 'hex is invalid' }, 400), 'hex is invalid'],
+    ['falls back to a generic message without one', reply({}, 400), 'Server error. Please try again.'],
+    [
+      'copes with an unreadable error body',
+      { ok: false, status: 400, json: () => Promise.reject(new Error('not JSON')) },
+      'Server error. Please try again.'
+    ]
+  ])('%s', async (_case, response, message) => {
+    mockFetch.mockResolvedValueOnce(reply([red])).mockResolvedValueOnce(response)
+    await renameRed()
+    expect(await screen.findByText(message)).toBeInTheDocument()
+  })
+
+  test('Escape does not close the edit dialog while saving', async () => {
+    mockFetch.mockResolvedValueOnce(reply([red])).mockReturnValueOnce(new Promise(() => {}))
+    await renameRed()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  test('Escape does not close the confirmation while deleting', async () => {
+    mockFetch.mockResolvedValueOnce(reply([red])).mockReturnValueOnce(new Promise(() => {}))
+    render(<App />)
+    await screen.findByRole('button', { name: 'Edit color: Red' })
+    openDelete('Red')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+  })
+
+  test('names the color when a failed delete gives no message', async () => {
+    mockFetch.mockResolvedValueOnce(reply([red])).mockResolvedValueOnce(reply({}, 500))
+    render(<App />)
+    await screen.findByRole('button', { name: 'Edit color: Red' })
+    openDelete('Red')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('Failed to delete "Red"')).toBeInTheDocument()
+  })
+})
+
+describe('App edit color: overlapping requests and labels', () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+  const yellow = { name: 'Yellow', hex: '#f1c40f' }
+  const crimson = { name: 'Crimson', hex: '#123456' }
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+
+  beforeEach(() => mockFetch.mockReset())
+
+  const edit = async (from: string, to: string) => {
+    fireEvent.click(await screen.findByRole('button', { name: `Edit color: ${from}` }))
+    fireEvent.change(screen.getByDisplayValue(from), { target: { value: to } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  }
+
+  test('no other editor can be opened while a save is in flight', async () => {
+    mockFetch.mockResolvedValueOnce(reply([red, yellow])).mockReturnValueOnce(new Promise(() => {}))
+    render(<App />)
+    await edit('Red', 'Crimson')
+    expect(screen.getByRole('button', { name: 'Edit color: Yellow' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '+ Add color' })).toBeDisabled()
+  })
+
+  test.each([
+    ['old values', reply(red)],
+    ['a 404 for the old name', reply({ error: 'Color not found' }, 404)]
+  ])('a selection that was still loading during an edit ignores %s', async (_case, late) => {
+    let finishSelect: (value: unknown) => void = () => {}
+    mockFetch
+      .mockResolvedValueOnce(reply([red, yellow]))
+      .mockReturnValueOnce(new Promise((resolve) => (finishSelect = resolve)))
+      .mockResolvedValueOnce(reply(crimson))
+      .mockResolvedValueOnce(reply([crimson, yellow]))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Change background to Red' }))
+    await edit('Red', 'Crimson')
+    await screen.findByRole('button', { name: 'Change background to Crimson' })
+    await act(async () => finishSelect(late))
+    expect(screen.getByRole('button', { name: 'Change background to Crimson' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/#123456/)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  test('a case-only rename of a default color shows the new name', async () => {
+    mockFetch.mockResolvedValueOnce(reply([{ name: 'RED', hex: '#e74c3c' }, yellow]))
+    render(<App />)
+    expect(await screen.findByRole('button', { name: 'Change background to RED' })).toHaveTextContent('RED')
+    expect(screen.getByRole('button', { name: 'Change background to Yellow' })).toBeInTheDocument()
+  })
+})
+
+describe('App delete failures show in the confirmation', () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+  const yellow = { name: 'Yellow', hex: '#f1c40f' }
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+
+  beforeEach(() => {
+    mockFetch.mockReset()
+    mockFetch.mockResolvedValueOnce(reply([red, yellow]))
+  })
+
+  const confirmDelete = async () => {
+    render(<App />)
+    await screen.findByRole('button', { name: 'Edit color: Red' })
+    openDelete('Red')
+    const dialog = screen.getByRole('alertdialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    return dialog
+  }
+
+  test.each([
+    ['the server message', () => Promise.resolve(reply({ error: 'DB error' }, 500)), 'DB error'],
+    ['a network failure', () => Promise.reject(new Error('offline')), 'Network error (translated).'],
+    ['the rate limit', () => Promise.resolve(reply({}, 429)), 'Too many requests. Try again in a moment.']
+  ])('shows %s inside the confirmation', async (_case, response, message) => {
+    mockFetch.mockImplementationOnce(response)
+    const dialog = await confirmDelete()
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(message)
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+  })
+
+  test('a color deleted elsewhere is reported and leaves the list', async () => {
+    mockFetch.mockResolvedValueOnce(reply({}, 404)).mockResolvedValueOnce(reply([yellow]))
+    const dialog = await confirmDelete()
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('"Red" no longer exists.')
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Change background to Red' })).not.toBeInTheDocument()
+    )
+  })
+
+  test('cancelling clears the message for the next attempt', async () => {
+    mockFetch.mockResolvedValueOnce(reply({ error: 'DB error' }, 500))
+    const dialog = await confirmDelete()
+    await within(dialog).findByRole('alert')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete color' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  test('a successful delete is not reported as failed when the reload fails', async () => {
+    mockFetch.mockResolvedValueOnce(reply({})).mockResolvedValueOnce(reply({}, 500))
+    await confirmDelete()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: 'Change background to Red' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('App color selection: only the latest request counts', () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+  const yellow = { name: 'Yellow', hex: '#f1c40f' }
+  const crimson = { name: 'Crimson', hex: '#123456' }
+  const ruby = { name: 'Ruby', hex: '#654321' }
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+  const chip = (name: string) => screen.getByRole('button', { name: `Change background to ${name}` })
+
+  beforeEach(() => mockFetch.mockReset())
+
+  const edit = async (from: string, to: string) => {
+    fireEvent.click(await screen.findByRole('button', { name: `Edit color: ${from}` }))
+    fireEvent.change(screen.getByDisplayValue(from), { target: { value: to } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('button', { name: `Change background to ${to}` })
+  }
+
+  test.each([
+    ['succeeds', reply(red)],
+    ['fails', reply({}, 500)]
+  ])('an older selection that %s late does not replace a newer one', async (_case, late) => {
+    let finish: (value: unknown) => void = () => {}
+    mockFetch
+      .mockResolvedValueOnce(reply([red, yellow]))
+      .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+      .mockResolvedValueOnce(reply(yellow))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Change background to Red' }))
+    fireEvent.click(chip('Yellow'))
+    await waitFor(() => expect(chip('Yellow')).toHaveAttribute('aria-pressed', 'true'))
+    await act(async () => finish(late))
+    expect(chip('Yellow')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  test('a loading selection follows two renames in a row', async () => {
+    let finish: (value: unknown) => void = () => {}
+    mockFetch
+      .mockResolvedValueOnce(reply([red, yellow]))
+      .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+      .mockResolvedValueOnce(reply(crimson))
+      .mockResolvedValueOnce(reply([crimson, yellow]))
+      .mockResolvedValueOnce(reply(ruby))
+      .mockResolvedValueOnce(reply([ruby, yellow]))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Change background to Red' }))
+    await edit('Red', 'Crimson')
+    await edit('Crimson', 'Ruby')
+    await act(async () => finish(reply({}, 404)))
+    expect(chip('Ruby')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/#654321/)).toBeInTheDocument()
+  })
+})
+
+describe('App review findings: deleted and stale colors', () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+  const yellow = { name: 'Yellow', hex: '#f1c40f' }
+  const crimson = { name: 'Crimson', hex: '#123456' }
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+  const chip = (name: string) => screen.getByRole('button', { name: `Change background to ${name}` })
+  let finish: (value: unknown) => void
+
+  beforeEach(() => mockFetch.mockReset())
+
+  // Starts with Yellow selected and leaves the request for Red unanswered.
+  const selectRedSlowly = async () => {
+    mockFetch
+      .mockResolvedValueOnce(reply([yellow, red]))
+      .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Change background to Red' }))
+  }
+  const deleteColor = async (name: string) => {
+    openDelete(name)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  }
+
+  test('a selection still loading cannot bring back a deleted color', async () => {
+    await selectRedSlowly()
+    mockFetch.mockResolvedValueOnce(reply({})).mockResolvedValueOnce(reply([yellow]))
+    await deleteColor('Red')
+    await act(async () => finish(reply(red)))
+    expect(chip('Yellow')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/#f1c40f/)).toBeInTheDocument()
+  })
+
+  test('nor after that color was renamed while loading', async () => {
+    await selectRedSlowly()
+    mockFetch.mockResolvedValueOnce(reply(crimson)).mockResolvedValueOnce(reply([yellow, crimson]))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit color: Red' }))
+    fireEvent.change(screen.getByDisplayValue('Red'), { target: { value: 'Crimson' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('button', { name: 'Change background to Crimson' })
+    mockFetch.mockResolvedValueOnce(reply({})).mockResolvedValueOnce(reply([yellow]))
+    await deleteColor('Crimson')
+    await act(async () => finish(reply(red)))
+    expect(chip('Yellow')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/#f1c40f/)).toBeInTheDocument()
+  })
+
+  test('saving a color that was deleted elsewhere moves the selection to one that exists', async () => {
+    mockFetch
+      .mockResolvedValueOnce(reply([red, yellow]))
+      .mockResolvedValueOnce(reply({}, 404))
+      .mockResolvedValueOnce(reply([yellow]))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit color: Red' }))
+    fireEvent.change(screen.getByDisplayValue('Red'), { target: { value: 'Draft' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(chip('Yellow')).toHaveAttribute('aria-pressed', 'true'))
+    expect(screen.getByText(/#f1c40f/)).toBeInTheDocument()
+  })
+
+  test('retyping a stored hex in another letter case sends no request', async () => {
+    mockFetch.mockResolvedValueOnce(reply([{ name: 'Red', hex: '#E74C3C' }]))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit color: Red' }))
+    fireEvent.change(screen.getByDisplayValue('#E74C3C'), { target: { value: '#e74c3c' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(mockFetch).toHaveBeenCalledTimes(1)
   })
 })

@@ -220,10 +220,7 @@ Feature: Add Color Picker Modal
     When the color creation request completes
     Then the color picker should be closed
 
-  # Known defect: Enter in the name field calls submit() without checking the
-  # saving flag, so repeated Enter presses send duplicate POST requests.
-  # @fail marks the scenario as an expected failure until the bug is fixed.
-  @story:Saving_State @severity:critical @jira:UI-951 @fail
+  @story:Saving_State @severity:critical @jira:UI-951
   Scenario: Pressing Enter again while saving does not send a duplicate request
     Given the API delays color creation
     When I open the color picker

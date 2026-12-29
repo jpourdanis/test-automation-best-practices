@@ -7,6 +7,7 @@ export interface ConfirmDialogProps {
   confirmLabel: string
   cancelLabel: string
   busy: boolean
+  error?: string | null
   onConfirm: () => void
   onCancel: () => void
 }
@@ -18,6 +19,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel,
   busy,
+  error,
   onConfirm,
   onCancel
 }: Readonly<ConfirmDialogProps>) {
@@ -58,6 +60,14 @@ export function ConfirmDialog({
         <div className='confirm-icon' style={{ background: swatch }} aria-hidden='true' />
         <h2 id='confirm-title'>{title}</h2>
         <p className='confirm-body'>{body}</p>
+        {error && (
+          <div className='server-error confirm-error' role='alert'>
+            <span className='server-error-icon' aria-hidden='true'>
+              !
+            </span>
+            <span>{error}</span>
+          </div>
+        )}
         <div className='picker-actions'>
           <button ref={cancelBtnRef} type='button' className='btn-ghost' onClick={onCancel} disabled={busy}>
             {cancelLabel}

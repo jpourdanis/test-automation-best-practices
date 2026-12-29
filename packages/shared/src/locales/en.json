@@ -25,9 +25,15 @@
     "conflict": "A color named \"{{name}}\" already exists.",
     "rateLimit": "Too many requests. Try again in a moment.",
     "server": "Server error. Please try again.",
-    "deleteNetwork": "Network error — could not delete color."
+    "deleteNetwork": "Network error — could not delete color.",
+    "notFound": "\"{{name}}\" no longer exists."
   },
+  "edit": "Edit color",
   "colorPicker": {
+    "delete": "Delete color",
+    "editTitle": "Edit color",
+    "editAriaLabel": "Edit saved color",
+    "save": "Save",
     "title": "Add a color",
     "dialogAriaLabel": "Add custom color",
     "closeAriaLabel": "Close",

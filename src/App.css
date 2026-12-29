@@ -100,6 +100,7 @@
 
 .color-chip {
   display: inline-flex;
+  max-width: 100%;
   align-items: stretch;
   border-radius: 6px;
   overflow: hidden;
@@ -130,25 +131,27 @@
   border: none;
   font-size: 0.9rem;
   cursor: pointer;
+  min-width: 0;
+
+  /* A long name wraps, so the edit button stays on screen. */
+  overflow-wrap: anywhere;
 }
 
-.color-chip > .chip-x {
+.color-chip > .chip-edit {
+  display: inline-flex;
+  align-items: center;
   background-color: #1d6fa5;
   color: #fff;
   border: none;
   border-left: 1px solid rgb(255 255 255 / 20%);
   padding: 0 10px;
-  font-size: 1.1rem;
-  line-height: 1;
   cursor: pointer;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease;
+  flex-shrink: 0;
+  transition: background-color 120ms ease;
 }
 
-.color-chip > .chip-x:hover {
-  background-color: #c0392b;
-  color: #fff;
+.color-chip > .chip-edit:hover {
+  background-color: #155f8b;
 }
 
 .color-chip .swatch {
@@ -158,6 +161,7 @@
   background: #fff;
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 15%);
   display: inline-block;
+  flex-shrink: 0;
 }
 
 .btn-group-colors > .btn-add {
@@ -537,6 +541,30 @@
   }
 }
 
+.picker-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 14px 22px;
+  border-top: 1px solid #eef0f3;
+}
+
+@media (width <= 560px) {
+  .picker-foot {
+    padding: 10px 16px 14px;
+  }
+
+  /* Size by label, so "Delete color" isn't squeezed onto two lines. */
+  .picker-foot .picker-actions > button {
+    flex: 1 1 auto;
+  }
+}
+
+.picker-actions > .picker-delete {
+  margin-right: auto;
+}
+
 .btn-ghost,
 .btn-primary {
   font: inherit;
@@ -690,6 +718,16 @@
   font-size: 14px;
   color: #4b5563;
   line-height: 1.5;
+}
+
+.confirm-error {
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.confirm-body,
+.confirm-error {
+  overflow-wrap: anywhere;
 }
 
 .confirm-icon {

@@ -8,6 +8,8 @@ import { ColorPicker } from './ColorPicker'
 import { ConfirmDialog } from './ConfirmDialog'
 import { type Color, apiClient, readableOn } from '@color-app/shared'
 
+const SEEDED_NAMES = new Set(['Red', 'Turquoise', 'Yellow'])
+
 const App = () => {
   const { t, i18n } = useTranslation()
 
@@ -20,8 +22,22 @@ const App = () => {
   const [saving, setSaving] = React.useState(false)
   const [pickerError, setPickerError] = React.useState<string | null>(null)
 
+  const [editTarget, setEditTarget] = React.useState<Color | null>(null)
+  // The selection can change while a save is in flight, so the save reads it from here.
+  const activeNameRef = React.useRef(activeName)
+  React.useEffect(() => {
+    activeNameRef.current = activeName
+  }, [activeName])
+
+  // Edits saved while a color was still loading, keyed by the name that was requested.
+  const editedRef = React.useRef(new Map<string, Color>())
+  // Only the reply to the latest click may change the selection or report an error.
+  const selectionRef = React.useRef(0)
+  const requestedRef = React.useRef('')
+
   const [confirmTarget, setConfirmTarget] = React.useState<Color | null>(null)
   const [deleting, setDeleting] = React.useState(false)
+  const [deleteError, setDeleteError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     apiClient
@@ -48,16 +64,27 @@ const App = () => {
 
   const handleColorClick = async (colorName: string) => {
     setError(null)
+    editedRef.current.delete(colorName)
+    const request = ++selectionRef.current
+    requestedRef.current = colorName
+    const select = (color: Color) => {
+      setBackgroundColor(color.hex)
+      setActiveName(color.name)
+    }
     try {
       const res = await apiClient.getColor(colorName)
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`)
       const data = await res.json()
-      if (data && data.hex) {
-        setBackgroundColor(data.hex)
-        setActiveName(data.name)
-      }
+      if (request !== selectionRef.current) return
+      // An edit saved since the click makes this answer stale.
+      const edited = editedRef.current.get(colorName)
+      if (edited) select(edited)
+      else if (data?.hex) select(data)
     } catch {
-      setError(`Failed to load color: ${colorName}`)
+      if (request !== selectionRef.current) return
+      const edited = editedRef.current.get(colorName)
+      if (edited) select(edited)
+      else setError(`Failed to load color: ${colorName}`)
     }
   }
 
@@ -88,40 +115,122 @@ const App = () => {
     }
   }
 
+  // Reloads the list after an edit; returns null if it can't, so the caller can fall back.
+  const fetchColors = async (): Promise<Color[] | null> => {
+    try {
+      const res = await apiClient.getColors()
+      return res.ok ? await res.json() : null
+    } catch {
+      return null
+    }
+  }
+
+  const closePicker = () => {
+    setPickerOpen(false)
+    setEditTarget(null)
+    setPickerError(null)
+  }
+
+  // A color that is gone: drop a reply still on its way, and select one that exists.
+  const dropColor = (name: string, list: Color[]) => {
+    const requested = requestedRef.current
+    if ((editedRef.current.get(requested)?.name ?? requested) === name) selectionRef.current++
+    if (activeNameRef.current !== name) return
+    if (list.length > 0) {
+      setBackgroundColor(list[0].hex)
+      setActiveName(list[0].name)
+    } else {
+      setActiveName(null)
+    }
+  }
+
+  const handleEditColor = async ({ name, hex }: { name: string; hex: string }) => {
+    if (!editTarget) return
+    const target = editTarget
+    if (name === target.name && hex.toLowerCase() === target.hex.toLowerCase()) {
+      closePicker()
+      return
+    }
+    setSaving(true)
+    setPickerError(null)
+    setError(null)
+    try {
+      const res = await apiClient.updateColor(target.name, { name, hex })
+      // If a successful response can't be read, what was submitted is what got saved.
+      const data = await res.json().catch(() => (res.ok ? { name, hex } : {}))
+      if (res.ok) {
+        // Earlier renames that ended at this color now end at its new values.
+        editedRef.current.forEach((color, requested) => {
+          if (color.name === target.name) editedRef.current.set(requested, data)
+        })
+        editedRef.current.set(target.name, data)
+        const list = await fetchColors()
+        setColors((current) => list ?? current.map((c) => (c.name === target.name ? data : c)))
+        if (activeNameRef.current === target.name) {
+          setBackgroundColor(data.hex)
+          setActiveName(data.name)
+        }
+        closePicker()
+      } else if (res.status === 404) {
+        setPickerError(t('errors.notFound', { name: target.name }))
+        const list = await fetchColors()
+        if (list) {
+          setColors(list)
+          dropColor(target.name, list)
+        }
+      } else if (res.status === 409) {
+        setPickerError(t('errors.conflict', { name }))
+      } else if (res.status === 429) {
+        setPickerError(t('errors.rateLimit'))
+      } else {
+        setPickerError(res.status >= 500 ? t('errors.server') : data.error || t('errors.server'))
+      }
+    } catch {
+      setPickerError(t('errors.network'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const handleDeleteColor = async () => {
     if (!confirmTarget) return
     const target = confirmTarget
     setDeleting(true)
     setError(null)
+    setDeleteError(null)
     try {
       const res = await apiClient.deleteColor(target.name)
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        setError(data.error || `Failed to delete "${target.name}"`)
+      // Failures are shown in the confirmation: the page is hidden behind the dialogs.
+      if (res.status === 404) {
+        setDeleteError(t('errors.notFound', { name: target.name }))
+        const list = await fetchColors()
+        if (list) {
+          setColors(list)
+          dropColor(target.name, list)
+        }
         return
       }
-      const listRes = await apiClient.getColors()
-      const list: Color[] = await listRes.json()
-      setColors(list)
-      if (activeName === target.name) {
-        if (list.length > 0) {
-          setBackgroundColor(list[0].hex)
-          setActiveName(list[0].name)
-        } else {
-          setActiveName(null)
-        }
+      if (!res.ok) {
+        setDeleteError(res.status === 429 ? t('errors.rateLimit') : data.error || `Failed to delete "${target.name}"`)
+        return
       }
+      const list = (await fetchColors()) ?? colors.filter((c) => c.name !== target.name)
+      setColors(list)
+      dropColor(target.name, list)
       setConfirmTarget(null)
+      closePicker()
     } catch {
-      setError('Network error — could not delete color.')
+      setDeleteError(t('errors.deleteNetwork'))
     } finally {
       setDeleting(false)
     }
   }
 
   const labelFor = (c: Color): string => {
-    const key = c.name.toLowerCase()
-    const translated = t(`colors.${key}`, { defaultValue: '' })
+    // Only the default colors, spelled exactly as seeded, have translated labels.
+    if (!SEEDED_NAMES.has(c.name)) return c.name
+    const translated = t(`colors.${c.name.toLowerCase()}`, { defaultValue: '' })
     return translated || c.name
   }
 
@@ -183,20 +292,29 @@ const App = () => {
                   {labelFor(c)}
                 </button>
                 <button
-                  className='chip-x'
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setConfirmTarget(c)
+                  className='chip-edit'
+                  // One save at a time: a second editor would be closed by the first one's reply.
+                  disabled={saving}
+                  onClick={() => {
+                    setPickerError(null)
+                    setEditTarget(c)
                   }}
-                  aria-label={`${t('remove')}: ${labelFor(c)}`}
-                  title={`${t('remove')}: ${labelFor(c)}`}
+                  aria-label={`${t('edit')}: ${labelFor(c)}`}
+                  title={`${t('edit')}: ${labelFor(c)}`}
                 >
-                  ×
+                  <svg aria-hidden='true' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor'>
+                    <path
+                      strokeWidth='2.2'
+                      strokeLinejoin='round'
+                      d='M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'
+                    />
+                  </svg>
                 </button>
               </span>
             ))}
             <button
               className='btn-add'
+              disabled={saving}
               onClick={() => {
                 setPickerError(null)
                 setPickerOpen(true)
@@ -209,19 +327,22 @@ const App = () => {
         </header>
       </main>
 
-      {pickerOpen && (
+      {(pickerOpen || editTarget) && (
         <ColorPicker
+          // A new target must start from its own values, not the previous draft.
+          key={editTarget?.name ?? ''}
+          initial={editTarget ?? undefined}
           existingNames={colors.map((c) => c.name)}
           saving={saving}
           serverError={pickerError}
           onClearError={() => setPickerError(null)}
-          onConfirm={handleAddColor}
+          onConfirm={editTarget ? handleEditColor : handleAddColor}
           onCancel={() => {
-            if (!saving) {
-              setPickerOpen(false)
-              setPickerError(null)
-            }
+            if (!saving) closePicker()
           }}
+          onDelete={editTarget ? () => setConfirmTarget(editTarget) : undefined}
+          // The confirmation opens on top, so cancelling it returns here with the draft intact.
+          covered={confirmTarget !== null}
         />
       )}
 
@@ -233,9 +354,12 @@ const App = () => {
           confirmLabel={deleting ? t('deleting') : t('delete')}
           cancelLabel={t('cancel')}
           busy={deleting}
+          error={deleteError}
           onConfirm={handleDeleteColor}
           onCancel={() => {
-            if (!deleting) setConfirmTarget(null)
+            if (deleting) return
+            setConfirmTarget(null)
+            setDeleteError(null)
           }}
         />
       )}

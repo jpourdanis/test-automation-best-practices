@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test'
 import { test, expect } from '../baseFixtures'
+import { esTranslations } from '@color-app/shared'
 
 const INITIAL_COLORS = [
   { name: 'Turquoise', hex: '#1abc9c' },
@@ -34,12 +35,12 @@ test.describe('Color Management — Add & Delete', () => {
 
   // ── chips & active state ─────────────────────────────────────────────────
 
-  test('shows a chip for each color with a swatch, name, and delete button', async ({ homePage, page }) => {
+  test('shows a chip for each color with a swatch, name, and edit button', async ({ homePage, page }) => {
     await homePage.goto()
 
     for (const color of INITIAL_COLORS) {
       await expect(page.getByRole('button', { name: `Change background to ${color.name}`, exact: true })).toBeVisible()
-      await expect(page.getByRole('button', { name: `Remove color: ${color.name}`, exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: `Edit color: ${color.name}`, exact: true })).toBeVisible()
     }
   })
 
@@ -192,21 +193,110 @@ test.describe('Color Management — Add & Delete', () => {
     await expect(homePage.pickerCard.getByRole('alert')).toContainText('Server error. Please try again.')
   })
 
+  // ── edit color ───────────────────────────────────────────────────────────
+
+  test('renames a color and keeps its hex', async ({ homePage, page }) => {
+    const renamed = { name: 'Crimson', hex: '#e74c3c' }
+    let saved = false
+    let sent: unknown
+    await page.route('**/api/colors', async (route: Route) => {
+      const list = saved ? INITIAL_COLORS.map((c) => (c.name === 'Red' ? renamed : c)) : INITIAL_COLORS
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(list) })
+    })
+    await page.route('**/api/colors/Red', async (route: Route) => {
+      sent = route.request().postDataJSON()
+      saved = true
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(renamed) })
+    })
+
+    await homePage.goto()
+    await homePage.clickEditChip('Red')
+    await expect(homePage.pickerHexInput).toHaveValue('#e74c3c')
+    await homePage.pickerNameInput.fill('Crimson')
+    await homePage.pickerSaveBtn.click()
+
+    await expect(homePage.pickerCard).not.toBeVisible()
+    await expect(page.getByRole('button', { name: 'Change background to Crimson', exact: true })).toBeVisible()
+    expect(sent).toEqual(renamed)
+  })
+
+  test('rejects renaming to another existing name', async ({ homePage }) => {
+    await homePage.goto()
+    await homePage.clickEditChip('Red')
+    await homePage.pickerNameInput.fill('Yellow')
+    await homePage.pickerSaveBtn.click()
+    await expect(homePage.pickerCard.getByText('"Yellow" already exists')).toBeVisible()
+  })
+
+  test('cancelling an edit changes nothing', async ({ homePage, page }) => {
+    await homePage.goto()
+    await homePage.clickEditChip('Red')
+    await homePage.pickerNameInput.fill('Crimson')
+    await homePage.pickerCancelBtn.click()
+
+    await expect(homePage.pickerCard).not.toBeVisible()
+    await expect(page.getByRole('button', { name: 'Change background to Red', exact: true })).toBeVisible()
+  })
+
+  test('cancelling a delete returns to the edit dialog with the draft', async ({ homePage }) => {
+    await homePage.goto()
+    await homePage.clickEditChip('Red')
+    await homePage.pickerNameInput.fill('Crimson')
+    const deleteBtn = homePage.page.getByRole('button', { name: 'Delete color', exact: true })
+    await deleteBtn.click()
+    await homePage.confirmCancelBtn.click()
+
+    await expect(homePage.confirmCard).not.toBeVisible()
+    await expect(homePage.pickerCard).toBeVisible()
+    await expect(homePage.pickerNameInput).toHaveValue('Crimson')
+    // Keyboard users return to where they were.
+    await expect(deleteBtn).toBeFocused()
+  })
+
+  test('a network failure while deleting is reported in the chosen language', async ({ homePage, page }) => {
+    await page.route('**/api/colors/Red', (route: Route) => route.abort())
+    await homePage.goto()
+    await page.locator('.language-selector select').selectOption('es')
+    await page.locator('.chip-edit').nth(1).click()
+    await page.locator('.picker-delete').click()
+    await page.locator('.confirm-card .btn-danger').click()
+
+    await expect(page.locator('.confirm-card').getByRole('alert')).toContainText(esTranslations.errors.deleteNetwork)
+  })
+
+  for (const size of [
+    { width: 375, height: 667 },
+    { width: 667, height: 375 }
+  ]) {
+    test(`edit dialog shows its buttons without scrolling at ${size.width}x${size.height}`, async ({
+      homePage,
+      page
+    }) => {
+      await page.setViewportSize(size)
+      await homePage.goto()
+      await homePage.clickEditChip('Red')
+
+      for (const name of ['Delete color', 'Cancel', 'Save']) {
+        await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
+      }
+    })
+  }
+
   // ── delete color ─────────────────────────────────────────────────────────
 
-  test('chip-x click opens confirm dialog with color name', async ({ homePage, page }) => {
+  test('Delete color in the edit dialog opens confirm dialog with color name', async ({ homePage, page }) => {
     await homePage.goto()
-    await homePage.clickDeleteChip('Red')
+    await homePage.openDeleteConfirm('Red')
 
     await expect(homePage.confirmCard).toBeVisible()
     await expect(page.getByText('Delete color?')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible()
+    await expect(homePage.confirmCancelBtn).toBeVisible()
   })
 
   test('cancel in confirm dialog closes it without deleting', async ({ homePage }) => {
     await homePage.goto()
-    await homePage.clickDeleteChip('Red')
+    await homePage.openDeleteConfirm('Red')
     await homePage.confirmCancelBtn.click()
 
     await expect(homePage.confirmCard).not.toBeVisible()
@@ -215,7 +305,7 @@ test.describe('Color Management — Add & Delete', () => {
 
   test('Escape key closes the confirm dialog', async ({ homePage, page }) => {
     await homePage.goto()
-    await homePage.clickDeleteChip('Red')
+    await homePage.openDeleteConfirm('Red')
     await page.keyboard.press('Escape')
     await expect(homePage.confirmCard).not.toBeVisible()
   })
@@ -237,7 +327,7 @@ test.describe('Color Management — Add & Delete', () => {
 
     await test.step('Arrange: open confirm dialog and verify safe initial focus on Cancel', async () => {
       await homePage.goto()
-      await homePage.clickDeleteChip('Red')
+      await homePage.openDeleteConfirm('Red')
       await expect(homePage.confirmCard).toBeVisible()
       await expect(homePage.confirmCancelBtn).toBeFocused()
     })
@@ -282,7 +372,7 @@ test.describe('Color Management — Add & Delete', () => {
 
     await test.step('Arrange: open confirm dialog and move focus to Delete', async () => {
       await homePage.goto()
-      await homePage.clickDeleteChip('Red')
+      await homePage.openDeleteConfirm('Red')
       await expect(homePage.confirmCard).toBeVisible()
       await homePage.confirmDeleteBtn.focus()
       await expect(homePage.confirmDeleteBtn).toBeFocused()
@@ -381,9 +471,19 @@ test.describe('Color Management — Add & Delete', () => {
     })
 
     await homePage.goto()
-    await homePage.clickDeleteChip('Red')
+    await homePage.openDeleteConfirm('Red')
     await homePage.confirmDeleteBtn.click()
 
     await expect(page.getByRole('alert')).toContainText('DB error')
+  })
+
+  test('a long color name keeps its edit button on a phone screen', async ({ homePage, page }) => {
+    const name = 'W'.repeat(24)
+    await page.route('**/api/colors', (route: Route) => route.fulfill({ json: [{ name, hex: '#123456' }] }))
+    await page.setViewportSize({ width: 375, height: 667 })
+
+    await homePage.goto()
+
+    await expect(page.getByRole('button', { name: `Edit color: ${name}` })).toBeInViewport({ ratio: 1 })
   })
 })
