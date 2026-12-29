@@ -14,6 +14,7 @@ const { like, eachLike, regex } = MatchersV3
 const hex = (example) => regex('^#[0-9A-Fa-f]{6}$', example)
 const color = (name, value) => ({ name: like(name), hex: hex(value) })
 const errorBody = (message) => ({ error: like(message) })
+const notFoundBody = () => ({ message: like('Color not found') })
 const JSON_HEADERS = { 'Content-Type': regex('application/json.*', 'application/json; charset=utf-8') }
 
 const pact = new PactV4({ consumer: CONSUMER, provider: PROVIDER, dir: PACT_DIR, logLevel: 'warn' })
@@ -76,13 +77,13 @@ describe('Colors API consumer contract', () => {
         description: 'a request for an unknown color',
         request: { method: 'GET', path: '/api/colors/Magenta' },
         status: 404,
-        body: errorBody('Color not found')
+        body: notFoundBody()
       },
       async (api) => {
         const res = await api.getColor('Magenta')
 
         expect(res.status).toBe(404)
-        expect(await res.json()).toEqual({ error: 'Color not found' })
+        expect(await res.json()).toEqual({ message: 'Color not found' })
       }
     ))
 
@@ -178,13 +179,13 @@ describe('Colors API consumer contract', () => {
         description: 'a request to update an unknown color',
         request: { method: 'PUT', path: '/api/colors/Magenta', body: { hex: '#ff00ff' } },
         status: 404,
-        body: errorBody('Color not found')
+        body: notFoundBody()
       },
       async (api) => {
         const res = await api.updateColor('Magenta', { hex: '#ff00ff' })
 
         expect(res.status).toBe(404)
-        expect((await res.json()).error).toBeDefined()
+        expect((await res.json()).message).toBeDefined()
       }
     ))
 
@@ -211,13 +212,13 @@ describe('Colors API consumer contract', () => {
         description: 'a request to delete an unknown color',
         request: { method: 'DELETE', path: '/api/colors/Magenta' },
         status: 404,
-        body: errorBody('Color not found')
+        body: notFoundBody()
       },
       async (api) => {
         const res = await api.deleteColor('Magenta')
 
         expect(res.status).toBe(404)
-        expect((await res.json()).error).toBeDefined()
+        expect((await res.json()).message).toBeDefined()
       }
     ))
 })

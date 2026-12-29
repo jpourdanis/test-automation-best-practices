@@ -114,13 +114,13 @@ describe('Server Integration Tests (Testcontainers)', () => {
     it('should be case-sensitive (lowercase name returns 404)', async () => {
       const res = await request(app).get('/api/colors/red')
       expect(res.status).toBe(404)
-      expect(res.body.error).toBe('Color not found')
+      expect(res.body.message).toBe('Color not found')
     })
 
     it('should return 404 for a non-existent color', async () => {
       const res = await request(app).get('/api/colors/GhostColor')
       expect(res.status).toBe(404)
-      expect(res.body.error).toBe('Color not found')
+      expect(res.body.message).toBe('Color not found')
     })
 
     it('should return 400 for invalid name format', async () => {
@@ -266,7 +266,7 @@ describe('Server Integration Tests (Testcontainers)', () => {
     it('should return 404 when updating a non-existent color', async () => {
       const res = await request(app).put('/api/colors/DoesNotExist').send({ hex: '#222222' })
       expect(res.status).toBe(404)
-      expect(res.body.error).toBe('Color not found')
+      expect(res.body.message).toBe('Color not found')
     })
   })
 
@@ -288,7 +288,7 @@ describe('Server Integration Tests (Testcontainers)', () => {
       await request(app).delete('/api/colors/Red')
       const res = await request(app).delete('/api/colors/Red')
       expect(res.status).toBe(404)
-      expect(res.body.error).toBe('Color not found')
+      expect(res.body.message).toBe('Color not found')
     })
 
     it('should return 400 for invalid name format', async () => {

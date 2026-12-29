@@ -112,13 +112,13 @@ describe('Server Unit Tests', () => {
     it('returns 404 for a non-existent color', async () => {
       const res = await request(app).get('/api/colors/NonExistent')
       expect(res.status).toBe(404)
-      expect(res.body.error).toBe('Color not found')
+      expect(res.body.message).toBe('Color not found')
     })
 
     it('is case-sensitive', async () => {
       const res = await request(app).get('/api/colors/red')
       expect(res.status).toBe(404)
-      expect(res.body.error).toBe('Color not found')
+      expect(res.body.message).toBe('Color not found')
     })
 
     it('returns 400 for invalid name in path (regex check)', async () => {
@@ -290,7 +290,7 @@ describe('Server Unit Tests', () => {
     it('returns 404 for a non-existent color', async () => {
       const res = await request(app).put('/api/colors/NonExistent').send({ hex: '#000000' })
       expect(res.status).toBe(404)
-      expect(res.body.error).toBe('Color not found')
+      expect(res.body.message).toBe('Color not found')
     })
 
     it('returns 400 when no fields are provided (empty body)', async () => {
@@ -357,14 +357,14 @@ describe('Server Unit Tests', () => {
     it('returns 404 for a non-existent color', async () => {
       const res = await request(app).delete('/api/colors/NonExistent')
       expect(res.status).toBe(404)
-      expect(res.body.error).toBe('Color not found')
+      expect(res.body.message).toBe('Color not found')
     })
 
     it('cannot delete the same color twice', async () => {
       await request(app).delete('/api/colors/Red')
       const res = await request(app).delete('/api/colors/Red')
       expect(res.status).toBe(404)
-      expect(res.body.error).toBe('Color not found')
+      expect(res.body.message).toBe('Color not found')
     })
 
     it('returns 400 for invalid name in path (regex check)', async () => {

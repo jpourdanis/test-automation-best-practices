@@ -86,7 +86,7 @@ test.describe('Backend API Integration', () => {
     const response = await request.get(`/api/colors/DoesNotExist`)
     expect(response.status()).toBe(404)
     const data = await response.json()
-    expect(data.error).toBe('Color not found')
+    expect(data.message).toBe('Color not found')
   })
 
   /**
@@ -206,7 +206,7 @@ test.describe('Backend API Integration', () => {
       const response = await request.put(`/api/colors/DoesNotExist`, { data: { hex: '#222222' } })
       expect(response.status()).toBe(404)
       const data = await response.json()
-      expect(data.error).toBe('Color not found')
+      expect(data.message).toBe('Color not found')
     })
   })
 
@@ -234,7 +234,7 @@ test.describe('Backend API Integration', () => {
       const response = await request.delete(`/api/colors/DoesNotExist`)
       expect(response.status()).toBe(404)
       const data = await response.json()
-      expect(data.error).toBe('Color not found')
+      expect(data.message).toBe('Color not found')
     })
   })
 })

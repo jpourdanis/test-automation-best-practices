@@ -179,7 +179,7 @@ app.get('/api/colors/:name', async (req, res) => {
     }
     const color = await Color.findOne({ name: String(name) }, { _id: 0, __v: 0 })
     if (!color) {
-      return res.status(404).json({ error: 'Color not found' })
+      return res.status(404).json({ message: 'Color not found' })
     }
     res.json(color)
   } catch {
@@ -239,7 +239,7 @@ app.put('/api/colors/:name', async (req, res) => {
     // Find the existing color by its current name
     const color = await Color.findOne({ name: String(currentName) })
     if (!color) {
-      return res.status(404).json({ error: 'Color not found' })
+      return res.status(404).json({ message: 'Color not found' })
     }
 
     // Apply updates
@@ -273,7 +273,7 @@ app.delete('/api/colors/:name', async (req, res) => {
     const color = await Color.findOneAndDelete({ name: String(name) })
 
     if (!color) {
-      return res.status(404).json({ error: 'Color not found' })
+      return res.status(404).json({ message: 'Color not found' })
     }
 
     res.json({ message: `Color "${name}" deleted successfully` })

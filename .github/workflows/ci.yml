@@ -532,7 +532,7 @@ jobs:
 
       - name: Can I deploy to production?
         id: caniuse
-        if: env.USE_PACT_BROKER == 'true'
+        if: !cancelled() && env.USE_PACT_BROKER == 'true' && steps.publish.outcome == 'success'
         env:
           PACT_BROKER_USERNAME: ${{ secrets.PACT_BROKER_USERNAME }}
           PACT_BROKER_PASSWORD: ${{ secrets.PACT_BROKER_PASSWORD }}
