@@ -103,7 +103,7 @@ test.describe('Backend API Integration', () => {
       const newColor = { name: uniqueName, hex: '#ffa500' }
       createdColorName = uniqueName
       const response = await request.post(`/api/colors`, { data: newColor })
-      expect(response.status()).toBe(201)
+      expect(response.status()).toBe(200)
 
       const data = await response.json()
       ColorSchema.parse(data)

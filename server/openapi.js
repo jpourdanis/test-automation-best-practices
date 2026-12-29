@@ -91,7 +91,7 @@ const buildOpenApiSpec = () => ({
         tags: ['Colors'],
         requestBody: { required: true, ...json(ref('Color')) },
         responses: {
-          201: { description: 'Color created successfully', ...json(ref('Color')) },
+          200: { description: 'Color created successfully', ...json(ref('Color')) },
           400: errorResponse('Invalid input data (e.g., empty name, invalid hex format)'),
           409: { description: 'A color with that name already exists' },
           429: { description: 'Too many requests' },

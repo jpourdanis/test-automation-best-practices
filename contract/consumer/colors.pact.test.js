@@ -92,13 +92,13 @@ describe('Colors API consumer contract', () => {
         state: SEEDED,
         description: 'a request to create a new color',
         request: { method: 'POST', path: '/api/colors', body: { name: 'Ocean', hex: '#1980e6' } },
-        status: 201,
+        status: 200,
         body: color('Ocean', '#1980e6')
       },
       async (api) => {
         const res = await api.createColor({ name: 'Ocean', hex: '#1980e6' })
 
-        expect(res.status).toBe(201)
+        expect(res.status).toBe(200)
         expect(await res.json()).toEqual({ name: 'Ocean', hex: '#1980e6' })
       }
     ))

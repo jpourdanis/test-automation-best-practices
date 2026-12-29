@@ -146,7 +146,7 @@ describe('Server Integration Tests (Testcontainers)', () => {
       const newColor = { name: 'Emerald', hex: '#2ecc71' }
       const res = await request(app).post('/api/colors').send(newColor)
 
-      expect(res.status).toBe(201)
+      expect(res.status).toBe(200)
       expect(res.body).toEqual({ name: 'Emerald', hex: '#2ecc71' })
 
       const dbColor = await Color.findOne({ name: 'Emerald' })
@@ -187,19 +187,19 @@ describe('Server Integration Tests (Testcontainers)', () => {
 
     it('should accept a color name containing spaces', async () => {
       const res = await request(app).post('/api/colors').send({ name: 'Sky Blue', hex: '#87ceeb' })
-      expect(res.status).toBe(201)
+      expect(res.status).toBe(200)
       expect(res.body.name).toBe('Sky Blue')
     })
 
     it('should accept a single alphanumeric character as a name', async () => {
       const res = await request(app).post('/api/colors').send({ name: 'A', hex: '#aabbcc' })
-      expect(res.status).toBe(201)
+      expect(res.status).toBe(200)
       expect(res.body.name).toBe('A')
     })
 
     it('should not expose _id or __v in the creation response', async () => {
       const res = await request(app).post('/api/colors').send({ name: 'Cobalt', hex: '#0047ab' })
-      expect(res.status).toBe(201)
+      expect(res.status).toBe(200)
       expect(res.body).not.toHaveProperty('_id')
       expect(res.body).not.toHaveProperty('__v')
     })
@@ -439,7 +439,7 @@ describe('Server Integration Tests (Testcontainers)', () => {
       )
 
       const statuses = results.map((r) => r.status)
-      const created = statuses.filter((s) => s === 201)
+      const created = statuses.filter((s) => s === 200)
       const conflicts = statuses.filter((s) => s === 409)
 
       // At least one must succeed, and total created + conflicts = 5
@@ -468,7 +468,7 @@ describe('Server Integration Tests (Testcontainers)', () => {
     it('should create, read, update, and delete a color in sequence', async () => {
       // Create
       const createRes = await request(app).post('/api/colors').send({ name: 'Workflow', hex: '#aabbcc' })
-      expect(createRes.status).toBe(201)
+      expect(createRes.status).toBe(200)
 
       // Read
       const getRes = await request(app).get('/api/colors/Workflow')

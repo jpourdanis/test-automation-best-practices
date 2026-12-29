@@ -136,7 +136,7 @@ describe('Server Unit Tests', () => {
   describe('POST /api/colors', () => {
     it('creates a new color and returns 201 with correct body', async () => {
       const res = await request(app).post('/api/colors').send({ name: 'Blue', hex: '#3498db' })
-      expect(res.status).toBe(201)
+      expect(res.status).toBe(200)
       expect(res.body.name).toBe('Blue')
       expect(res.body.hex).toBe('#3498db')
       expect(res.body).not.toHaveProperty('_id')
@@ -215,15 +215,15 @@ describe('Server Unit Tests', () => {
 
     it('accepts names with alphanumeric characters and spaces', async () => {
       const res = await request(app).post('/api/colors').send({ name: 'Light Blue 2', hex: '#add8e6' })
-      expect(res.status).toBe(201)
+      expect(res.status).toBe(200)
       expect(res.body.name).toBe('Light Blue 2')
     })
 
     it('accepts single alphanumeric characters as names', async () => {
       const res1 = await request(app).post('/api/colors').send({ name: 'A', hex: '#123456' })
-      expect(res1.status).toBe(201)
+      expect(res1.status).toBe(200)
       const res2 = await request(app).post('/api/colors').send({ name: '1', hex: '#654321' })
-      expect(res2.status).toBe(201)
+      expect(res2.status).toBe(200)
     })
 
     it('rejects names with the + character (+ encodes as space in URLs, causing lookup mismatches)', async () => {
@@ -431,7 +431,7 @@ describe('Server Unit Tests', () => {
 
     it('does not return 405 for allowed POST method on /api/colors', async () => {
       const res = await request(app).post('/api/colors').send({ name: 'AllowedMethod', hex: '#123456' })
-      expect(res.status).toBe(201)
+      expect(res.status).toBe(200)
     })
 
     it('does not return 405 for allowed GET method on /api/colors/:name', async () => {
@@ -843,7 +843,7 @@ describe('Server Unit Tests', () => {
       it('STRICT_NAME_REGEX kills mutants by testing multiple spaces in the middle and rejecting pluses', async () => {
         // Multiple spaces in the middle should pass
         const res1 = await request(app).post('/api/colors').send({ name: 'Red  Blue', hex: '#123456' })
-        expect(res1.status).toBe(201)
+        expect(res1.status).toBe(200)
         // + is no longer allowed: it encodes as space in URL paths causing lookup mismatches
         const res2 = await request(app).post('/api/colors').send({ name: 'Red++Blue', hex: '#123456' })
         expect(res2.status).toBe(400)
@@ -862,15 +862,15 @@ describe('Server Unit Tests', () => {
       it('STRICT_NAME_REGEX kills mutants on optionality and length', async () => {
         // Single char should pass
         const res1 = await request(app).post('/api/colors').send({ name: 'A', hex: '#123456' })
-        expect(res1.status).toBe(201)
+        expect(res1.status).toBe(200)
 
         // Two chars should pass
         const res2 = await request(app).post('/api/colors').send({ name: 'A1', hex: '#123456' })
-        expect(res2.status).toBe(201)
+        expect(res2.status).toBe(200)
 
         // Three chars with space should pass
         const res3 = await request(app).post('/api/colors').send({ name: 'A B', hex: '#123456' })
-        expect(res3.status).toBe(201)
+        expect(res3.status).toBe(200)
       })
 
       it('hex regex kills mutants by testing boundaries and formats', async () => {

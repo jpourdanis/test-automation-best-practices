@@ -209,7 +209,7 @@ app.post('/api/colors', createColorLimiter, async (req, res) => {
     const color = await Color.create({ name: String(name), hex: String(hex) })
 
     // Return the created color without internal fields
-    res.status(201).json({ name: color.name, hex: color.hex })
+    res.status(200).json({ name: color.name, hex: color.hex })
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({ error: `Color "${req.body.name}" already exists` })
