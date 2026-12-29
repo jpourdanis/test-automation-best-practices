@@ -1,3 +1,15 @@
+# [1.6.0](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.5.0...v1.6.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* translate error messages and keep keyboard focus in dialogs ([4a44b70](https://github.com/jpourdanis/test-automation-best-practices/commit/4a44b70add4d2faea02f5d011dad97dba6d7dd56))
+
+
+### Features
+
+* add a Render Blueprint for the Pact Broker ([a974747](https://github.com/jpourdanis/test-automation-best-practices/commit/a97474750713c677959a8ef2ffaa9640a2480a86))
+
 # [1.5.0](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.4.2...v1.5.0) (2026-12-29)
 
 
