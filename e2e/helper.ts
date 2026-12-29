@@ -20,6 +20,24 @@ export async function reseedDatabase(request: APIRequestContext): Promise<void> 
 }
 
 /**
+ * Deletes the colors a test may have created and throws if any of them could
+ * still be there, so leftover data shows up as a failure of the test that left it.
+ * A 404 is fine: the color was never created, or was renamed or deleted by the test.
+ */
+export async function deleteColors(request: APIRequestContext, names: Iterable<string>): Promise<void> {
+  const problems: string[] = []
+  for (const name of names) {
+    try {
+      const res = await request.delete(`/api/colors/${encodeURIComponent(name)}`)
+      if (!res.ok() && res.status() !== 404) problems.push(`"${name}": HTTP ${res.status()}`)
+    } catch (err) {
+      problems.push(`"${name}": ${err instanceof Error ? err.message : err}`)
+    }
+  }
+  if (problems.length > 0) throw new Error(`Test data was not cleaned up — ${problems.join('; ')}`)
+}
+
+/**
  * Converts a hexadecimal color string to RGB values
  * @param hex - The hexadecimal color string (with or without '#' prefix)
  * @returns An object containing the RGB values

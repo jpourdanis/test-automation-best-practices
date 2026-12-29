@@ -55,8 +55,9 @@ export class HomePage {
     await this.page.goto('/')
   }
 
+  /** Clicks a chip by its whole visible label, in any language: "Red" must not match "Red Velvet". */
   async clickColorButton(colorName: string) {
-    await this.page.locator('button.chip-main', { hasText: colorName }).click()
+    await this.page.locator('button.chip-main', { hasText: new RegExp(`^${colorName}$`) }).click()
   }
 
   async openDeleteConfirm(colorName: string) {

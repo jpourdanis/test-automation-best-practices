@@ -1,5 +1,6 @@
 import { test, expect } from '../baseFixtures'
 import { faker } from '@faker-js/faker'
+import { deleteColors } from '../helper'
 
 /**
  * Test Suite: Hybrid E2E Testing
@@ -10,19 +11,10 @@ import { faker } from '@faker-js/faker'
  * for the actual validations. This ensures fast execution and test isolation.
  */
 test.describe('Hybrid E2E Testing', () => {
-  let createdColorName: string | null = null
-
-  test.afterEach(async ({ request }) => {
-    if (createdColorName) {
-      await request.delete(`/api/colors/${encodeURIComponent(createdColorName)}`).catch(() => {})
-      createdColorName = null
-    }
-  })
-
-  test('should create color via API and verify through UI', async ({ homePage, page, request }) => {
+  test('should create color via API and verify through UI', async ({ homePage, page, request, trackColor }) => {
     const uniqueName = faker.string.alphanumeric(15)
     const newColor = { name: uniqueName, hex: '#8e44ad' }
-    createdColorName = newColor.name
+    trackColor(newColor.name)
 
     // 1. Arrange - Use the API to set up the system's state before the test
     const createResponse = await request.post('/api/colors', {
@@ -55,11 +47,12 @@ test.describe('Hybrid E2E Testing', () => {
   test('pressing Enter on Cancel in ConfirmDialog does not delete persisted color', async ({
     homePage,
     page,
-    request
+    request,
+    trackColor
   }) => {
     const uniqueName = `Cerulean ${faker.string.alphanumeric(8)}`
     const syntheticColor = { name: uniqueName, hex: '#007ba7' }
-    createdColorName = syntheticColor.name
+    trackColor(syntheticColor.name)
 
     const deleteRequests: string[] = []
     page.on('request', (req) => {
@@ -102,22 +95,48 @@ test.describe('Hybrid E2E Testing', () => {
     })
   })
 
-  test('an edit made in the UI is persisted', async ({ homePage, request }) => {
+  test('an edit made in the UI is persisted', async ({ homePage, request, trackColor }) => {
     const color = { name: `Teal ${faker.string.alphanumeric(8)}`, hex: '#008080' }
     const renamed = `Navy ${faker.string.alphanumeric(8)}`
-    createdColorName = color.name
+    // Track both names: a rejected rename leaves the original behind
+    trackColor(color.name)
+    trackColor(renamed)
     expect((await request.post('/api/colors', { data: color })).status()).toBe(201)
 
     await homePage.goto()
     await homePage.clickEditChip(color.name)
     await homePage.pickerNameInput.fill(renamed)
     await homePage.pickerHexInput.fill('#000080')
-    createdColorName = renamed
     await homePage.pickerSaveBtn.click()
     await expect(homePage.pickerCard).not.toBeVisible()
 
     const colors = (await (await request.get('/api/colors')).json()) as Array<{ name: string; hex: string }>
     expect(colors.find((c) => c.name === renamed)).toMatchObject({ name: renamed, hex: '#000080' })
     expect(colors.map((c) => c.name)).not.toContain(color.name)
+  })
+
+  test('a rejected rename keeps the original, and cleanup still removes it', async ({ homePage, page, request }) => {
+    const color = { name: `Teal ${faker.string.alphanumeric(8)}`, hex: '#008080' }
+    const renamed = `Navy ${faker.string.alphanumeric(8)}`
+    try {
+      expect((await request.post('/api/colors', { data: color })).status()).toBe(201)
+      await page.route('**/api/colors/*', (route) =>
+        route.request().method() === 'PUT' ? route.fulfill({ status: 500, json: {} }) : route.fallback()
+      )
+      await homePage.goto()
+      await homePage.clickEditChip(color.name)
+      await homePage.pickerNameInput.fill(renamed)
+      await homePage.pickerSaveBtn.click()
+      await expect(homePage.pickerServerError).toBeVisible()
+      expect((await request.get(`/api/colors/${encodeURIComponent(color.name)}`)).status()).toBe(200)
+    } finally {
+      await deleteColors(request, [color.name, renamed])
+    }
+    expect((await request.get(`/api/colors/${encodeURIComponent(color.name)}`)).status()).toBe(404)
+  })
+
+  test('cleanup reports a color it could not delete', async ({ request }) => {
+    // The API answers 400 to a name it can never hold, which stands in for any failed delete
+    await expect(deleteColors(request, ['<invalid>'])).rejects.toThrow('"<invalid>": HTTP 400')
   })
 })

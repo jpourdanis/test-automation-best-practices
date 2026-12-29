@@ -17,7 +17,8 @@ if (!process.env.RESEED_API_TOKEN) {
 
 const testDir = defineBddConfig({
   features: 'e2e/features/*.feature',
-  steps: 'e2e/tests/bdd.spec.ts'
+  // baseFixtures.ts exports the custom test that generated scenarios must import
+  steps: ['e2e/tests/bdd.spec.ts', 'e2e/baseFixtures.ts']
 })
 
 const isBrowserStack = process.env.BROWSERSTACK === 'true'
@@ -26,6 +27,27 @@ const isPercyEnabled = !!process.env.PERCY_TOKEN
 // Tests that don't make sense on BrowserStack: visual diffs are environment-specific
 // and BDD tests are covered by the Chrome project already
 const BS_IGNORE = [/.*visual\.spec\.ts$/, /.*\.feature\.spec.*$/]
+
+// Base URL of the issue tracker, e.g. https://my-team.atlassian.net. When set, @jira:
+// tags on Gherkin scenarios become links in the Allure report (see baseFixtures.ts).
+const jiraBaseUrl = process.env.JIRA_BASE_URL?.replace(/\/+$/, '')
+
+const allureOptions = {
+  detail: true,
+  suiteTitle: false,
+  // Groups failures by cause. It says nothing about flakiness: Allure derives that
+  // from retries, when a test fails and then passes.
+  categories: [
+    {
+      name: 'Network and timeout failures',
+      messageRegex: '(?is).*(timeout|timed out|ECONNRESET|fetch failed).*',
+      matchedStatuses: ['failed' as const, 'broken' as const]
+    }
+  ],
+  ...(jiraBaseUrl && {
+    links: { issue: { urlTemplate: `${jiraBaseUrl}/browse/%s`, nameTemplate: 'Jira: %s' } }
+  })
+}
 
 const config: PlaywrightTestConfig = {
   // If a test fails then passes on a retry, Allure marks it as flaky automatically.
@@ -101,6 +123,7 @@ const config: PlaywrightTestConfig = {
             ...devices['Desktop Chrome']
           }
         },
+        // Chrome is not repeated here: the Chrome project above already runs this spec
         ...(process.env.CROSS_BROWSER === 'true'
           ? [
               {
@@ -114,13 +137,6 @@ const config: PlaywrightTestConfig = {
                 name: 'WebKit',
                 use: {
                   ...devices['Desktop Safari']
-                },
-                testMatch: /.*cross-browser\.spec\.ts/
-              },
-              {
-                name: 'Chrome',
-                use: {
-                  ...devices['Desktop Chrome']
                 },
                 testMatch: /.*cross-browser\.spec\.ts/
               }
@@ -148,40 +164,12 @@ const config: PlaywrightTestConfig = {
     baseURL: process.env.BASE_URL || 'http://localhost:3000'
   },
 
-  //Configured the allure-playwright reporter to handle specific flaky categories
-  reporter:
-    process.env.CI || isBrowserStack
-      ? [
-          [
-            'allure-playwright',
-            {
-              detail: true,
-              suiteTitle: false,
-              // Automatically mark known random errors as flaky without needing a retry pass
-              categories: [
-                {
-                  name: 'Flaky Network Issues',
-                  messageRegex: '.*timeout.*|.*ECONNRESET.*|.*fetch failed.*',
-                  matchedStatuses: ['failed', 'broken'],
-                  flaky: true
-                }
-              ],
-              links: {
-                issue: {
-                  urlTemplate: 'https://your-company.atlassian.net/browse/%s',
-                  nameTemplate: 'Jira: %s'
-                }
-              }
-            }
-          ],
-          ['list'],
-          ['html', { open: 'never' }]
-        ]
-      : [
-          ['html', { open: 'never' }],
-          ['allure-playwright'], // Kept default for local runs, but you can copy the object above if you want categories locally too
-          ['list']
-        ]
+  reporter: [
+    ['allure-playwright', allureOptions],
+    ['list'],
+    // Shards write blobs, which CI merges into one HTML report
+    process.env.PLAYWRIGHT_BLOB === 'true' ? ['blob'] : ['html', { open: 'never' }]
+  ]
 }
 
 export default config

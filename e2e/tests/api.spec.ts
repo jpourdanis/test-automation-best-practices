@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../baseFixtures'
 import { faker } from '@faker-js/faker'
 import { ColorSchema } from '@color-app/shared'
 /**
@@ -12,17 +12,6 @@ import { ColorSchema } from '@color-app/shared'
  * live API responses against the shared type definitions.
  */
 test.describe('Backend API Integration', () => {
-  // Track colors created within this worker so afterEach can clean them up.
-  // Each worker in the parallel run has its own copy of this variable.
-  let createdColorName: string | null = null
-
-  test.afterEach(async ({ request }) => {
-    if (createdColorName) {
-      await request.delete(`/api/colors/${createdColorName}`).catch(() => {})
-      createdColorName = null
-    }
-  })
-
   const expectedColors = [
     { name: 'Turquoise', hex: '#1abc9c' },
     { name: 'Red', hex: '#e74c3c' },
@@ -67,7 +56,7 @@ test.describe('Backend API Integration', () => {
 
   /**
    * Test: GET /api/colors sort order
-   * Verifies that the API returns colors sorted alphabetically by name so that
+   * Verifies that the API returns colors sorted by name (uppercase before lowercase) so that
    * test results are deterministic regardless of MongoDB's internal storage order.
    */
   test('GET /api/colors should return colors sorted alphabetically by name', async ({ request }) => {
@@ -75,7 +64,8 @@ test.describe('Backend API Integration', () => {
     expect(response.status()).toBe(200)
     const data = await response.json()
     const names = data.map((c: { name: string }) => c.name)
-    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
+    // Same order as MongoDB: by character code, so "Red" comes before "azure"
+    expect(names).toEqual([...names].sort())
   })
 
   /**
@@ -98,10 +88,10 @@ test.describe('Backend API Integration', () => {
      * Positive Test: Color Creation
      * Verifies that a valid color object can be successfully created and persisted.
      */
-    test('should create a new color with valid schema', async ({ request }) => {
+    test('should create a new color with valid schema', async ({ request, trackColor }) => {
       const uniqueName = faker.string.alphanumeric(15)
       const newColor = { name: uniqueName, hex: '#ffa500' }
-      createdColorName = uniqueName
+      trackColor(uniqueName)
       const response = await request.post(`/api/colors`, { data: newColor })
       expect(response.status()).toBe(201)
 
@@ -110,11 +100,11 @@ test.describe('Backend API Integration', () => {
       expect(data).toEqual(expect.objectContaining(newColor))
     })
 
-    test('should return 409 for duplicate color creation', async ({ request }) => {
+    test('should return 409 for duplicate color creation', async ({ request, trackColor }) => {
       const uniqueName = faker.string.alphanumeric(15)
       const color = { name: uniqueName, hex: '#111111' }
-      createdColorName = uniqueName
-      await request.post(`/api/colors`, { data: color })
+      trackColor(uniqueName)
+      expect((await request.post(`/api/colors`, { data: color })).status()).toBe(201)
 
       const response = await request.post(`/api/colors`, { data: color })
       expect(response.status()).toBe(409)
@@ -164,11 +154,11 @@ test.describe('Backend API Integration', () => {
      * Positive Test: Color Update
      * Verifies that an existing color's properties can be updated.
      */
-    test('should update a color with valid schema', async ({ request }) => {
+    test('should update a color with valid schema', async ({ request, trackColor }) => {
       const uniqueName = faker.string.alphanumeric(15)
       const tempColor = { name: uniqueName, hex: '#112233' }
-      createdColorName = uniqueName
-      await request.post(`/api/colors`, { data: tempColor })
+      trackColor(uniqueName)
+      expect((await request.post(`/api/colors`, { data: tempColor })).status()).toBe(201)
 
       const updateData = { hex: '#332211' }
       const response = await request.put(`/api/colors/${tempColor.name}`, { data: updateData })
@@ -219,10 +209,11 @@ test.describe('Backend API Integration', () => {
      * Positive Test: Color Deletion
      * Verifies that an existing color can be deleted successfully.
      */
-    test('should delete an existing color', async ({ request }) => {
+    test('should delete an existing color', async ({ request, trackColor }) => {
       const uniqueName = faker.string.alphanumeric(15)
       const color = { name: uniqueName, hex: '#333333' }
-      await request.post(`/api/colors`, { data: color })
+      trackColor(uniqueName)
+      expect((await request.post(`/api/colors`, { data: color })).status()).toBe(201)
 
       const response = await request.delete(`/api/colors/${color.name}`)
       expect(response.status()).toBe(200)

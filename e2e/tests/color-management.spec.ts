@@ -69,6 +69,19 @@ test.describe('Color Management — Add & Delete', () => {
     await expect(homePage.header).toHaveCSS('background-color', 'rgb(231, 76, 60)')
   })
 
+  test('clicking a chip ignores colors whose name only contains the label', async ({ homePage, page }) => {
+    await mockColorList(page, [
+      { name: 'Dark Red', hex: '#8b0000' },
+      { name: 'Red Velvet', hex: '#990012' },
+      { name: 'Red', hex: '#e74c3c' }
+    ])
+    await page.route('**/api/colors/Red', (route) => route.fulfill({ json: { name: 'Red', hex: '#e74c3c' } }))
+    await homePage.goto()
+
+    await homePage.clickColorButton('Red')
+    await expect(homePage.currentColorText).toContainText('#e74c3c')
+  })
+
   // ── add color picker ─────────────────────────────────────────────────────
 
   test('clicking "+ Add color" opens the picker modal', async ({ homePage, page }) => {
@@ -515,7 +528,8 @@ test.describe('Color Management — Add & Delete', () => {
       await page.route('**/api/colors', (route: Route) => route.fulfill({ status: 500, json: {} }))
       await homePage.goto()
       await page.locator('.language-selector select').selectOption(code)
-      await expect(page.locator('.App-header .error-message')).toHaveText(locale.errors.loadColors)
+      await expect(page.locator('.App-header .error-message')).toContainText(locale.errors.loadColors)
+      await expect(page.getByRole('button', { name: locale.retry, exact: true })).toBeVisible()
     })
   }
 

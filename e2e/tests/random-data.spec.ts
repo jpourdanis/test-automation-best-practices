@@ -13,29 +13,25 @@ import { faker } from '@faker-js/faker'
  * specific static data shapes, and to discover edge-cases naturally over time.
  */
 test.describe('Random Data Testing with faker.js', () => {
-  let createdColorName: string | null = null
-
-  test.afterEach(async ({ request }) => {
-    if (createdColorName) {
-      await request.delete(`/api/colors/${createdColorName}`).catch(() => {})
-      createdColorName = null
-    }
-  })
-
-  test('should create dynamic random color via API and verify through UI', async ({ homePage, page, request }) => {
+  test('should create dynamic random color via API and verify through UI', async ({
+    homePage,
+    page,
+    request,
+    trackColor
+  }) => {
     // Generate a uniquely prefixed name to avoid any potential DB collisions
     // e2e_random_<word>
     const randomColorName = faker.string.alphanumeric(15)
     const randomHex = faker.color.rgb({ format: 'hex' })
 
     const newColor = { name: randomColorName, hex: randomHex }
-    createdColorName = newColor.name
+    trackColor(newColor.name)
 
     // 1. Arrange - Use the API to set up the system's state before the test
     const createResponse = await request.post('/api/colors', {
       data: newColor
     })
-    expect(createResponse.ok()).toBeTruthy()
+    expect(createResponse.status()).toBe(201)
 
     // 2. Act - Navigate to the UI which will now fetch the new state
     await homePage.goto()

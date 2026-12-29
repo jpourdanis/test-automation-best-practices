@@ -5,7 +5,10 @@ import { colorPickerScreen } from '../pageObjects/ColorPickerScreen'
 import { createApiClient } from '@color-app/shared'
 
 const BUNDLE_ID = 'com.jpourdanis.colorpicker'
-const api = createApiClient({ baseUrl: 'https://test-automation-best-practices.vercel.app' })
+// Must be the API the app under test was built for (see src/api/client.ts), or the
+// color created here never appears in the app.
+const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://test-automation-best-practices.vercel.app'
+const api = createApiClient({ baseUrl: API_URL })
 
 describe('Color Picker App', () => {
   let createdColorName: string | null = null
@@ -16,8 +19,11 @@ describe('Color Picker App', () => {
 
   afterEach(async () => {
     if (createdColorName) {
-      await api.deleteColor(createdColorName).catch(() => {})
+      const name = createdColorName
       createdColorName = null
+      const res = await api.deleteColor(name)
+      // 404: the color was never created
+      if (!res.ok && res.status !== 404) throw new Error(`Cleanup of "${name}" failed: HTTP ${res.status}`)
     }
   })
 

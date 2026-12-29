@@ -2,7 +2,8 @@
 // playwright-bdd requires the first step argument to be an object pattern (fixtures), so `{}` is intentional.
 
 import { createBdd } from 'playwright-bdd'
-import { expect, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { test, expect } from '../baseFixtures'
 import { HomePage } from '../pages/HomePage'
 
 /**
@@ -15,7 +16,7 @@ import { HomePage } from '../pages/HomePage'
  * Step definitions are designed to be reusable across different feature files
  * and abstract the underlying Page Object Model (POM) interactions.
  */
-const { Given, When, Then } = createBdd()
+const { Given, When, Then } = createBdd(test)
 
 let homePage: HomePage
 
@@ -101,7 +102,7 @@ Given('the API returns a server error for the {string} color', async ({ page }, 
  * Then Step: Assert that the .error-message element contains the expected text.
  */
 Then('I should see the error message {string}', async ({}, message: string) => {
-  await expect(homePage.page.locator('.error-message')).toHaveText(message)
+  await expect(homePage.page.locator('.error-message')).toContainText(message)
 })
 
 /**
@@ -109,6 +110,10 @@ Then('I should see the error message {string}', async ({}, message: string) => {
  */
 Then('I should see the text {string}', async ({}, text: string) => {
   await expect(homePage.page.getByText(text)).toBeVisible()
+})
+
+Then('I should not see the text {string}', async ({}, text: string) => {
+  await expect(homePage.page.getByText(text)).toBeHidden()
 })
 
 // ---------------------------------------------------------------------------
