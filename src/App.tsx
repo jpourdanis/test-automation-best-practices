@@ -8,6 +8,8 @@ import { ColorPicker } from './ColorPicker'
 import { ConfirmDialog } from './ConfirmDialog'
 import { type Color, apiClient, readableOn } from '@color-app/shared'
 
+const SEEDED_NAMES = new Set(['Red', 'Turquoise', 'Yellow'])
+
 const App = () => {
   const { t, i18n } = useTranslation()
 
@@ -26,6 +28,9 @@ const App = () => {
   React.useEffect(() => {
     activeNameRef.current = activeName
   }, [activeName])
+
+  // Edits saved while a color was still loading, keyed by the name that was requested.
+  const editedRef = React.useRef(new Map<string, Color>())
 
   const [confirmTarget, setConfirmTarget] = React.useState<Color | null>(null)
   const [deleting, setDeleting] = React.useState(false)
@@ -55,16 +60,23 @@ const App = () => {
 
   const handleColorClick = async (colorName: string) => {
     setError(null)
+    editedRef.current.delete(colorName)
+    const select = (color: Color) => {
+      setBackgroundColor(color.hex)
+      setActiveName(color.name)
+    }
     try {
       const res = await apiClient.getColor(colorName)
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`)
       const data = await res.json()
-      if (data && data.hex) {
-        setBackgroundColor(data.hex)
-        setActiveName(data.name)
-      }
+      // An edit saved since the click makes this answer stale.
+      const edited = editedRef.current.get(colorName)
+      if (edited) select(edited)
+      else if (data && data.hex) select(data)
     } catch {
-      setError(`Failed to load color: ${colorName}`)
+      const edited = editedRef.current.get(colorName)
+      if (edited) select(edited)
+      else setError(`Failed to load color: ${colorName}`)
     }
   }
 
@@ -126,6 +138,7 @@ const App = () => {
       // If a successful response can't be read, what was submitted is what got saved.
       const data = await res.json().catch(() => (res.ok ? { name, hex } : {}))
       if (res.ok) {
+        editedRef.current.set(target.name, data)
         const list = await fetchColors()
         setColors((current) => list ?? current.map((c) => (c.name === target.name ? data : c)))
         if (activeNameRef.current === target.name) {
@@ -183,8 +196,9 @@ const App = () => {
   }
 
   const labelFor = (c: Color): string => {
-    const key = c.name.toLowerCase()
-    const translated = t(`colors.${key}`, { defaultValue: '' })
+    // Only the default colors, spelled exactly as seeded, have translated labels.
+    if (!SEEDED_NAMES.has(c.name)) return c.name
+    const translated = t(`colors.${c.name.toLowerCase()}`, { defaultValue: '' })
     return translated || c.name
   }
 
@@ -247,6 +261,8 @@ const App = () => {
                 </button>
                 <button
                   className='chip-edit'
+                  // One save at a time: a second editor would be closed by the first one's reply.
+                  disabled={saving}
                   onClick={() => {
                     setPickerError(null)
                     setEditTarget(c)
@@ -266,6 +282,7 @@ const App = () => {
             ))}
             <button
               className='btn-add'
+              disabled={saving}
               onClick={() => {
                 setPickerError(null)
                 setPickerOpen(true)

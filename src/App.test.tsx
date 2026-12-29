@@ -1182,3 +1182,53 @@ describe('App edit and delete: failure paths', () => {
     expect(await screen.findByText('Failed to delete "Red"')).toBeInTheDocument()
   })
 })
+
+describe('App edit color: overlapping requests and labels', () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+  const yellow = { name: 'Yellow', hex: '#f1c40f' }
+  const crimson = { name: 'Crimson', hex: '#123456' }
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+
+  beforeEach(() => mockFetch.mockReset())
+
+  const edit = async (from: string, to: string) => {
+    fireEvent.click(await screen.findByRole('button', { name: `Edit color: ${from}` }))
+    fireEvent.change(screen.getByDisplayValue(from), { target: { value: to } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  }
+
+  test('no other editor can be opened while a save is in flight', async () => {
+    mockFetch.mockResolvedValueOnce(reply([red, yellow])).mockReturnValueOnce(new Promise(() => {}))
+    render(<App />)
+    await edit('Red', 'Crimson')
+    expect(screen.getByRole('button', { name: 'Edit color: Yellow' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '+ Add color' })).toBeDisabled()
+  })
+
+  test.each([
+    ['old values', reply(red)],
+    ['a 404 for the old name', reply({ error: 'Color not found' }, 404)]
+  ])('a selection that was still loading during an edit ignores %s', async (_case, late) => {
+    let finishSelect: (value: unknown) => void = () => {}
+    mockFetch
+      .mockResolvedValueOnce(reply([red, yellow]))
+      .mockReturnValueOnce(new Promise((resolve) => (finishSelect = resolve)))
+      .mockResolvedValueOnce(reply(crimson))
+      .mockResolvedValueOnce(reply([crimson, yellow]))
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Change background to Red' }))
+    await edit('Red', 'Crimson')
+    await screen.findByRole('button', { name: 'Change background to Crimson' })
+    await act(async () => finishSelect(late))
+    expect(screen.getByRole('button', { name: 'Change background to Crimson' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/#123456/)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  test('a case-only rename of a default color shows the new name', async () => {
+    mockFetch.mockResolvedValueOnce(reply([{ name: 'RED', hex: '#e74c3c' }, yellow]))
+    render(<App />)
+    expect(await screen.findByRole('button', { name: 'Change background to RED' })).toHaveTextContent('RED')
+    expect(screen.getByRole('button', { name: 'Change background to Yellow' })).toBeInTheDocument()
+  })
+})
