@@ -606,88 +606,6 @@ jobs:
           review: false # never upload specs to a third party
 
   # ==========================================
-  # 1i. PRODUCTION DEPLOYMENT
-  # Vercel does not deploy main by itself (vercel.json), so a commit reaches
-  # production only after the contract job, including `can-i-deploy`, passes.
-  # If only the Pact checks failed, the job waits for a reviewer of the
-  # `production-override` environment, who can approve the deploy anyway.
-  # It also runs on the schedule, where it does nothing, so the production test
-  # jobs that need it are not skipped there.
-  # ==========================================
-  deploy-production:
-    name: Deploy to Production
-    needs: [contract-testing]
-    if: >-
-      !cancelled() &&
-      (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) &&
-      (needs.contract-testing.result == 'success' ||
-      (github.event_name == 'push' && needs.contract-testing.outputs.pact_blocked == 'true'))
-    environment: ${{ needs.contract-testing.outputs.pact_blocked == 'true' && 'production-override' || 'production-deploy' }}
-    permissions:
-      contents: read
-      actions: read
-    concurrency:
-      group: deploy-production
-      cancel-in-progress: false
-    runs-on: ubuntu-latest
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      PACT_BROKER_BASE_URL: ${{ vars.PACT_BROKER_BASE_URL }}
-      PACT_CLI: "@pact-foundation/pact-cli@19.0.1"
-      PACT_DO_NOT_TRACK: "true"
-      OVERRIDE: ${{ needs.contract-testing.outputs.pact_blocked == 'true' }}
-    steps:
-      # GitHub creates a missing environment with no protection, which would let
-      # a failed check deploy unapproved. So make sure a reviewer is required.
-      - name: Require that the override was reviewed
-        if: env.OVERRIDE == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/production-override" \
-            --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length')
-          if [ "$reviewers" != "1" ]; then
-            echo "::error::The production-override environment has no required reviewers, so nothing is deployed"
-            exit 1
-          fi
-          echo "::warning::Deploying although the Pact checks failed, as approved by a reviewer"
-
-      - uses: actions/checkout@v7
-        if: github.event_name == 'push'
-
-      # Without the token nothing would reach production, so say so loudly.
-      - name: Require the Vercel token
-        if: github.event_name == 'push' && env.VERCEL_TOKEN == ''
-        run: |
-          echo "::error::VERCEL_TOKEN is not set, so production cannot be deployed"
-          exit 1
-
-      - name: Deploy to Vercel (Production)
-        if: github.event_name == 'push'
-        uses: amondnet/vercel-action@v42
-        with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          vercel-version: latest
-          vercel-args: "--prod --yes"
-
-      - name: Record the deployment in the Pact Broker
-        if: github.event_name == 'push' && env.PACT_BROKER_BASE_URL != ''
-        env:
-          PACT_BROKER_USERNAME: ${{ secrets.PACT_BROKER_USERNAME }}
-          PACT_BROKER_PASSWORD: ${{ secrets.PACT_BROKER_PASSWORD }}
-        run: |
-          for pacticipant in color-app-clients colors-api; do
-            if ! npx --yes -p "$PACT_CLI" pact broker record-deployment \
-              --pacticipant "$pacticipant" --version "$GITHUB_SHA" --environment production; then
-              # After an override the broker may not know this version at all.
-              [ "$OVERRIDE" = "true" ] || exit 1
-              echo "::warning::$pacticipant $GITHUB_SHA is live but could not be recorded in the broker"
-            fi
-          done
-
-  # ==========================================
   # 2a. NON-SHARDED TESTS (API, BDD, Visual, etc.)
   # ==========================================
   tests-misc:
@@ -1229,6 +1147,8 @@ jobs:
     # Fans in after all blocking test runners finish. Mutation jobs are excluded
     # from needs[] intentionally — they are informational quality gates that run
     # in parallel and must not delay report publishing or the overall wall time.
+    # Production tests run after the deployment, which comes after this job, so
+    # their results are not part of this report.
     needs:
       [
         security-testing-fs,
@@ -1239,8 +1159,6 @@ jobs:
         e2e-sharded,
         performance-testing-api,
         performance-testing-frontend,
-        performance-testing-api-prod,
-        performance-testing-ui-prod,
         backend-unit-tests,
         backend-integration-tests,
         frontend-unit-tests,
@@ -1373,3 +1291,111 @@ jobs:
           publish_branch: gh-pages
           publish_dir: allure-history
           force_orphan: true
+
+  # ==========================================
+  # 4. PRODUCTION DEPLOYMENT
+  # Vercel does not deploy main by itself (vercel.json). This job runs last:
+  # after every test has passed and the reports are merged and published.
+  # If only the Pact checks failed, it waits for a reviewer of the
+  # `production-override` environment, who can approve the deploy anyway.
+  # It also runs on the schedule, where it does nothing, so the production test
+  # jobs that need it are not skipped there.
+  # ==========================================
+  deploy-production:
+    name: Deploy to Production
+    needs:
+      [
+        backend-unit-tests,
+        backend-integration-tests,
+        frontend-unit-tests,
+        security-testing-fs,
+        security-testing-frontend,
+        security-testing-api,
+        tests-misc,
+        api-property-testing,
+        e2e-sharded,
+        performance-testing-api,
+        performance-testing-frontend,
+        contract-testing,
+        publish-reports
+      ]
+    if: >-
+      !cancelled() &&
+      (github.event_name == 'schedule' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.backend-unit-tests.result == 'success' &&
+      needs.backend-integration-tests.result == 'success' &&
+      needs.frontend-unit-tests.result == 'success' &&
+      needs.security-testing-fs.result == 'success' &&
+      needs.security-testing-frontend.result == 'success' &&
+      needs.security-testing-api.result == 'success' &&
+      needs.tests-misc.result == 'success' &&
+      needs.api-property-testing.result == 'success' &&
+      needs.e2e-sharded.result == 'success' &&
+      needs.performance-testing-api.result == 'success' &&
+      needs.performance-testing-frontend.result == 'success' &&
+      (needs.contract-testing.result == 'success' || needs.contract-testing.outputs.pact_blocked == 'true')))
+    environment: ${{ needs.contract-testing.outputs.pact_blocked == 'true' && 'production-override' || 'production-deploy' }}
+    permissions:
+      contents: read
+      actions: read
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      PACT_BROKER_BASE_URL: ${{ vars.PACT_BROKER_BASE_URL }}
+      PACT_CLI: "@pact-foundation/pact-cli@19.0.1"
+      PACT_DO_NOT_TRACK: "true"
+      OVERRIDE: ${{ needs.contract-testing.outputs.pact_blocked == 'true' }}
+    steps:
+      # GitHub creates a missing environment with no protection, which would let
+      # a failed check deploy unapproved. So make sure a reviewer is required.
+      - name: Require that the override was reviewed
+        if: env.OVERRIDE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/production-override" \
+            --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length')
+          if [ "$reviewers" != "1" ]; then
+            echo "::error::The production-override environment has no required reviewers, so nothing is deployed"
+            exit 1
+          fi
+          echo "::warning::Deploying although the Pact checks failed, as approved by a reviewer"
+
+      - uses: actions/checkout@v7
+        if: github.event_name == 'push'
+
+      # Without the token nothing would reach production, so say so loudly.
+      - name: Require the Vercel token
+        if: github.event_name == 'push' && env.VERCEL_TOKEN == ''
+        run: |
+          echo "::error::VERCEL_TOKEN is not set, so production cannot be deployed"
+          exit 1
+
+      - name: Deploy to Vercel (Production)
+        if: github.event_name == 'push'
+        uses: amondnet/vercel-action@v42
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+          vercel-version: latest
+          vercel-args: "--prod --yes"
+
+      - name: Record the deployment in the Pact Broker
+        if: github.event_name == 'push' && env.PACT_BROKER_BASE_URL != ''
+        env:
+          PACT_BROKER_USERNAME: ${{ secrets.PACT_BROKER_USERNAME }}
+          PACT_BROKER_PASSWORD: ${{ secrets.PACT_BROKER_PASSWORD }}
+        run: |
+          for pacticipant in color-app-clients colors-api; do
+            if ! npx --yes -p "$PACT_CLI" pact broker record-deployment \
+              --pacticipant "$pacticipant" --version "$GITHUB_SHA" --environment production; then
+              # After an override the broker may not know this version at all.
+              [ "$OVERRIDE" = "true" ] || exit 1
+              echo "::warning::$pacticipant $GITHUB_SHA is live but could not be recorded in the broker"
+            fi
+          done

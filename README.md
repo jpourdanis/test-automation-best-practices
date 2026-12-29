@@ -2676,8 +2676,9 @@ flowchart TD
   B --> C[3. Verify the API and publish the result]
   C --> D{4. can-i-deploy to production?}
   D -- pull request --> E[The answer shows as the Contract Tests check]
-  D -- yes, on main --> F[5. CI deploys to Vercel]
-  D -- no, on main --> G{Reviewer approves the override?}
+  D -- on main --> M[All tests pass, reports are merged and published]
+  M -- can-i-deploy said yes --> F[5. CI deploys to Vercel]
+  M -- can-i-deploy said no --> G{Reviewer approves the override?}
   G -- yes --> F
   G -- no --> H[Nothing is deployed]
   F --> I[6. record-deployment in the broker]
@@ -2707,7 +2708,7 @@ pact broker can-i-deploy \
 
 On a pull request this is an early warning, before anything is merged. On `main` it gates the deployment.
 
-**Step 5 - deploy.** The `deploy-production` job deploys to Vercel only when the contract job passed. Vercel's own deployment of `main` is turned off in [`vercel.json`](vercel.json), so a push cannot skip the check. A manual deploy from the Vercel dashboard still can, and the broker would not know about it. The production tests (BrowserStack, Percy, k6) start after the deployment.
+**Step 5 - deploy.** The `deploy-production` job runs last: it deploys to Vercel only after every test has passed, including the contract job, and **Merge Reports & Publish** has finished. Vercel's own deployment of `main` is turned off in [`vercel.json`](vercel.json), so a push cannot skip the check. A manual deploy from the Vercel dashboard still can, and the broker would not know about it. The production tests (BrowserStack, Percy, k6) start after the deployment, so they test the new version. Their results are not in the merged Allure report.
 
 **Step 6 - record the deployment.** CI tells the broker what is now in production, which is what step 3 verifies against next time:
 
@@ -2727,7 +2728,7 @@ pact broker record-deployment --pacticipant colors-api --version "$GIT_SHA" --en
 - **Failures are specific.** The report names the request and the missing field, not just a broken page.
 - **A controlled escape hatch.** An urgent fix can still ship, but only with a reviewer's recorded approval.
 
-**Deploying despite a failed check.** If only the Pact checks fail (broker unreachable, verification or `can-i-deploy`), the deploy job waits for approval instead of being skipped. A failing consumer test or a stale OpenAPI spec cannot be overridden.
+**Deploying despite a failed check.** If only the Pact checks fail (broker unreachable, verification or `can-i-deploy`), the deploy job waits for approval instead of being skipped. A failing consumer test, a stale OpenAPI spec or any other failing test cannot be overridden.
 
 1. In GitHub, open **Settings → Environments** and create `production-override`.
 2. Turn on **Required reviewers** and add yourself. Without a reviewer, the job refuses to deploy.
