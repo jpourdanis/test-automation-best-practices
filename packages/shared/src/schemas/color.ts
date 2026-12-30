@@ -1,8 +1,9 @@
 import { z } from 'zod'
 
-// Strict regex: allows Unicode letters, combining marks, numbers, and spaces;
-// must start with a letter or number and cannot have leading/trailing spaces.
-export const STRICT_NAME_REGEX = /^[\p{L}\p{N}](?:[\p{L}\p{M}\p{N} ]*[\p{L}\p{M}\p{N}])?$/u
+// Strict regex: allows Latin, Latin-Extended, Greek, Cyrillic letters, combining marks,
+// digits, and interior spaces; uses explicit BMP ranges (no /u flag) for OpenAPI 3.0 / AJV compatibility.
+export const STRICT_NAME_REGEX =
+  /^[A-Za-z0-9\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0370-\u03FF\u0400-\u04FF\u1F00-\u1FFF](?:[\u0300-\u036FA-Za-z0-9\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0370-\u03FF\u0400-\u04FF\u1F00-\u1FFF ]*[\u0300-\u036FA-Za-z0-9\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0370-\u03FF\u0400-\u04FF\u1F00-\u1FFF])?$/
 export const STRICT_NAME_MSG =
   'name must contain alphanumeric characters and spaces only, and at least one alphanumeric character'
 

@@ -28,7 +28,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "pattern": "^[\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N} ]*[\\p{L}\\p{M}\\p{N}])?$",
+            "pattern": "^[A-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u1F00-\\u1FFF](?:[\\u0300-\\u036FA-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u1F00-\\u1FFF ]*[\\u0300-\\u036FA-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u1F00-\\u1FFF])?$",
             "minLength": 1,
             "description": "Human-readable color name",
             "example": "Turquoise"
@@ -57,7 +57,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "pattern": "^[\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N} ]*[\\p{L}\\p{M}\\p{N}])?$",
+            "pattern": "^[A-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u1F00-\\u1FFF](?:[\\u0300-\\u036FA-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u1F00-\\u1FFF ]*[\\u0300-\\u036FA-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u1F00-\\u1FFF])?$",
             "minLength": 1,
             "description": "New name for the color",
             "example": "Turquoise"
@@ -166,7 +166,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N} ]*[\\p{L}\\p{M}\\p{N}])?$"
+              "pattern": "^[A-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u1F00-\\u1FFF](?:[\\u0300-\\u036FA-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u1F00-\\u1FFF ]*[\\u0300-\\u036FA-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u1F00-\\u1FFF])?$"
             },
             "description": "The color name to look up",
             "example": "Red"
@@ -212,7 +212,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N} ]*[\\p{L}\\p{M}\\p{N}])?$"
+              "pattern": "^[A-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u1F00-\\u1FFF](?:[\\u0300-\\u036FA-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u1F00-\\u1FFF ]*[\\u0300-\\u036FA-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u1F00-\\u1FFF])?$"
             },
             "description": "Current name of the color to update",
             "example": "Turquoise"
@@ -271,7 +271,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N} ]*[\\p{L}\\p{M}\\p{N}])?$"
+              "pattern": "^[A-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u1F00-\\u1FFF](?:[\\u0300-\\u036FA-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u1F00-\\u1FFF ]*[\\u0300-\\u036FA-Za-z0-9\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u1F00-\\u1FFF])?$"
             },
             "description": "Name of the color to delete",
             "example": "Yellow"
