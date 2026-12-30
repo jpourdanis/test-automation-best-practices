@@ -533,6 +533,7 @@
 
 .picker-actions {
   display: flex;
+
   /* Wrap footer buttons on narrow viewports (e.g. 320px in Greek) so long labels never clip past the card edge. */
   flex-wrap: wrap;
   justify-content: flex-end;
