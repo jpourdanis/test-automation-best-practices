@@ -4,6 +4,14 @@ import LanguageDetector from 'i18next-browser-languagedetector'
 
 import { enTranslations, esTranslations, elTranslations } from '@color-app/shared'
 
+const syncDocumentLang = (lng?: string) => {
+  if (typeof document !== 'undefined' && lng) {
+    document.documentElement.lang = lng
+  }
+}
+
+i18n.on('languageChanged', syncDocumentLang)
+
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
@@ -18,6 +26,9 @@ i18n
       es: { translation: esTranslations },
       el: { translation: elTranslations }
     }
+  })
+  .then(() => {
+    syncDocumentLang(i18n.resolvedLanguage || i18n.language)
   })
   .catch((error: unknown) => {
     console.error('i18n initialization failed', error)

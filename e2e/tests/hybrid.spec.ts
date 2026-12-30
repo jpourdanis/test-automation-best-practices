@@ -274,4 +274,33 @@ test.describe('Hybrid E2E Testing', () => {
       expect(await greekResponse.json()).toEqual({ name: elColor.name.normalize('NFC'), hex: elColor.hex })
     })
   })
+
+  test('preserves Greek html.lang across reload (L3) and wraps Greek edit footer within 320px viewport (L2)', async ({
+    homePage,
+    page
+  }) => {
+    await test.step('Act & Assert L3: switch to Greek, reload, and verify html.lang stays el', async () => {
+      await homePage.goto()
+      await page.getByRole('combobox').selectOption('el')
+      await expect(page.locator('html')).toHaveAttribute('lang', 'el')
+      await page.reload()
+      await expect(page.locator('html')).toHaveAttribute('lang', 'el')
+    })
+
+    await test.step('Act & Assert L2: open Greek edit dialog at 320x568 and verify Save button fits inside viewport', async () => {
+      await page.setViewportSize({ width: 320, height: 568 })
+      await page
+        .getByRole('button', { name: /Επεξεργασία χρώματος:/ })
+        .first()
+        .click()
+      await expect(homePage.pickerCard).toBeVisible()
+      const saveBtn = homePage.pickerCard.getByRole('button', { name: 'Αποθήκευση', exact: true })
+      await expect(saveBtn).toBeVisible()
+      const box = await saveBtn.boundingBox()
+      expect(box).not.toBeNull()
+      expect(box!.x + box!.width).toBeLessThanOrEqual(320)
+      const fitsCard = await homePage.pickerCard.evaluate((el) => el.scrollWidth <= el.clientWidth)
+      expect(fitsCard).toBe(true)
+    })
+  })
 })

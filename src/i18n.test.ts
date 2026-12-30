@@ -25,13 +25,15 @@ describe('Frontend Unit Tests', () => {
       expect(i18n.t('colors.red')).toBe('Red')
     })
 
-    test('should handle language change correctly', async () => {
+    test('should handle language change correctly and sync documentElement.lang (L3)', async () => {
       await i18n.changeLanguage('es')
       expect(i18n.language).toBe('es')
+      expect(document.documentElement.lang).toBe('es')
       expect(i18n.t('title')).toBe('Aplicación de elección de color')
 
       await i18n.changeLanguage('el')
       expect(i18n.language).toBe('el')
+      expect(document.documentElement.lang).toBe('el')
       expect(i18n.t('title')).toBe('Εφαρμογή επιλογής χρώματος')
     })
 

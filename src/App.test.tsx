@@ -1761,3 +1761,54 @@ describe('App create-color race (S3) and non-array refresh guard (S1)', () => {
     expect(screen.getByRole('button', { name: 'Change background to Ocean' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
+
+describe('App translated label disambiguation (S5) and html.lang mount sync (L3)', () => {
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+
+  beforeEach(() => {
+    mockFetch.mockReset()
+    document.documentElement.lang = 'en'
+  })
+
+  afterEach(() => {
+    mockLanguage = 'en'
+    document.documentElement.lang = 'en'
+  })
+
+  test('disambiguates colliding display labels with hex, and with original name + hex when hex also collides (S5)', async () => {
+    mockFetch.mockResolvedValueOnce(
+      reply([
+        { name: 'Red', hex: '#e74c3c' },
+        { name: 'red', hex: '#0055ff' }
+      ])
+    )
+
+    render(<App />)
+    expect(await screen.findByRole('button', { name: 'Edit color: Red (#e74c3c)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit color: red (#0055ff)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Change background to Red (#e74c3c)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Change background to red (#0055ff)' })).toBeInTheDocument()
+  })
+
+  test('disambiguates colliding display labels with original name and hex when hex also matches (S5)', async () => {
+    mockFetch.mockResolvedValueOnce(
+      reply([
+        { name: 'Red', hex: '#e74c3c' },
+        { name: 'red', hex: '#e74c3c' }
+      ])
+    )
+
+    render(<App />)
+    expect(await screen.findByRole('button', { name: 'Edit color: Red (Red, #e74c3c)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit color: red (red, #e74c3c)' })).toBeInTheDocument()
+  })
+
+  test('syncs document.documentElement.lang on mount with resolved language (L3)', async () => {
+    mockLanguage = 'el'
+    mockFetch.mockResolvedValueOnce(reply([{ name: 'Red', hex: '#e74c3c' }]))
+
+    render(<App />)
+    await screen.findByRole('button', { name: 'Edit color: Red' })
+    expect(document.documentElement.lang).toBe('el')
+  })
+})
