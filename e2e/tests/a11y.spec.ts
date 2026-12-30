@@ -140,11 +140,20 @@ test.describe('Accessibility by state', () => {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
 
-  test('delete confirmation passes axe and is announced by its title', async ({ homePage, page }) => {
+  // Two tests on purpose. Firefox 159 crashes the page when an element's ariaLabelledByElements is
+  // read from both Playwright's isolated world (the `name` option) and the page's own (axe).
+  test('delete confirmation is announced by its title', async ({ homePage, page }) => {
     await homePage.goto()
     await homePage.openDeleteConfirm('Red')
     await expect(page.getByRole('alertdialog', { name: enTranslations.confirmTitle })).toBeVisible()
     await expect(homePage.confirmCancelBtn).toBeFocused()
+  })
+
+  test('delete confirmation passes axe', async ({ homePage, page }) => {
+    await homePage.goto()
+    await homePage.openDeleteConfirm('Red')
+    await expect(homePage.confirmCard).toBeVisible()
+    await expect(homePage.confirmCard).toHaveCSS('animation-name', 'none')
 
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
