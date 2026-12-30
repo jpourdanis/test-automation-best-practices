@@ -1,9 +1,13 @@
 import { z } from 'zod'
 
-// Strict regex: allows spaces and +, but REQUIRES at least one letter or number
-export const STRICT_NAME_REGEX = /^[a-zA-Z0-9]([a-zA-Z0-9 ]*[a-zA-Z0-9])?$/
+// Strict regex: allows Latin, Latin-Extended, Greek, Cyrillic letters, combining marks,
+// digits, and interior spaces; uses explicit BMP ranges (no /u flag) for OpenAPI 3.0 / AJV compatibility.
+export const STRICT_NAME_REGEX =
+  /^[A-Za-z0-9\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0370-\u03FF\u0400-\u04FF\u1F00-\u1FFF](?:[\u0300-\u036FA-Za-z0-9\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0370-\u03FF\u0400-\u04FF\u1F00-\u1FFF ]*[\u0300-\u036FA-Za-z0-9\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0370-\u03FF\u0400-\u04FF\u1F00-\u1FFF])?$/
 export const STRICT_NAME_MSG =
   'name must contain alphanumeric characters and spaces only, and at least one alphanumeric character'
+
+export const normalizeColorName = (name: string): string => name.normalize('NFC')
 
 // ColorSchema validates API responses (loose — name and hex must simply be strings)
 export const ColorSchema = z.object({

@@ -212,4 +212,66 @@ test.describe('Hybrid E2E Testing', () => {
       expect(await detailResponse.json()).toMatchObject(syntheticColor)
     })
   })
+
+  test('creates, reads, and deletes localized Spanish and Greek Unicode color names with persisted API verification (L1)', async ({
+    homePage,
+    page,
+    request,
+    trackColor
+  }) => {
+    const suffix = faker.string.alphanumeric(6)
+    const esColor = { name: `Océano ${suffix}`, hex: '#0077b6' }
+    const elColor = { name: `Ωκεανός ${suffix}`, hex: '#1e3a8a' }
+    trackColor(esColor.name)
+    trackColor(elColor.name)
+
+    await test.step('Arrange: open app and create Spanish and Greek Unicode colors via UI', async () => {
+      await homePage.goto()
+
+      for (const color of [esColor, elColor]) {
+        await homePage.addColorBtn.click()
+        await expect(homePage.pickerCard).toBeVisible()
+        await homePage.pickerNameInput.fill(color.name)
+        await homePage.pickerHexInput.fill(color.hex)
+
+        const createResponsePromise = page.waitForResponse(
+          (resp) => new URL(resp.url()).pathname === '/api/colors' && resp.request().method() === 'POST'
+        )
+        await homePage.pickerSubmitBtn.click()
+        expect((await createResponsePromise).status()).toBe(201)
+        await expect(homePage.pickerCard).not.toBeVisible()
+      }
+    })
+
+    await test.step('Act: reload page and delete Spanish color via Edit dialog -> Delete -> ConfirmDialog', async () => {
+      await homePage.goto()
+      await expect(
+        page.getByRole('button', { name: `Change background to ${esColor.name}`, exact: true })
+      ).toBeVisible()
+      await expect(
+        page.getByRole('button', { name: `Change background to ${elColor.name}`, exact: true })
+      ).toBeVisible()
+
+      await homePage.openDeleteConfirm(esColor.name)
+      await expect(homePage.confirmCard).toBeVisible()
+      const deleteResponsePromise = page.waitForResponse(
+        (resp) =>
+          new URL(resp.url()).pathname === `/api/colors/${encodeURIComponent(esColor.name)}` &&
+          resp.request().method() === 'DELETE'
+      )
+      await homePage.confirmDeleteBtn.click()
+      expect((await deleteResponsePromise).status()).toBe(200)
+      await expect(homePage.confirmCard).not.toBeVisible()
+    })
+
+    await test.step('Assert: Spanish color is 404 and Greek color persists in NFC via API', async () => {
+      const deletedResponse = await request.get(`/api/colors/${encodeURIComponent(esColor.name)}`)
+      expect(deletedResponse.status()).toBe(404)
+
+      const greekResponse = await request.get(`/api/colors/${encodeURIComponent(elColor.name)}`)
+      expect(greekResponse.status()).toBe(200)
+      expect(greekResponse.headers()['content-type']).toContain('application/json')
+      expect(await greekResponse.json()).toEqual({ name: elColor.name.normalize('NFC'), hex: elColor.hex })
+    })
+  })
 })

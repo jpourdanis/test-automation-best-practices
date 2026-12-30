@@ -71,7 +71,7 @@ export function ColorPickerModal({
   const litStops: [string, string, string] = ['#000000', fullHex, '#ffffff']
 
   const handleConfirm = () => {
-    const trimmed = name.trim()
+    const trimmed = name.trim().normalize('NFC')
     if (!trimmed) {
       setNameError(t('colorPicker.errors.nameRequired'))
       return
@@ -88,7 +88,7 @@ export function ColorPickerModal({
       return
     }
 
-    if (existingNames.some((n) => n.toLowerCase() === trimmed.toLowerCase())) {
+    if (existingNames.some((n) => n.normalize('NFC').toLowerCase() === trimmed.toLowerCase())) {
       setNameError(t('colorPicker.errors.nameDuplicate', { name: trimmed }))
       return
     }

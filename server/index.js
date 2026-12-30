@@ -6,7 +6,13 @@ const cors = require('cors')
 const swaggerUi = require('swagger-ui-express')
 const { buildOpenApiSpec } = require('./openapi')
 const rateLimit = require('express-rate-limit')
-const { CreateColorSchema, UpdateColorSchema, STRICT_NAME_REGEX, STRICT_NAME_MSG } = require('@color-app/shared')
+const {
+  CreateColorSchema,
+  UpdateColorSchema,
+  STRICT_NAME_REGEX,
+  STRICT_NAME_MSG,
+  normalizeColorName
+} = require('@color-app/shared')
 
 const app = express()
 app.disable('x-powered-by')
@@ -173,7 +179,7 @@ app.get('/api/colors', async (req, res) => {
 // ---------------------------------------------------------------------------
 app.get('/api/colors/:name', async (req, res) => {
   try {
-    const name = req.params.name.replaceAll('+', ' ')
+    const name = normalizeColorName(req.params.name.replaceAll('+', ' '))
     if (!STRICT_NAME_REGEX.test(name)) {
       return res.status(400).json({ error: STRICT_NAME_MSG })
     }
@@ -197,7 +203,8 @@ app.post('/api/colors', createColorLimiter, async (req, res) => {
     if (!parseResult.success) {
       return res.status(400).json({ error: parseResult.error.issues[0].message })
     }
-    const { name, hex } = parseResult.data
+    const name = normalizeColorName(parseResult.data.name)
+    const { hex } = parseResult.data
 
     // Prevent duplicate color names
     const existing = await Color.findOne({ name: String(name) })
@@ -226,7 +233,7 @@ app.post('/api/colors', createColorLimiter, async (req, res) => {
 
 app.put('/api/colors/:name', async (req, res) => {
   try {
-    const currentName = req.params.name.replaceAll('+', ' ')
+    const currentName = normalizeColorName(req.params.name.replaceAll('+', ' '))
     if (!STRICT_NAME_REGEX.test(currentName)) {
       return res.status(400).json({ error: STRICT_NAME_MSG })
     }
@@ -234,7 +241,8 @@ app.put('/api/colors/:name', async (req, res) => {
     if (!parseResult.success) {
       return res.status(400).json({ error: parseResult.error.issues[0].message })
     }
-    const { name, hex } = parseResult.data
+    const name = parseResult.data.name !== undefined ? normalizeColorName(parseResult.data.name) : undefined
+    const { hex } = parseResult.data
 
     // Find the existing color by its current name
     const color = await Color.findOne({ name: String(currentName) })
@@ -266,7 +274,7 @@ app.put('/api/colors/:name', async (req, res) => {
 
 app.delete('/api/colors/:name', async (req, res) => {
   try {
-    const name = req.params.name.replaceAll('+', ' ')
+    const name = normalizeColorName(req.params.name.replaceAll('+', ' '))
     if (!STRICT_NAME_REGEX.test(name)) {
       return res.status(400).json({ error: STRICT_NAME_MSG })
     }

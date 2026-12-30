@@ -1006,4 +1006,28 @@ describe('ColorPicker review findings', () => {
     fireEvent.mouseUp(window)
     expect(screen.getByDisplayValue('#e74c3c')).toBeInTheDocument()
   })
+
+  test('accepts Spanish and Greek Unicode names, normalizes NFD to NFC, and rejects emojis/punctuation (L1)', () => {
+    const onConfirm = jest.fn()
+    render(<ColorPicker {...makeProps({ existingNames: ['Red'], onConfirm })} />)
+    const nameInput = screen.getByPlaceholderText('e.g. Ocean')
+    const submitBtn = screen.getByRole('button', { name: 'Add color' })
+
+    fireEvent.change(nameInput, { target: { value: 'Océano'.normalize('NFD') } })
+    fireEvent.click(submitBtn)
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ name: 'Océano'.normalize('NFC') }))
+
+    onConfirm.mockClear()
+    fireEvent.change(nameInput, { target: { value: 'Ωκεανός' } })
+    fireEvent.click(submitBtn)
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ name: 'Ωκεανός' }))
+
+    for (const invalid of ['🎨Blue', 'Océano!']) {
+      onConfirm.mockClear()
+      fireEvent.change(nameInput, { target: { value: invalid } })
+      fireEvent.click(submitBtn)
+      expect(onConfirm).not.toHaveBeenCalled()
+      expect(screen.getByText('Letters, numbers and spaces only')).toBeInTheDocument()
+    }
+  })
 })
