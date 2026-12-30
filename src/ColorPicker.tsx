@@ -26,9 +26,10 @@ interface ColorWheelProps {
   readonly sat: number
   readonly onChange: (hue: number, sat: number) => void
   readonly size?: number
+  readonly disabled?: boolean
 }
 
-function ColorWheel({ hue, sat, onChange, size = 220 }: ColorWheelProps) {
+function ColorWheel({ hue, sat, onChange, size = 220, disabled = false }: ColorWheelProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const dragging = useRef(false)
 
@@ -75,12 +76,17 @@ function ColorWheel({ hue, sat, onChange, size = 220 }: ColorWheelProps) {
   )
 
   const onDown = (e: React.MouseEvent | React.TouchEvent) => {
+    if (disabled) return
     dragging.current = true
     const t = 'touches' in e ? e.touches[0] : e
     handlePoint(t.clientX, t.clientY)
   }
 
   useEffect(() => {
+    if (disabled) {
+      dragging.current = false
+      return
+    }
     const onMove = (e: MouseEvent | TouchEvent) => {
       if (!dragging.current) return
       const t = 'touches' in e ? e.touches[0] : e
@@ -99,7 +105,7 @@ function ColorWheel({ hue, sat, onChange, size = 220 }: ColorWheelProps) {
       globalThis.removeEventListener('touchmove', onMove)
       globalThis.removeEventListener('touchend', onUp)
     }
-  }, [handlePoint])
+  }, [handlePoint, disabled])
 
   const r = size / 2
   const rad = (hue * Math.PI) / 180
@@ -235,11 +241,11 @@ export function ColorPicker({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !covered) onCancel()
+      if (e.key === 'Escape' && !covered && !saving) onCancel()
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [onCancel, covered])
+  }, [onCancel, covered, saving])
 
   const dialogRef = useRef<HTMLDialogElement>(null)
   useDialogFocus(dialogRef, '.btn-add')
@@ -252,7 +258,14 @@ export function ColorPicker({
 
   return (
     <div className='picker-backdrop' inert={covered}>
-      <button type='button' className='picker-backdrop-dismiss' aria-hidden='true' tabIndex={-1} onClick={onCancel} />
+      <button
+        type='button'
+        className='picker-backdrop-dismiss'
+        aria-hidden='true'
+        tabIndex={-1}
+        disabled={saving}
+        onClick={onCancel}
+      />
       <dialog
         ref={dialogRef}
         tabIndex={-1}
@@ -275,7 +288,7 @@ export function ColorPicker({
 
         <div className='picker-body'>
           <div className='picker-left' ref={leftRef}>
-            <ColorWheel hue={hue} sat={sat} onChange={onWheelChange} size={wheelSize} />
+            <ColorWheel hue={hue} sat={sat} onChange={onWheelChange} size={wheelSize} disabled={saving} />
             <div className='slider-row'>
               <span className='slider-label'>{t('colorPicker.lightnessLabel')}</span>
               <input
@@ -291,6 +304,7 @@ export function ColorPicker({
                 style={{ background: sliderBg }}
                 className='lightness-slider'
                 aria-label={t('colorPicker.lightnessLabel')}
+                disabled={saving}
               />
             </div>
           </div>
@@ -313,6 +327,7 @@ export function ColorPicker({
                 onKeyDown={(e) => e.key === 'Enter' && submit()}
                 maxLength={24}
                 aria-invalid={!!nameError}
+                disabled={saving}
               />
               {nameError && <em className='err'>{nameError}</em>}
             </label>
@@ -326,6 +341,7 @@ export function ColorPicker({
                 onKeyDown={(e) => e.key === 'Enter' && submit()}
                 spellCheck={false}
                 aria-invalid={!!hexError}
+                disabled={saving}
               />
               {hexError && <em className='err'>{hexError}</em>}
             </label>

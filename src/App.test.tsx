@@ -1670,3 +1670,94 @@ describe('App dialogs: keyboard focus', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: '+ Add color' })).toHaveFocus())
   })
 })
+
+describe('App create-color race (S3) and non-array refresh guard (S1)', () => {
+  const red = { name: 'Red', hex: '#e74c3c' }
+  const turquoise = { name: 'Turquoise', hex: '#1abc9c' }
+  const ocean = { name: 'Ocean', hex: '#0077b6' }
+  const reply = (body: unknown, status = 200) => ({ ok: status < 300, status, json: async () => body })
+
+  beforeEach(() => {
+    mockFetch.mockReset()
+  })
+
+  test('a delayed prior color selection response does not overwrite a newly created color (S3)', async () => {
+    let resolveSelection!: (value: unknown) => void
+    const pendingSelection = new Promise((resolve) => {
+      resolveSelection = resolve
+    })
+
+    mockFetch
+      .mockResolvedValueOnce(reply([red, turquoise]))
+      .mockReturnValueOnce(pendingSelection)
+      .mockResolvedValueOnce(reply(ocean, 201))
+      .mockResolvedValueOnce(reply([red, turquoise, ocean]))
+
+    render(<App />)
+    const turquoiseBtn = await screen.findByRole('button', { name: 'Change background to Turquoise' })
+    fireEvent.click(turquoiseBtn)
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Add color' }))
+    fireEvent.change(screen.getByPlaceholderText('e.g. Ocean'), { target: { value: 'Ocean' } })
+    fireEvent.change(screen.getByLabelText('Hex'), { target: { value: '#0077b6' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add color' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Change background to Ocean' })).toHaveAttribute('aria-pressed', 'true')
+
+    resolveSelection(reply(turquoise))
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Change background to Ocean' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByRole('button', { name: 'Change background to Turquoise' })).toHaveAttribute(
+        'aria-pressed',
+        'false'
+      )
+    })
+  })
+
+  test('a delayed prior color selection failure does not show a stale error after creating a color (S3)', async () => {
+    let rejectSelection!: (reason?: unknown) => void
+    const pendingSelection = new Promise((_, reject) => {
+      rejectSelection = reject
+    })
+
+    mockFetch
+      .mockResolvedValueOnce(reply([red, turquoise]))
+      .mockReturnValueOnce(pendingSelection)
+      .mockResolvedValueOnce(reply(ocean, 201))
+      .mockResolvedValueOnce(reply([red, turquoise, ocean]))
+
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Change background to Turquoise' }))
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Add color' }))
+    fireEvent.change(screen.getByPlaceholderText('e.g. Ocean'), { target: { value: 'Ocean' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add color' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    rejectSelection(new Error('network error'))
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Change background to Ocean' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+  })
+
+  test('falls back cleanly when post-create GET /api/colors returns HTTP 200 with a non-array payload (S1)', async () => {
+    mockFetch
+      .mockResolvedValueOnce(reply([red]))
+      .mockResolvedValueOnce(reply(ocean, 201))
+      .mockResolvedValueOnce(reply({ unexpected: 'not-an-array' }, 200))
+
+    render(<App />)
+    await screen.findByRole('button', { name: 'Change background to Red' })
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Add color' }))
+    fireEvent.change(screen.getByPlaceholderText('e.g. Ocean'), { target: { value: 'Ocean' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add color' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Change background to Red' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Change background to Ocean' })).toHaveAttribute('aria-pressed', 'true')
+  })
+})
