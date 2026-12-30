@@ -234,6 +234,52 @@ describe('Frontend Unit Tests', () => {
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
+    describe('adding a color around a list request', () => {
+      const ocean = { name: 'Ocean', hex: '#0077be' }
+      const submitOcean = () => {
+        fireEvent.click(screen.getByRole('button', { name: '+ Add color' }))
+        fireEvent.change(screen.getByPlaceholderText('e.g. Ocean'), { target: { value: 'Ocean' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Add color' }))
+      }
+      const created = { ok: true, status: 201, json: async () => ocean }
+
+      test.each([
+        ['a late list', () => mockList()],
+        ['a late failure', () => ({ ok: false, status: 503 })]
+      ])('%s does not undo the added color', async (_case, late) => {
+        let resolve: (value: unknown) => void = () => {}
+        mockFetch
+          .mockReturnValueOnce(new Promise((r) => (resolve = r)))
+          .mockResolvedValueOnce(created)
+          .mockResolvedValueOnce(mockList([ocean]))
+        const { container } = render(<App />)
+        submitOcean()
+        await screen.findByRole('button', { name: 'Change background to Ocean' })
+
+        await act(async () => resolve(late()))
+        expect(screen.getByRole('button', { name: 'Change background to Ocean' })).toHaveAttribute(
+          'aria-pressed',
+          'true'
+        )
+        expect(container.querySelector('.App-header')).toHaveStyle('background-color: rgb(0, 119, 190)')
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      })
+
+      test('a failed reload after adding keeps the known colors and shows the new one', async () => {
+        mockFetch
+          .mockResolvedValueOnce(mockList())
+          .mockResolvedValueOnce(created)
+          .mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({ error: 'Database unavailable' }) })
+        render(<App />)
+        await screen.findByRole('button', { name: 'Change background to Red' })
+        submitOcean()
+
+        expect(await screen.findByRole('button', { name: 'Change background to Ocean' })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Change background to Red' })).toBeInTheDocument()
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      })
+    })
+
     test('shows add-color button even when colors are empty', async () => {
       mockFetch.mockResolvedValueOnce(mockList([]))
       render(<App />)

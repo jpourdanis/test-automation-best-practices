@@ -26,7 +26,7 @@ export async function reseedDatabase(request: APIRequestContext): Promise<void> 
  */
 export async function deleteColors(request: APIRequestContext, names: Iterable<string>): Promise<void> {
   const problems: string[] = []
-  for (const name of names) {
+  for (const name of new Set(names)) {
     try {
       const res = await request.delete(`/api/colors/${encodeURIComponent(name)}`)
       if (!res.ok() && res.status() !== 404) problems.push(`"${name}": HTTP ${res.status()}`)

@@ -50,28 +50,31 @@ const App = () => {
   const [deleting, setDeleting] = React.useState(false)
   const [deleteError, setDeleteError] = React.useState<Message | null>(null)
 
-  const loadColors = React.useCallback(
-    () =>
-      apiClient
-        .getColors()
-        .then((res) => {
-          if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`)
-          return res.json()
-        })
-        .then((data: Color[]) => {
-          if (Array.isArray(data) && data.length > 0) {
-            setColors(data)
-            setBackgroundColor(data[0].hex)
-            setActiveName(data[0].name)
-          }
-          setListState('loaded')
-        })
-        .catch(() => {
-          setError({ key: 'errors.loadColors' })
-          setListState('failed')
-        }),
-    []
-  )
+  // Only the latest load may fill the list; adding a color makes one still on its way stale.
+  const loadRef = React.useRef(0)
+  const loadColors = React.useCallback(() => {
+    const request = ++loadRef.current
+    return apiClient
+      .getColors()
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`)
+        return res.json()
+      })
+      .then((data: Color[]) => {
+        if (request !== loadRef.current) return
+        if (Array.isArray(data) && data.length > 0) {
+          setColors(data)
+          setBackgroundColor(data[0].hex)
+          setActiveName(data[0].name)
+        }
+        setListState('loaded')
+      })
+      .catch(() => {
+        if (request !== loadRef.current) return
+        setError({ key: 'errors.loadColors' })
+        setListState('failed')
+      })
+  }, [])
 
   React.useEffect(() => {
     void loadColors()
@@ -128,9 +131,9 @@ const App = () => {
         else setPickerError({ key: 'errors.requestFailed', values: { status: res.status }, serverText: data.error })
         return
       }
-      const listRes = await apiClient.getColors()
-      const list: Color[] = await listRes.json()
-      setColors(list)
+      const list = await fetchColors()
+      loadRef.current++
+      setColors((current) => list ?? [...current, data])
       setListState('loaded')
       setError(null)
       setBackgroundColor(data.hex)

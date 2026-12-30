@@ -31,7 +31,7 @@ const runGate = (t, inputs) => {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
   for (const [name, data] of Object.entries(inputs)) {
     fs.mkdirSync(path.join(dir, name))
-    fs.writeFileSync(path.join(dir, name, 'coverage.json'), JSON.stringify(data))
+    fs.writeFileSync(path.join(dir, name, 'coverage.json'), typeof data === 'string' ? data : JSON.stringify(data))
   }
   const args = [path.join(root, 'scripts', 'check-coverage.mjs'), dir, 'unit', 'shard-1']
   const { status, stdout, stderr } = spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8' })
@@ -59,4 +59,10 @@ test('an empty shard fails', (t) => {
   const { status, output } = runGate(t, { unit: coverage(100), 'shard-1': {} })
   assert.equal(status, 1, output)
   assert.match(output, /no coverage from shard-1/)
+})
+
+test('a truncated file fails and is named', (t) => {
+  const { status, output } = runGate(t, { unit: coverage(100), 'shard-1': '{"src/App.tsx":' })
+  assert.equal(status, 1, output)
+  assert.match(output, /cannot read shard-1\/coverage\.json/)
 })

@@ -22,7 +22,11 @@ try {
     const files = fs.existsSync(folder) ? fs.readdirSync(folder).filter((file) => file.endsWith('.json')) : []
     let covered = 0
     for (const file of files) {
-      covered += Object.keys(JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8')) ?? {}).length
+      try {
+        covered += Object.keys(JSON.parse(fs.readFileSync(path.join(folder, file), 'utf8')) ?? {}).length
+      } catch (error) {
+        throw new Error(`Coverage gate failed: cannot read ${input}/${file}`, { cause: error })
+      }
       fs.copyFileSync(path.join(folder, file), path.join(merged, `${input}-${file}`))
     }
     return covered === 0
