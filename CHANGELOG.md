@@ -1,3 +1,14 @@
+## [1.6.1](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.6.0...v1.6.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* a late list reply or failed reload no longer undoes an added color ([11f757d](https://github.com/jpourdanis/test-automation-best-practices/commit/11f757d886246fb6c00af1e921b7f7ad2530a8cc)), closes [#390](https://github.com/jpourdanis/test-automation-best-practices/issues/390)
+* address CodeRabbit's minor findings ([2316910](https://github.com/jpourdanis/test-automation-best-practices/commit/23169103ae9e5ad70566b6d7ee90e2be83e73a09)), closes [#387](https://github.com/jpourdanis/test-automation-best-practices/issues/387) [#390](https://github.com/jpourdanis/test-automation-best-practices/issues/390) [#392](https://github.com/jpourdanis/test-automation-best-practices/issues/392) [#401](https://github.com/jpourdanis/test-automation-best-practices/issues/401)
+* guard create-color selection race (S3), freeze picker while saving (S2), and validate refresh array (S1) ([da57e1b](https://github.com/jpourdanis/test-automation-best-practices/commit/da57e1be46630e816f4365919974e06e20a8ba45))
+* honour the reduced-motion setting everywhere ([e333c5a](https://github.com/jpourdanis/test-automation-best-practices/commit/e333c5a0a0236acb524006310c11dc19b1ed6507)), closes [#389](https://github.com/jpourdanis/test-automation-best-practices/issues/389)
+* readable text on every background, separate load states, valid dialog markup ([7c07236](https://github.com/jpourdanis/test-automation-best-practices/commit/7c07236713ac32fc9f3fca1e7eabac731f29ec16)), closes [#389](https://github.com/jpourdanis/test-automation-best-practices/issues/389) [#390](https://github.com/jpourdanis/test-automation-best-practices/issues/390)
+
 # [1.6.0](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.5.0...v1.6.0) (2026-12-29)
 
 
