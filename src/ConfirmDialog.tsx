@@ -52,12 +52,9 @@ export function ConfirmDialog({
   }, [busy, onCancel])
 
   return (
-    <button
-      type='button'
+    <div
       className='picker-backdrop'
-      aria-label='Close dialog'
       onClick={(e) => e.target === e.currentTarget && !busy && onCancel()}
-      disabled={busy}
     >
       <div
         ref={cardRef}
@@ -87,6 +84,6 @@ export function ConfirmDialog({
           </button>
         </div>
       </div>
-    </button>
+    </div>
   )
 }

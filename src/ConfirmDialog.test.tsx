@@ -25,7 +25,8 @@ describe('Component Tests', () => {
       expect(screen.getByText('Are you sure you want to delete Red?')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Delete' })).toHaveAttribute('type', 'button')
       expect(screen.getByRole('button', { name: 'Cancel' })).toHaveAttribute('type', 'button')
-      expect(screen.getByRole('button', { name: 'Close dialog' })).toHaveAttribute('type', 'button')
+      // The backdrop is a plain container (not a button), so no button nests a button.
+      expect(document.querySelector('.picker-backdrop')?.tagName).toBe('DIV')
     })
 
     test('moves initial focus to the Cancel button for safe keyboard defaults', () => {
