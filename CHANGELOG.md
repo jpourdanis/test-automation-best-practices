@@ -1,3 +1,11 @@
+## [1.6.2](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.6.1...v1.6.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* support localized Unicode color names with NFC normalization (L1 / QA-07) ([4706a5d](https://github.com/jpourdanis/test-automation-best-practices/commit/4706a5ddad3d0da042721b7b879d048c642b2e78))
+* use OpenAPI-compatible Unicode BMP ranges and re-vendor shared with tsup 8.5.1 ([b725586](https://github.com/jpourdanis/test-automation-best-practices/commit/b725586f996a734097081478c6d29bd6716a3f72))
+
 ## [1.6.1](https://github.com/jpourdanis/test-automation-best-practices/compare/v1.6.0...v1.6.1) (2026-12-30)
 
 
