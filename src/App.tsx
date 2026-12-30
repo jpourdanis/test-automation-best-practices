@@ -133,6 +133,7 @@ const App = () => {
       }
       const list = await fetchColors()
       loadRef.current++
+      selectionRef.current++
       setColors((current) => list ?? [...current.filter((c) => c.name !== data.name), data])
       setListState('loaded')
       setError(null)
@@ -150,7 +151,9 @@ const App = () => {
   const fetchColors = async (): Promise<Color[] | null> => {
     try {
       const res = await apiClient.getColors()
-      return res.ok ? await res.json() : null
+      if (!res.ok) return null
+      const data = await res.json()
+      return Array.isArray(data) ? data : null
     } catch {
       return null
     }
