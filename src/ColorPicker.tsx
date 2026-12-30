@@ -216,7 +216,7 @@ export function ColorPicker({
 
   const submit = () => {
     if (saving) return
-    const n = name.trim()
+    const n = name.trim().normalize('NFC')
     if (!n) {
       setNameError(t('colorPicker.errors.nameRequired'))
       return
@@ -225,7 +225,12 @@ export function ColorPicker({
       setNameError(t('colorPicker.errors.nameInvalid'))
       return
     }
-    if (existingNames.some((e) => e !== initial?.name && e.toLowerCase() === n.toLowerCase())) {
+    if (
+      existingNames.some(
+        (e) =>
+          e.normalize('NFC') !== initial?.name.normalize('NFC') && e.normalize('NFC').toLowerCase() === n.toLowerCase()
+      )
+    ) {
       setNameError(t('colorPicker.errors.nameDuplicate', { name: n }))
       return
     }

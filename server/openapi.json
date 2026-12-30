@@ -28,7 +28,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9 ]*[a-zA-Z0-9])?$",
+            "pattern": "^[\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N} ]*[\\p{L}\\p{M}\\p{N}])?$",
             "minLength": 1,
             "description": "Human-readable color name",
             "example": "Turquoise"
@@ -57,7 +57,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9 ]*[a-zA-Z0-9])?$",
+            "pattern": "^[\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N} ]*[\\p{L}\\p{M}\\p{N}])?$",
             "minLength": 1,
             "description": "New name for the color",
             "example": "Turquoise"
@@ -166,7 +166,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9 ]*[a-zA-Z0-9])?$"
+              "pattern": "^[\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N} ]*[\\p{L}\\p{M}\\p{N}])?$"
             },
             "description": "The color name to look up",
             "example": "Red"
@@ -212,7 +212,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9 ]*[a-zA-Z0-9])?$"
+              "pattern": "^[\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N} ]*[\\p{L}\\p{M}\\p{N}])?$"
             },
             "description": "Current name of the color to update",
             "example": "Turquoise"
@@ -271,7 +271,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9 ]*[a-zA-Z0-9])?$"
+              "pattern": "^[\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N} ]*[\\p{L}\\p{M}\\p{N}])?$"
             },
             "description": "Name of the color to delete",
             "example": "Yellow"

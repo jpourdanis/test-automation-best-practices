@@ -1,9 +1,12 @@
 import { z } from 'zod'
 
-// Strict regex: allows spaces and +, but REQUIRES at least one letter or number
-export const STRICT_NAME_REGEX = /^[a-zA-Z0-9]([a-zA-Z0-9 ]*[a-zA-Z0-9])?$/
+// Strict regex: allows Unicode letters, combining marks, numbers, and spaces;
+// must start with a letter or number and cannot have leading/trailing spaces.
+export const STRICT_NAME_REGEX = /^[\p{L}\p{N}](?:[\p{L}\p{M}\p{N} ]*[\p{L}\p{M}\p{N}])?$/u
 export const STRICT_NAME_MSG =
   'name must contain alphanumeric characters and spaces only, and at least one alphanumeric character'
+
+export const normalizeColorName = (name: string): string => name.normalize('NFC')
 
 // ColorSchema validates API responses (loose — name and hex must simply be strings)
 export const ColorSchema = z.object({

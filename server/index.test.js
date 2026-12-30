@@ -873,6 +873,47 @@ describe('Server Unit Tests', () => {
         expect(res3.status).toBe(201)
       })
 
+      it('accepts localized Unicode names (Spanish, Greek) across CRUD and normalizes NFD to NFC', async () => {
+        const nfdSpanish = 'Océano'.normalize('NFD')
+        const nfcSpanish = 'Océano'.normalize('NFC')
+        const greek = 'Ωκεανός'
+
+        const createEs = await request(app).post('/api/colors').send({ name: nfdSpanish, hex: '#0077b6' })
+        expect(createEs.status).toBe(201)
+        expect(createEs.body).toEqual({ name: nfcSpanish, hex: '#0077b6' })
+
+        const dupEs = await request(app).post('/api/colors').send({ name: nfcSpanish, hex: '#0077b6' })
+        expect(dupEs.status).toBe(409)
+
+        const getEs = await request(app).get(`/api/colors/${encodeURIComponent(nfdSpanish)}`)
+        expect(getEs.status).toBe(200)
+        expect(getEs.body).toEqual({ name: nfcSpanish, hex: '#0077b6' })
+
+        const createEl = await request(app).post('/api/colors').send({ name: greek, hex: '#1e3a8a' })
+        expect(createEl.status).toBe(201)
+        expect(createEl.body).toEqual({ name: greek, hex: '#1e3a8a' })
+
+        const delEs = await request(app).delete(`/api/colors/${encodeURIComponent(nfdSpanish)}`)
+        expect(delEs.status).toBe(200)
+        const afterDel = await request(app).get(`/api/colors/${encodeURIComponent(nfcSpanish)}`)
+        expect(afterDel.status).toBe(404)
+      })
+
+      it('rejects emojis, punctuation, XSS, NUL bytes, and leading combining marks in Unicode names', async () => {
+        const invalid = [
+          'Océano!',
+          'cerulean-test',
+          '🎨Blue',
+          '<script>Océano</script>',
+          'Color\u0000Name',
+          '\u0301abc'
+        ]
+        for (const name of invalid) {
+          const res = await request(app).post('/api/colors').send({ name, hex: '#336699' })
+          expect(res.status).toBe(400)
+        }
+      })
+
       it('hex regex kills mutants by testing boundaries and formats', async () => {
         // Missing #
         const res1 = await request(app).post('/api/colors').send({ name: 'ValidName', hex: '123456' })
