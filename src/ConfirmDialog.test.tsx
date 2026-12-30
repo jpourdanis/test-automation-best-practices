@@ -25,7 +25,12 @@ describe('Component Tests', () => {
       expect(screen.getByText('Are you sure you want to delete Red?')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Delete' })).toHaveAttribute('type', 'button')
       expect(screen.getByRole('button', { name: 'Cancel' })).toHaveAttribute('type', 'button')
-      expect(screen.getByRole('button', { name: 'Close dialog' })).toHaveAttribute('type', 'button')
+    })
+
+    test('exposes only Cancel and Delete as buttons, and nests no button in another', () => {
+      render(<ConfirmDialog {...makeProps()} />)
+      expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Cancel', 'Delete'])
+      expect(document.querySelector('button button')).toBeNull()
     })
 
     test('moves initial focus to the Cancel button for safe keyboard defaults', () => {
@@ -154,14 +159,14 @@ describe('Component Tests', () => {
     test('backdrop click calls onCancel when not busy', () => {
       const onCancel = jest.fn()
       render(<ConfirmDialog {...makeProps({ onCancel })} />)
-      fireEvent.click(document.querySelector('.picker-backdrop')!)
+      fireEvent.click(document.querySelector('.picker-backdrop-dismiss')!)
       expect(onCancel).toHaveBeenCalledTimes(1)
     })
 
     test('backdrop click does NOT call onCancel when busy', () => {
       const onCancel = jest.fn()
       render(<ConfirmDialog {...makeProps({ busy: true, onCancel })} />)
-      fireEvent.click(document.querySelector('.picker-backdrop')!)
+      fireEvent.click(document.querySelector('.picker-backdrop-dismiss')!)
       expect(onCancel).not.toHaveBeenCalled()
     })
 

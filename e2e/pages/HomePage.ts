@@ -1,5 +1,8 @@
 import { Page, Locator } from '@playwright/test'
 
+/** Matches the whole text. A plain string would match a part of it, and ignore case. */
+const exactly = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}$`)
+
 export class HomePage {
   readonly page: Page
   readonly header: Locator
@@ -55,8 +58,9 @@ export class HomePage {
     await this.page.goto('/')
   }
 
+  /** Clicks a chip by its whole visible label, in any language: "Red" must not match "Red Velvet". */
   async clickColorButton(colorName: string) {
-    await this.page.locator('button.chip-main', { hasText: colorName }).click()
+    await this.page.locator('button.chip-main', { hasText: exactly(colorName) }).click()
   }
 
   async openDeleteConfirm(colorName: string) {

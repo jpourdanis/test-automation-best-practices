@@ -47,6 +47,8 @@ describe('Server Integration Tests (Testcontainers)', () => {
     app = server.app
     seedDatabase = server.seedDatabase
     Color = server.Color
+    // The unique index is what stops duplicates under a race, so wait until it is built.
+    await Color.init()
   })
 
   beforeEach(async () => {
@@ -93,6 +95,12 @@ describe('Server Integration Tests (Testcontainers)', () => {
       expect(res.status).toBe(200)
       const names = res.body.map((c) => c.name)
       expect(names).toEqual(['Red', 'Turquoise', 'Yellow'])
+    })
+
+    it('should sort uppercase names before lowercase ones (MongoDB binary order)', async () => {
+      await Color.create({ name: 'azure', hex: '#f0ffff' })
+      const res = await request(app).get('/api/colors')
+      expect(res.body.map((c) => c.name)).toEqual(['Red', 'Turquoise', 'Yellow', 'azure'])
     })
   })
 
@@ -439,12 +447,30 @@ describe('Server Integration Tests (Testcontainers)', () => {
       )
 
       const statuses = results.map((r) => r.status)
-      const created = statuses.filter((s) => s === 201)
-      const conflicts = statuses.filter((s) => s === 409)
+      expect(statuses.filter((s) => s === 201)).toHaveLength(1)
+      expect(statuses.filter((s) => s === 409)).toHaveLength(4)
 
-      // At least one must succeed, and total created + conflicts = 5
-      expect(created.length).toBeGreaterThanOrEqual(1)
-      expect(created.length + conflicts.length).toBe(5)
+      // The stored row must be the one whose request was told it succeeded.
+      const rows = await Color.find({ name: 'RaceColor' }).lean()
+      expect(rows).toHaveLength(1)
+      expect(rows[0].hex).toBe(results.find((r) => r.status === 201).body.hex)
+    })
+
+    it('should let only one of two colors take the same new name', async () => {
+      const [red, yellow] = await Promise.all([
+        request(app).put('/api/colors/Red').send({ name: 'Winner' }),
+        request(app).put('/api/colors/Yellow').send({ name: 'Winner' })
+      ])
+
+      expect([red.status, yellow.status].sort((a, b) => a - b)).toEqual([200, 409])
+
+      // The loser keeps its old name and hex.
+      const loser = red.status === 409 ? { name: 'Red', hex: '#e74c3c' } : { name: 'Yellow', hex: '#f1c40f' }
+      const winnerHex = red.status === 200 ? '#e74c3c' : '#f1c40f'
+      const rows = await Color.find({}, { _id: 0, __v: 0 }).sort({ name: 1 }).lean()
+      expect(rows).toHaveLength(3)
+      expect(rows).toContainEqual({ name: 'Winner', hex: winnerHex })
+      expect(rows).toContainEqual(loser)
     })
 
     it('should handle parallel GETs without errors', async () => {
@@ -491,6 +517,18 @@ describe('Server Integration Tests (Testcontainers)', () => {
       // Verify gone
       const getDeletedRes = await request(app).get('/api/colors/Workflow')
       expect(getDeletedRes.status).toBe(404)
+    })
+
+    it('should keep both records intact when a rename conflicts, then accept a free name', async () => {
+      await request(app).post('/api/colors').send({ name: 'Draft', hex: '#aabbcc' }).expect(201)
+
+      await request(app).put('/api/colors/Draft').send({ name: 'Red', hex: '#000000' }).expect(409)
+      expect((await request(app).get('/api/colors/Draft')).body).toEqual({ name: 'Draft', hex: '#aabbcc' })
+      expect((await request(app).get('/api/colors/Red')).body).toEqual({ name: 'Red', hex: '#e74c3c' })
+
+      await request(app).put('/api/colors/Draft').send({ name: 'Final' }).expect(200)
+      await request(app).get('/api/colors/Draft').expect(404)
+      expect((await request(app).get('/api/colors/Final')).body).toEqual({ name: 'Final', hex: '#aabbcc' })
     })
   })
 })

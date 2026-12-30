@@ -18,6 +18,8 @@ const en: Dict = {
   changeColor: 'Change background to',
   add: '+ Add color',
   loading: 'Loading colors...',
+  empty: 'No colors yet. Add the first one.',
+  retry: 'Retry',
   remove: 'Remove color',
   edit: 'Edit color',
   confirmTitle: 'Delete color?',
@@ -167,10 +169,131 @@ describe('Frontend Unit Tests', () => {
       expect(screen.getByRole('link', { name: 'Learn React' })).toHaveTextContent('Learn React')
     })
 
-    test('shows loading text when colors array is empty', async () => {
-      mockFetch.mockResolvedValueOnce(mockList([]))
+    test('shows loading only until the list arrives', async () => {
+      let resolve: (value: unknown) => void = () => {}
+      mockFetch.mockReturnValueOnce(new Promise((r) => (resolve = r)))
       render(<App />)
-      await waitFor(() => expect(screen.getByText('Loading colors...')).toBeInTheDocument())
+      expect(screen.getByText('Loading colors...')).toBeInTheDocument()
+      expect(screen.queryByText('No colors yet. Add the first one.')).not.toBeInTheDocument()
+
+      await act(async () => resolve(mockList()))
+      expect(screen.queryByText('Loading colors...')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Change background to Red' })).toBeInTheDocument()
+    })
+
+    test('a failed load offers Retry, which clears the error once it succeeds', async () => {
+      mockFetch.mockResolvedValueOnce({ ok: false, status: 503 })
+      render(<App />)
+      const retry = await screen.findByRole('button', { name: 'Retry' })
+      expect(screen.getByRole('alert')).toHaveTextContent('Failed to load colors')
+      expect(screen.queryByText('Loading colors...')).not.toBeInTheDocument()
+      expect(screen.queryByText('No colors yet. Add the first one.')).not.toBeInTheDocument()
+
+      let resolve: (value: unknown) => void = () => {}
+      mockFetch.mockReturnValueOnce(new Promise((r) => (resolve = r)))
+      fireEvent.click(retry)
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.getByText('Loading colors...')).toBeInTheDocument()
+
+      await act(async () => resolve(mockList()))
+      expect(screen.getByRole('button', { name: 'Change background to Red' })).toBeInTheDocument()
+      expect(screen.queryByText('Loading colors...')).not.toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    test('a retry that fails again shows the error and Retry again', async () => {
+      mockFetch.mockResolvedValue({ ok: false, status: 503 })
+      render(<App />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+      expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument()
+      expect(screen.getByRole('alert')).toHaveTextContent('Failed to load colors')
+    })
+
+    test('an error about one color does not offer Retry', async () => {
+      mockFetch.mockResolvedValueOnce(mockList()).mockResolvedValueOnce({ ok: false, status: 500 })
+      render(<App />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Change background to Red' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load color: Red')
+      expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
+    })
+
+    test('adding a color after a failed load clears the error', async () => {
+      mockFetch.mockResolvedValueOnce({ ok: false, status: 503 })
+      render(<App />)
+      await screen.findByRole('button', { name: 'Retry' })
+
+      const ocean = { name: 'Ocean', hex: '#0077be' }
+      mockFetch
+        .mockResolvedValueOnce({ ok: true, status: 201, json: async () => ocean })
+        .mockResolvedValueOnce(mockList([ocean]))
+      fireEvent.click(screen.getByRole('button', { name: '+ Add color' }))
+      fireEvent.change(screen.getByPlaceholderText('e.g. Ocean'), { target: { value: 'Ocean' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add color' }))
+
+      expect(await screen.findByRole('button', { name: 'Change background to Ocean' })).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
+
+    describe('adding a color around a list request', () => {
+      const ocean = { name: 'Ocean', hex: '#0077be' }
+      const submitOcean = () => {
+        fireEvent.click(screen.getByRole('button', { name: '+ Add color' }))
+        fireEvent.change(screen.getByPlaceholderText('e.g. Ocean'), { target: { value: 'Ocean' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Add color' }))
+      }
+      const created = { ok: true, status: 201, json: async () => ocean }
+
+      test.each([
+        ['a late list', () => mockList()],
+        ['a late failure', () => ({ ok: false, status: 503 })]
+      ])('%s does not undo the added color', async (_case, late) => {
+        let resolve: (value: unknown) => void = () => {}
+        mockFetch
+          .mockReturnValueOnce(new Promise((r) => (resolve = r)))
+          .mockResolvedValueOnce(created)
+          .mockResolvedValueOnce(mockList([ocean]))
+        const { container } = render(<App />)
+        submitOcean()
+        await screen.findByRole('button', { name: 'Change background to Ocean' })
+
+        await act(async () => resolve(late()))
+        expect(screen.getByRole('button', { name: 'Change background to Ocean' })).toHaveAttribute(
+          'aria-pressed',
+          'true'
+        )
+        expect(container.querySelector('.App-header')).toHaveStyle('background-color: rgb(0, 119, 190)')
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      })
+
+      test('a list that already has the new color does not show it twice', async () => {
+        let resolveFirst: (value: unknown) => void = () => {}
+        let resolveReload: (value: unknown) => void = () => {}
+        mockFetch
+          .mockReturnValueOnce(new Promise((r) => (resolveFirst = r)))
+          .mockResolvedValueOnce(created)
+          .mockReturnValueOnce(new Promise((r) => (resolveReload = r)))
+        render(<App />)
+        submitOcean()
+        await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(3))
+
+        await act(async () => resolveFirst(mockList([ocean, { name: 'Red', hex: '#e74c3c' }])))
+        await act(async () => resolveReload({ ok: false, status: 503 }))
+        expect(screen.getAllByRole('button', { name: 'Change background to Ocean' })).toHaveLength(1)
+      })
+
+      test('a failed reload after adding keeps the known colors and shows the new one', async () => {
+        mockFetch
+          .mockResolvedValueOnce(mockList())
+          .mockResolvedValueOnce(created)
+          .mockResolvedValueOnce({ ok: false, status: 503, json: async () => ({ error: 'Database unavailable' }) })
+        render(<App />)
+        await screen.findByRole('button', { name: 'Change background to Red' })
+        submitOcean()
+
+        expect(await screen.findByRole('button', { name: 'Change background to Ocean' })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Change background to Red' })).toBeInTheDocument()
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      })
     })
 
     test('shows add-color button even when colors are empty', async () => {
@@ -282,12 +405,12 @@ describe('Frontend Unit Tests', () => {
     })
 
     test('text color on light background is dark', async () => {
-      // #ffffff → luminance 1 → '#111111'
+      // #ffffff → luminance 1 → '#000000'
       mockFetch.mockResolvedValueOnce(mockList([{ name: 'White', hex: '#ffffff' }]))
       const { container } = render(<App />)
       await screen.findByRole('button', { name: 'Change background to White' })
       await waitFor(() => {
-        expect(container.querySelector('.App-header')).toHaveStyle('color: #111111')
+        expect(container.querySelector('.App-header')).toHaveStyle('color: #000000')
       })
     })
 
@@ -420,7 +543,8 @@ describe('Frontend Unit Tests', () => {
       const { container } = render(<App />)
       await new Promise((r) => setTimeout(r, 60))
       expect(container.querySelector('.App-header')).toHaveStyle('background-color: rgb(26, 188, 156)')
-      expect(screen.getByText('Loading colors...')).toBeInTheDocument()
+      expect(screen.getByText('No colors yet. Add the first one.')).toBeInTheDocument()
+      expect(screen.queryByText('Loading colors...')).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /change background/i })).not.toBeInTheDocument()
     })
 
@@ -479,22 +603,10 @@ describe('Frontend Unit Tests', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
-    test('link color is light (#cfe8ff) on dark background', async () => {
-      mockFetch.mockResolvedValueOnce(mockList([{ name: 'Black', hex: '#000000' }]))
+    test('the link uses the header text color, the one that is always readable', async () => {
       render(<App />)
-      await screen.findByRole('button', { name: 'Change background to Black' })
-      await waitFor(() => {
-        expect(screen.getByRole('link', { name: 'Learn React' })).toHaveStyle('color: #cfe8ff')
-      })
-    })
-
-    test('link color is dark (#003366) on light background', async () => {
-      mockFetch.mockResolvedValueOnce(mockList([{ name: 'White', hex: '#ffffff' }]))
-      render(<App />)
-      await screen.findByRole('button', { name: 'Change background to White' })
-      await waitFor(() => {
-        expect(screen.getByRole('link', { name: 'Learn React' })).toHaveStyle('color: #003366')
-      })
+      await screen.findByText('No colors yet. Add the first one.')
+      expect(screen.getByRole('link', { name: 'Learn React' }).style.color).toBe('')
     })
 
     test('picker onCancel does nothing when saving=true', async () => {
@@ -566,18 +678,12 @@ describe('Frontend Unit Tests', () => {
       expect(screen.getByText('"Turquoise" already exists')).toBeInTheDocument()
     })
 
-    test('colors.length === 0 shows loading text', async () => {
-      mockFetch.mockResolvedValueOnce(mockList([]))
-      render(<App />)
-      await waitFor(() => expect(screen.getByText('Loading colors...')).toBeInTheDocument())
-      expect(screen.queryByRole('button', { name: /change background/i })).not.toBeInTheDocument()
-    })
-
-    test('colors.length > 0 does NOT show loading text', async () => {
+    test('a non-empty list shows neither the loading nor the empty message', async () => {
       mockFetch.mockResolvedValueOnce(mockList())
       render(<App />)
       await screen.findByRole('button', { name: 'Change background to Turquoise' })
       expect(screen.queryByText('Loading colors...')).not.toBeInTheDocument()
+      expect(screen.queryByText('No colors yet. Add the first one.')).not.toBeInTheDocument()
     })
 
     // ── handleAddColor ─────────────────────────────────────────────────────

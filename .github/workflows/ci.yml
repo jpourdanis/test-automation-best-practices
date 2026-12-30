@@ -28,6 +28,8 @@ env:
   NYC_OUTPUT_DIR: .nyc_output
   K6_LOG_LEVEL: debug
   # Set vars.PRODUCTION_URL without a trailing slash; k6 scripts strip trailing slashes on their end.
+  # Optional. When set, @jira: tags on BDD scenarios link to this tracker in Allure.
+  JIRA_BASE_URL: ${{ vars.JIRA_BASE_URL }}
   PRODUCTION_URL: ${{ vars.PRODUCTION_URL || 'https://test-automation-best-practices.vercel.app' }}
 
 jobs:
@@ -203,6 +205,9 @@ jobs:
 
       - name: Run Frontend Unit Tests
         run: npm run test:unit
+
+      - name: Self-test - the coverage gate must reject low and missing coverage
+        run: npm run test:scripts
 
       - name: Upload Frontend Unit Test Allure Results
         if: always()
@@ -594,6 +599,9 @@ jobs:
       - name: Check the committed OpenAPI spec is up to date
         run: npm run contract:openapi:check
 
+      - name: Check the generated API types are up to date
+        run: npm run contract:client:check
+
       - name: Prepare the base branch OpenAPI spec
         if: github.event_name == 'pull_request'
         env:
@@ -628,7 +636,9 @@ jobs:
           review: false # never upload specs to a third party
 
   # ==========================================
-  # 2a. NON-SHARDED TESTS (API, BDD, Visual, etc.)
+  # 2a. NON-SHARDED TESTS (BDD, Firefox and WebKit, Visual)
+  # The shards run every other spec on Chrome, the API suite included. Running
+  # one here again would show up in Allure as a retry.
   # ==========================================
   tests-misc:
     name: UI & Integration Tests (Misc)
@@ -649,23 +659,17 @@ jobs:
       - name: Start web service (Docker Compose)
         run: docker compose up -d --build --wait web api mongo
 
-      # Runs fast API tests first; failures here indicate backend issues
-      - name: Run API tests
-        id: api-tests
-        continue-on-error: true
-        run: npm run test:api
-
       # Runs Behavior-Driven Development (Cucumber) tests
       - name: Run BDD tests
         id: bdd-tests
         continue-on-error: true
         run: npm run test:bdd
 
-      # Runs tests across Chromium, Firefox, and WebKit to ensure comprehensive compatibility
+      # Firefox and WebKit only: the shards already run this spec on Chrome
       - name: Run cross-browser compatibility tests
         id: cross-browser-tests
         continue-on-error: true
-        run: npm run test:cross-browser
+        run: npm run test:cross-browser -- --project=Firefox --project=WebKit
 
       # Executes visual regression checks inside a Docker container for identical pixel rendering
       - name: Run Playwright in Docker Compose for visual regression
@@ -726,7 +730,7 @@ jobs:
 
       # Aborts the pipeline at the end if any of the preceding step sets failed
       - name: Fail pipeline if misc tests failed
-        if: always() && (steps.api-tests.outcome == 'failure' || steps.bdd-tests.outcome == 'failure' || steps.cross-browser-tests.outcome == 'failure' || steps.visual-tests.outcome == 'failure')
+        if: always() && (steps.bdd-tests.outcome == 'failure' || steps.cross-browser-tests.outcome == 'failure' || steps.visual-tests.outcome == 'failure')
         run: exit 1
 
   # ==========================================
@@ -804,9 +808,11 @@ jobs:
 
       # Executes precisely the assigned fraction (shard) of the test suite (skipping visual tests)
       - name: Run sharded e2e tests
+        env:
+          PLAYWRIGHT_BLOB: "true"
         run: |
           mkdir -p $NYC_OUTPUT_DIR
-          npx playwright test '^(?!.*visual\.spec\.ts).*\.spec\.ts$' --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }} --reporter=blob,allure-playwright
+          npx playwright test '^(?!.*visual\.spec\.ts).*\.spec\.ts$' --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
 
       # List coverage summary for visibility
       - name: Coverage Summary (Shard ${{ matrix.shardIndex }})
@@ -880,6 +886,9 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Self-test - the smoke test must reject a broken API
+        run: npm run test:perf:api:selftest
+
       # Executes k6 smoke tests against the API
       - name: Run API Performance Test
         run: |
@@ -925,7 +934,7 @@ jobs:
       - name: Run UI Performance Test
         env:
           K6_BROWSER_ENABLED: "true"
-          TEST_TYPE: "smoke"
+          TEST_TYPE: "smoke-ui"
         # dbus-run-session creates a virtual bus just for this test, allowing safe teardown
         run: |
           mkdir -p allure-results
@@ -1241,35 +1250,25 @@ jobs:
           name: playwright-merged-html-report
           path: playwright-report
 
-      # Downloads coverage data from all test jobs and merges into .nyc_output
+      # Keeps one folder per job, so the gate below can tell which input is missing
       - name: Download all coverage data
         continue-on-error: true
         uses: actions/download-artifact@v8
         with:
-          path: ${{ env.NYC_OUTPUT_DIR }}
+          path: coverage-inputs
           pattern: nyc-output-*
-          merge-multiple: true
 
       # Generates unified lcov report from merged coverage data
       - name: Generate merged code coverage
         run: |
-          mkdir -p $NYC_OUTPUT_DIR
+          mkdir -p $NYC_OUTPUT_DIR coverage-inputs
+          find coverage-inputs -name '*.json' -exec cp {} $NYC_OUTPUT_DIR/ \;
           if [ "$(ls -A $NYC_OUTPUT_DIR)" ]; then
             npx nyc report --temp-dir=$NYC_OUTPUT_DIR --reporter=lcovonly
           else
             echo "No coverage data found in $NYC_OUTPUT_DIR. Creating empty lcov.info."
             mkdir -p coverage
             touch coverage/lcov.info
-          fi
-
-      # Fails the pipeline if code coverage drops below 80%
-      - name: Enforce 80% Code Coverage Gate
-        continue-on-error: true
-        run: |
-          if [ -f "coverage/lcov.info" ] && [ -s "coverage/lcov.info" ]; then
-            npm run coverage:check
-          else
-            echo "Skipping coverage check: lcov.info is missing or empty."
           fi
 
       - name: Upload merged coverage (for Sonar)
@@ -1311,6 +1310,15 @@ jobs:
           publish_branch: gh-pages
           publish_dir: allure-history
           force_orphan: true
+
+      # Last, so the reports are published even when it fails. The deployment
+      # needs this job, so a failure here blocks it.
+      - name: Enforce 80% Code Coverage Gate
+        if: ${{ !cancelled() }}
+        run: >-
+          node scripts/check-coverage.mjs coverage-inputs
+          nyc-output-backend-unit nyc-output-backend-int nyc-output-frontend-unit nyc-output-misc
+          nyc-output-shard-1 nyc-output-shard-2 nyc-output-shard-3 nyc-output-shard-4
 
   # ==========================================
   # 4. PRODUCTION DEPLOYMENT

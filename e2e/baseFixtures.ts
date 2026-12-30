@@ -1,7 +1,7 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
-import { test as baseTest } from '@playwright/test'
-import { generateUUID } from './helper'
+import { test as baseTest } from 'playwright-bdd'
+import { deleteColors, generateUUID } from './helper'
 import { HomePage } from './pages/HomePage'
 import * as allure from 'allure-js-commons'
 
@@ -24,12 +24,25 @@ const istanbulCLIOutput = path.join(process.cwd(), '.nyc_output')
 
 /**
  * Extended Playwright test fixture that adds code coverage collection
- * This adds Istanbul coverage support to all tests using this fixture
+ * This adds Istanbul coverage support to all tests using this fixture.
+ * It extends playwright-bdd's test, itself Playwright's test plus BDD support, so
+ * specs and generated Gherkin scenarios share the same fixtures.
  */
-export const test = baseTest.extend<{ homePage: HomePage; allureBddMapper: void }>({
+export const test = baseTest.extend<{
+  homePage: HomePage
+  allureBddMapper: void
+  /** Registers a color name for deletion after the test. Call it before the name can exist. */
+  trackColor: (name: string) => void
+}>({
   // Automatically instantiate Page Objects
   homePage: async ({ page }, use) => {
     await use(new HomePage(page))
+  },
+
+  trackColor: async ({ request }, use) => {
+    const names = new Set<string>()
+    await use((name) => names.add(name))
+    await deleteColors(request, names)
   },
 
   // Decorate the default page fixture to include comprehensive logging
@@ -76,20 +89,18 @@ export const test = baseTest.extend<{ homePage: HomePage; allureBddMapper: void 
     async ({}, use, testInfo) => {
       // 2. Loop through all Gherkin tags applied to the current Scenario
       for (const tag of testInfo.tags) {
-        const cleanTag = tag.replace('@', '') // Remove the '@' symbol
+        const [key, ...rest] = tag.replace('@', '').split(':')
+        const value = rest.join(':')
 
         // 3. Map tags to Allure APIs
-        if (cleanTag.startsWith('epic:')) allure.epic(cleanTag.split(':')[1].replace(/_/g, ' '))
-        if (cleanTag.startsWith('feature:')) allure.feature(cleanTag.split(':')[1].replace(/_/g, ' '))
-        if (cleanTag.startsWith('story:')) allure.story(cleanTag.split(':')[1].replace(/_/g, ' '))
-        if (cleanTag.startsWith('severity:')) allure.severity(cleanTag.split(':')[1])
+        if (key === 'epic') await allure.epic(value.replace(/_/g, ' '))
+        if (key === 'feature') await allure.feature(value.replace(/_/g, ' '))
+        if (key === 'story') await allure.story(value.replace(/_/g, ' '))
+        if (key === 'severity') await allure.severity(value)
 
         // Bonus: Turn Jira tags into clickable links in the Allure report!
-        if (cleanTag.startsWith('jira:')) {
-          const issueId = cleanTag.split(':')[1]
-          // Just pass the ID! Playwright config handles the URL formatting.
-          allure.issue(issueId)
-        }
+        // Without a tracker the link would lead nowhere, so the ID stays a plain tag.
+        if (key === 'jira' && process.env.JIRA_BASE_URL) await allure.issue(value)
       }
 
       await use() // Continue with the test execution

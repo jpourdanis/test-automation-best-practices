@@ -184,15 +184,15 @@ export default function App() {
 
           {/* Learn React link */}
           <TouchableOpacity onPress={() => Linking.openURL('https://reactjs.org')} accessibilityRole='link'>
-            <Text style={[styles.link, { color: isDark ? '#cfe8ff' : '#003366' }]}>{t('learnReact')}</Text>
+            <Text style={[styles.link, { color: textColor }]}>{t('learnReact')}</Text>
           </TouchableOpacity>
 
           {/* Color chips */}
           <View style={styles.chipsSection}>
             {loading && <ActivityIndicator color={textColor} style={{ marginVertical: 16 }} />}
 
-            {!loading && colors.length === 0 && (
-              <Text style={[styles.emptyText, { color: textColor }]}>{t('loading')}</Text>
+            {!loading && !error && colors.length === 0 && (
+              <Text style={[styles.emptyText, { color: textColor }]}>{t('empty')}</Text>
             )}
 
             {colors.length > 0 && (

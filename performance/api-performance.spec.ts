@@ -60,32 +60,42 @@ export default function apiPerformanceTest() {
     }
   }
 
+  const colorUrl = `${API_URL}/api/colors/${encodeURIComponent(newColorName)}`
+  const send = (method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload: string | null = null) => {
+    const response = http.request(method, url, payload, requestParams)
+    console.log(`[API Request] ${method} ${url} - Payload: ${payload ?? 'None'}`)
+    console.log(`[API Response] ${method} ${url} - Status: ${response.status} - Body: ${response.body}`)
+    return response
+  }
+  // An error page is not JSON: count that as a failed check, not as a crashed iteration.
+  const field = (r: { json: (selector?: string) => unknown }, selector?: string) => {
+    try {
+      return selector === undefined ? r.json() : r.json(selector)
+    } catch {
+      return undefined
+    }
+  }
+
   // GET /api/colors is not rate-limited — safe to call every iteration
+  let listed = false
   group('Catalog Browsing', function () {
-    const listResponse = http.get(`${API_URL}/api/colors`)
-    console.log(`[API Request] GET ${API_URL}/api/colors - Payload: None`)
-    console.log(
-      `[API Response] GET ${API_URL}/api/colors - Status: ${listResponse.status} - Body: ${listResponse.body}`
-    )
-    check(listResponse, {
+    listed = check(send('GET', `${API_URL}/api/colors`), {
       'List colors status is 200': (r) => r.status === 200,
-      'Response is an array': (r) => Array.isArray(r.json()),
-      'Contains at least one color': (r) => (r.json() as any[]).length > 0
+      'Response is a non-empty array': (r) => {
+        const body = field(r)
+        return Array.isArray(body) && body.length > 0
+      }
     })
   })
 
   // POST /api/colors is rate-limited: 100 requests per 15 min per IP.
   // The sleep at the end of each iteration keeps per-VU throughput well below that ceiling.
   group('Color Management', function () {
-    const createResponse = http.post(`${API_URL}/api/colors`, colorPayload, requestParams)
-    console.log(`[API Request] POST ${API_URL}/api/colors - Payload: ${colorPayload}`)
-    console.log(
-      `[API Response] POST ${API_URL}/api/colors - Status: ${createResponse.status} - Body: ${createResponse.body}`
-    )
+    const createResponse = send('POST', `${API_URL}/api/colors`, colorPayload)
 
     if (createResponse.status === 429) {
       rateLimitedRequests.add(1)
-      successfulActionsRate.add(0)
+      successfulActionsRate.add(false)
       console.warn(
         `[Rate Limit] POST /api/colors was rate-limited (429). Backing off for ${testConfig.sleepMin || 10}s...`
       )
@@ -93,59 +103,43 @@ export default function apiPerformanceTest() {
       return
     }
 
-    const colorCreated = check(createResponse, {
-      'Color creation status is 201': (r) => r.status === 201
+    const created = check(createResponse, {
+      'Color creation status is 201': (r) => r.status === 201,
+      'Created hex matches': (r) => field(r, 'hex') === newColorHex
     })
 
-    if (colorCreated) {
-      successfulActionsRate.add(1)
-      successfulActionsCount.add(1)
-
-      // Read the color back
-      const getResponse = http.get(`${API_URL}/api/colors/${newColorName}`)
-      console.log(`[API Request] GET ${API_URL}/api/colors/${newColorName} - Payload: None`)
-      console.log(
-        `[API Response] GET ${API_URL}/api/colors/${newColorName} - Status: ${getResponse.status} - Body: ${getResponse.body}`
-      )
-      check(getResponse, {
-        'Retrieve color status is 200': (r) => r.status === 200,
-        'Retrieved correct hex': (r) => r.json('hex') === newColorHex
-      })
-
-      // Update the hex value — PUT is not rate-limited
-      const updatedHex =
-        '#' +
-        Math.floor(Math.random() * 16777215)
-          .toString(16)
-          .padStart(6, '0')
-      const putResponse = http.put(
-        `${API_URL}/api/colors/${newColorName}`,
-        JSON.stringify({ hex: updatedHex }),
-        requestParams
-      )
-      console.log(
-        `[API Request] PUT ${API_URL}/api/colors/${newColorName} - Payload: ${JSON.stringify({ hex: updatedHex })}`
-      )
-      console.log(
-        `[API Response] PUT ${API_URL}/api/colors/${newColorName} - Status: ${putResponse.status} - Body: ${putResponse.body}`
-      )
-      check(putResponse, {
-        'Update color status is 200': (r) => r.status === 200,
-        'Updated hex matches': (r) => r.json('hex') === updatedHex
-      })
-
-      // Cleanup via Delete
-      const delResponse = http.del(`${API_URL}/api/colors/${newColorName}`)
-      console.log(`[API Request] DELETE ${API_URL}/api/colors/${newColorName} - Payload: None`)
-      console.log(
-        `[API Response] DELETE ${API_URL}/api/colors/${newColorName} - Status: ${delResponse.status} - Body: ${delResponse.body}`
-      )
-      check(delResponse, {
-        'Delete color status is 200': (r) => r.status === 200
-      })
-    } else {
-      successfulActionsRate.add(0)
+    // The name belongs to a color this iteration did not create, so leave it alone.
+    if (createResponse.status === 409) {
+      successfulActionsRate.add(false)
+      return
     }
+
+    // After any other failure every step still runs: the report shows all of them,
+    // and the DELETE cleans up a color that was saved although the reply was an error.
+    const retrieved = check(send('GET', colorUrl), {
+      'Retrieve color status is 200': (r) => r.status === 200,
+      'Retrieved correct hex': (r) => field(r, 'hex') === newColorHex
+    })
+
+    // Update the hex value — PUT is not rate-limited
+    const updatedHex =
+      '#' +
+      Math.floor(Math.random() * 16777215)
+        .toString(16)
+        .padStart(6, '0')
+    const updated = check(send('PUT', colorUrl, JSON.stringify({ hex: updatedHex })), {
+      'Update color status is 200': (r) => r.status === 200,
+      'Updated hex matches': (r) => field(r, 'hex') === updatedHex
+    })
+
+    const deleted = check(send('DELETE', colorUrl), {
+      'Delete color status is 200': (r) => r.status === 200
+    })
+
+    // One user action is the whole cycle: it succeeds only if every step did.
+    const succeeded = listed && created && retrieved && updated && deleted
+    successfulActionsRate.add(succeeded)
+    if (succeeded) successfulActionsCount.add(1)
   })
 
   // Production configs set sleepMin/sleepMax to stay within the 100 POST/15 min rate limit.

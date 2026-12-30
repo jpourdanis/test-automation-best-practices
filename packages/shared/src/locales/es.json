@@ -12,6 +12,8 @@
   "changeColor": "Cambiar el fondo a",
   "add": "+ Añadir color",
   "loading": "Cargando colores...",
+  "empty": "Todavía no hay colores. Añade el primero.",
+  "retry": "Reintentar",
   "remove": "Eliminar color",
   "confirmTitle": "¿Eliminar color?",
   "confirmBody": "¿Seguro que quieres eliminar <b>{{name}}</b>? Esta acción no se puede deshacer.",

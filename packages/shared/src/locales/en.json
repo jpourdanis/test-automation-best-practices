@@ -12,6 +12,8 @@
   "changeColor": "Change background to",
   "add": "+ Add color",
   "loading": "Loading colors...",
+  "empty": "No colors yet. Add the first one.",
+  "retry": "Retry",
   "remove": "Remove color",
   "confirmTitle": "Delete color?",
   "confirmBody": "Are you sure you want to delete <b>{{name}}</b>? This cannot be undone.",

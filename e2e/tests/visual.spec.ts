@@ -27,6 +27,11 @@ import percySnapshot from '@percy/playwright'
 // Viewport definitions
 // ---------------------------------------------------------------------------
 
+// An absolute limit: a missing button changes about 300 pixels, which a percentage of
+// a large page would hide. The baselines come from the same Docker image as the test
+// run, so there is no font or anti-aliasing noise to allow for.
+const MAX_DIFF_PIXELS = 100
+
 // Default-state snapshots: one per viewport, taken before any interaction.
 const snapshotViewports = [
   { label: 'desktop', width: 1280, height: 720, snapshot: 'home.png' },
@@ -56,26 +61,24 @@ for (const vp of snapshotViewports) {
      * the stored baseline. The animated React logo is masked to prevent
      * non-deterministic pixel diffs from its CSS spin animation.
      */
-    test('homepage should match snapshot', async ({ page }, testInfo) => {
+    test('homepage should match snapshot', async ({ homePage, page }, testInfo) => {
       test.skip(testInfo.project.name === 'percy', 'Skipping local snapshots during Percy run')
-      await page.goto('/')
+      await homePage.goto()
 
-      // Wait for the initial colors fetch so the background is set from the API,
-      // not just the React default (#1abc9c). waitForSelector('header') only
-      // confirms the element exists — it does not guarantee the API has responded.
-      await page.waitForResponse(
-        (resp) => resp.url().includes('/api/colors') && !resp.url().includes('/api/colors/') && resp.status() === 200
-      )
-
-      // Allow the 260ms CSS background-color transition (defined in App.css) to
-      // complete before capturing the screenshot to avoid mid-transition frames.
-      await page.waitForTimeout(300)
+      // Wait for the rendered result, not for the response or a fixed time: every
+      // chip is there, and the background has finished its transition to Red, the
+      // first seed color.
+      await expect(homePage.redBtn).toBeVisible()
+      await expect(homePage.turquoiseBtn).toBeVisible()
+      await expect(homePage.yellowBtn).toBeVisible()
+      await expect(homePage.header).toHaveCSS('background-color', 'rgb(231, 76, 60)')
 
       const screenshot = await page.screenshot({
         fullPage: true,
+        animations: 'disabled',
         mask: [page.locator('.App-logo')]
       })
-      expect(screenshot).toMatchSnapshot(vp.snapshot, { maxDiffPixelRatio: 0.05 })
+      expect(screenshot).toMatchSnapshot(vp.snapshot, { maxDiffPixels: MAX_DIFF_PIXELS })
     })
   })
 }
@@ -119,9 +122,10 @@ for (const vp of responsiveViewports) {
 
       const screenshot = await page.screenshot({
         fullPage: true,
+        animations: 'disabled',
         mask: [page.locator('.App-logo')]
       })
-      expect(screenshot).toMatchSnapshot(vp.snapshot, { maxDiffPixelRatio: 0.05 })
+      expect(screenshot).toMatchSnapshot(vp.snapshot, { maxDiffPixels: MAX_DIFF_PIXELS })
     })
   })
 }

@@ -38,26 +38,27 @@
   margin: 0.4em 0 0.2em;
 }
 
-.App-header p {
+.App-header p,
+.btn-group-colors > output {
   margin: 0.2em 0 0.8em;
-  opacity: 0.85;
 }
 
 .App-link {
-  text-decoration: none;
+  /* The text color is the only one sure to be readable on every background. */
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
   font-weight: 500;
-  transition: color 200ms ease;
 }
 
 .App-link:hover {
-  text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
 .current-color {
   font-variant-numeric: tabular-nums;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace;
   font-size: 0.7em;
-  opacity: 0.85;
   margin: 0.5em 0 0.8em;
   letter-spacing: 0.02em;
 }
@@ -173,17 +174,26 @@
   font-size: 0.9rem;
   border-radius: 6px;
   cursor: pointer;
-  background-color: rgb(255 255 255 / 14%);
-  border: 1px dashed rgb(255 255 255 / 55%);
+  background-color: transparent;
+  border: 1px dashed currentcolor;
   color: inherit;
-  transition:
-    transform 120ms ease,
-    background-color 200ms ease;
+  transition: transform 120ms ease;
 }
 
 .btn-group-colors > .btn-add:hover {
-  background-color: rgb(255 255 255 / 22%);
+  border-style: solid;
   transform: translateY(-1px);
+}
+
+.btn-retry {
+  font: inherit;
+  margin-left: 12px;
+  padding: 4px 12px;
+  border: 1px solid currentcolor;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
 }
 
 .error-message {
@@ -677,6 +687,8 @@
 
 /* Confirm dialog */
 .confirm-card {
+  /* Above .picker-backdrop-dismiss */
+  position: relative;
   background: #fff;
   color: #111;
   width: min(420px, 100%);
@@ -695,7 +707,6 @@
     padding: 22px 18px;
     border-radius: 18px 18px 0 0;
     animation: sheetUp 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
-    position: relative;
   }
 
   .confirm-card::before {
@@ -758,5 +769,15 @@
   .confirm-card .picker-actions > button {
     flex: 1 1 0;
     min-height: 44px;
+  }
+}
+
+/* Last, so it wins over every animation and transition above. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

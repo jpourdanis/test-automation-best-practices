@@ -120,13 +120,36 @@ describe('colorUtils', () => {
     })
 
     it('returns dark on light colors', () => {
-      expect(readableOn('#ffffff')).toBe('#111111')
-      expect(readableOn('#00ff00')).toBe('#111111')
-      expect(readableOn('#ffff00')).toBe('#111111')
+      expect(readableOn('#ffffff')).toBe('#000000')
+      expect(readableOn('#00ff00')).toBe('#000000')
+      expect(readableOn('#ffff00')).toBe('#000000')
+    })
+
+    it('reaches the WCAG AA contrast of 4.5:1 on every background', () => {
+      const luminance = (hex: string) => {
+        const [r, g, b] = hexToRgb(hex)!.map((v) => {
+          const c = v / 255
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const contrast = (a: string, b: string) => {
+        const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y)
+        return (light + 0.05) / (dark + 0.05)
+      }
+
+      const failing: string[] = []
+      for (let r = 0; r <= 255; r += 5)
+        for (let g = 0; g <= 255; g += 5)
+          for (let b = 0; b <= 255; b += 5) {
+            const background = rgbToHex(r, g, b)
+            if (contrast(background, readableOn(background)) < 4.5) failing.push(background)
+          }
+      expect(failing).toEqual([])
     })
 
     it('handles invalid colors gracefully', () => {
-      expect(readableOn('invalid')).toBe('#111111')
+      expect(readableOn('invalid')).toBe('#000000')
     })
   })
 })

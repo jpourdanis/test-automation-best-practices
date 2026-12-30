@@ -27,7 +27,8 @@ const LUMINANCE_CONSTANTS = {
   WEIGHT_G: 0.7152,
   WEIGHT_B: 0.0722,
   READABLE_THRESHOLD: 0.179,
-  DARK_TEXT: '#111111',
+  // Pure black: with white as the alternative, every background reaches 4.5:1 (WCAG AA).
+  DARK_TEXT: '#000000',
   LIGHT_TEXT: '#ffffff'
 } as const
 
@@ -153,7 +154,7 @@ export function rgbToHsl(r: number, g: number, b: number): HSL {
 /**
  * Determines whether black or white text is more readable on a given background color.
  * @param hex Background color in hex format
- * @returns Hex code for white or near-black text based on luminance.
+ * @returns Hex code for white or black text based on luminance.
  */
 export function readableOn(hex: string): string {
   const rgb = hexToRgb(hex)

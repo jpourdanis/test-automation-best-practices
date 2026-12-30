@@ -98,7 +98,7 @@ test.describe('Edge cases and error handling', () => {
     // Mock 500 error for initial colors fetch
     await page.route('/api/colors', (route) => route.fulfill({ status: 500 }))
     await page.goto('/')
-    await expect(page.locator('.error-message')).toHaveText('Failed to load colors')
+    await expect(page.locator('.error-message')).toContainText('Failed to load colors')
   })
 
   test('handle initial fetch with empty data', async ({ page }) => {
@@ -111,7 +111,7 @@ test.describe('Edge cases and error handling', () => {
       })
     )
     await page.goto('/')
-    await expect(page.locator('text=Loading colors...')).toBeVisible()
+    await expect(page.getByText('No colors yet. Add the first one.')).toBeVisible()
   })
 
   test('handle color selection fetch error', async ({ page }) => {
