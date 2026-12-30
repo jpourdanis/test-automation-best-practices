@@ -985,4 +985,25 @@ describe('ColorPicker review findings', () => {
       expect(screen.getByRole('button', { name })).toHaveAttribute('type', 'button')
     }
   })
+
+  test('freezes inputs, wheel, Escape, and backdrop dismiss while saving (S2)', () => {
+    const onCancel = jest.fn()
+    const { container } = render(<ColorPicker {...makeProps({ initial, saving: true, onCancel })} />)
+
+    expect(screen.getByDisplayValue('Red')).toBeDisabled()
+    expect(screen.getByDisplayValue('#e74c3c')).toBeDisabled()
+    expect(screen.getByRole('slider', { name: 'Lightness' })).toBeDisabled()
+
+    const backdropDismiss = container.querySelector('.picker-backdrop-dismiss') as HTMLButtonElement
+    expect(backdropDismiss).toBeDisabled()
+    fireEvent.click(backdropDismiss)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onCancel).not.toHaveBeenCalled()
+
+    const canvas = container.querySelector('canvas.wheel-canvas') as HTMLCanvasElement
+    fireEvent.mouseDown(canvas, { clientX: 50, clientY: 50 })
+    fireEvent.mouseMove(window, { clientX: 120, clientY: 80 })
+    fireEvent.mouseUp(window)
+    expect(screen.getByDisplayValue('#e74c3c')).toBeInTheDocument()
+  })
 })

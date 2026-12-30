@@ -139,4 +139,77 @@ test.describe('Hybrid E2E Testing', () => {
     // The API answers 400 to a name it can never hold, which stands in for any failed delete
     await expect(deleteColors(request, ['<invalid>'])).rejects.toThrow('"<invalid>": HTTP 400')
   })
+
+  test('delayed prior color selection response does not hijack newly created active color (S3)', async ({
+    homePage,
+    page,
+    request,
+    trackColor
+  }) => {
+    const uniqueName = `Ocean ${faker.string.alphanumeric(8)}`
+    const syntheticColor = { name: uniqueName, hex: '#0077b6' }
+    trackColor(syntheticColor.name)
+
+    let releaseTurquoise!: () => void
+    const turquoiseGate = new Promise<void>((resolve) => {
+      releaseTurquoise = resolve
+    })
+    let notifyTurquoiseIntercepted!: () => void
+    const turquoiseIntercepted = new Promise<void>((resolve) => {
+      notifyTurquoiseIntercepted = resolve
+    })
+
+    await test.step('Arrange: open app and gate GET /api/colors/Turquoise', async () => {
+      await homePage.goto()
+      await page.route('**/api/colors/Turquoise', async (route) => {
+        if (route.request().method() !== 'GET') {
+          await route.fallback()
+          return
+        }
+        const upstream = await route.fetch()
+        notifyTurquoiseIntercepted()
+        await turquoiseGate
+        await route.fulfill({ response: upstream })
+      })
+    })
+
+    await test.step('Act: click Turquoise, create new color while GET is in flight, then release stale response', async () => {
+      await homePage.turquoiseBtn.click()
+      await turquoiseIntercepted
+
+      await homePage.addColorBtn.click()
+      await expect(homePage.pickerCard).toBeVisible()
+      await homePage.pickerNameInput.fill(syntheticColor.name)
+      await homePage.pickerHexInput.fill(syntheticColor.hex)
+
+      const createResponsePromise = page.waitForResponse(
+        (resp) => new URL(resp.url()).pathname === '/api/colors' && resp.request().method() === 'POST'
+      )
+      await homePage.pickerSubmitBtn.click()
+      const createResponse = await createResponsePromise
+      expect(createResponse.status()).toBe(201)
+      await expect(homePage.pickerCard).not.toBeVisible()
+
+      const delayedSelectionResponse = page.waitForResponse(
+        (resp) => new URL(resp.url()).pathname === '/api/colors/Turquoise' && resp.request().method() === 'GET'
+      )
+      releaseTurquoise()
+      expect((await delayedSelectionResponse).status()).toBe(200)
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+    })
+
+    await test.step('Assert: newly created color remains active in UI and persisted in API', async () => {
+      await expect(homePage.currentColorText).toContainText(syntheticColor.hex)
+      await expect(homePage.header).toHaveCSS('background-color', 'rgb(0, 119, 182)')
+      await expect(
+        page.getByRole('button', { name: `Change background to ${syntheticColor.name}`, exact: true })
+      ).toHaveAttribute('aria-pressed', 'true')
+      await expect(homePage.turquoiseBtn).toHaveAttribute('aria-pressed', 'false')
+
+      const detailResponse = await request.get(`/api/colors/${encodeURIComponent(syntheticColor.name)}`)
+      expect(detailResponse.status()).toBe(200)
+      expect(detailResponse.headers()['content-type']).toContain('application/json')
+      expect(await detailResponse.json()).toMatchObject(syntheticColor)
+    })
+  })
 })
