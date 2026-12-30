@@ -265,6 +265,22 @@ describe('Frontend Unit Tests', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument()
       })
 
+      test('a list that already has the new color does not show it twice', async () => {
+        let resolveFirst: (value: unknown) => void = () => {}
+        let resolveReload: (value: unknown) => void = () => {}
+        mockFetch
+          .mockReturnValueOnce(new Promise((r) => (resolveFirst = r)))
+          .mockResolvedValueOnce(created)
+          .mockReturnValueOnce(new Promise((r) => (resolveReload = r)))
+        render(<App />)
+        submitOcean()
+        await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(3))
+
+        await act(async () => resolveFirst(mockList([ocean, { name: 'Red', hex: '#e74c3c' }])))
+        await act(async () => resolveReload({ ok: false, status: 503 }))
+        expect(screen.getAllByRole('button', { name: 'Change background to Ocean' })).toHaveLength(1)
+      })
+
       test('a failed reload after adding keeps the known colors and shows the new one', async () => {
         mockFetch
           .mockResolvedValueOnce(mockList())

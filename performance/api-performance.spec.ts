@@ -108,8 +108,14 @@ export default function apiPerformanceTest() {
       'Created hex matches': (r) => field(r, 'hex') === newColorHex
     })
 
-    // Every step runs even after a failure, so the report shows all of them and
-    // the DELETE still cleans up.
+    // The name belongs to a color this iteration did not create, so leave it alone.
+    if (createResponse.status === 409) {
+      successfulActionsRate.add(false)
+      return
+    }
+
+    // After any other failure every step still runs: the report shows all of them,
+    // and the DELETE cleans up a color that was saved although the reply was an error.
     const retrieved = check(send('GET', colorUrl), {
       'Retrieve color status is 200': (r) => r.status === 200,
       'Retrieved correct hex': (r) => field(r, 'hex') === newColorHex

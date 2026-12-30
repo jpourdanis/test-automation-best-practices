@@ -15,11 +15,14 @@ const THRESHOLDS_FAILED = 99 // k6's exit code for "a threshold was crossed"
 const cases = [
   { name: 'healthy API', exit: 0, allure: 'passed' },
   { name: 'DELETE answers 500', exit: THRESHOLDS_FAILED, allure: 'failed', breaks: 'delete' },
-  { name: 'PUT answers 200 with the wrong hex', exit: THRESHOLDS_FAILED, allure: 'failed', breaks: 'update' }
+  { name: 'PUT answers 200 with the wrong hex', exit: THRESHOLDS_FAILED, allure: 'failed', breaks: 'update' },
+  { name: 'POST answers 409', exit: THRESHOLDS_FAILED, allure: 'failed', breaks: 'conflict' }
 ]
 
 const startApi = (breaks) => {
   const colors = new Map([['Red', '#e74c3c']])
+  // Writes to a color that the script was told it did not create
+  const foreignWrites = []
   const server = http.createServer(async (req, res) => {
     let raw = ''
     for await (const chunk of req) raw += chunk
@@ -36,9 +39,11 @@ const startApi = (breaks) => {
         [...colors].map(([n, hex]) => ({ name: n, hex }))
       )
     if (!name && req.method === 'POST') {
+      if (breaks === 'conflict') return send(409, { error: 'already exists' })
       colors.set(body.name, body.hex)
       return send(201, body)
     }
+    if (breaks === 'conflict' && req.method !== 'GET') foreignWrites.push(req.method)
     if (!colors.has(name)) return send(404, { error: 'Color not found' })
     if (req.method === 'PUT') {
       if (breaks === 'update') return send(200, { name, hex: colors.get(name) })
@@ -51,11 +56,11 @@ const startApi = (breaks) => {
     }
     return send(200, { name, hex: colors.get(name) })
   })
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)))
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, foreignWrites })))
 }
 
 const runSmoke = async ({ breaks }) => {
-  const server = await startApi(breaks)
+  const { server, foreignWrites } = await startApi(breaks)
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'k6-selftest-'))
   fs.mkdirSync(path.join(cwd, 'allure-results'))
   try {
@@ -71,7 +76,7 @@ const runSmoke = async ({ breaks }) => {
     const results = path.join(cwd, 'allure-results')
     const file = fs.readdirSync(results).find((name) => name.endsWith('-result.json'))
     const allure = file ? JSON.parse(fs.readFileSync(path.join(results, file), 'utf8')).status : 'no result'
-    return { exit, allure, output }
+    return { exit, allure, output, foreignWrites }
   } finally {
     server.close()
     fs.rmSync(cwd, { recursive: true, force: true })
@@ -81,9 +86,11 @@ const runSmoke = async ({ breaks }) => {
 // Each case has its own server and folder, so they can run side by side.
 const actual = await Promise.all(cases.map(runSmoke))
 cases.forEach((expected, i) => {
-  const { exit, allure, output } = actual[i]
-  const ok = exit === expected.exit && allure === expected.allure
-  console.log(`${ok ? 'ok  ' : 'FAIL'} ${expected.name}: exit ${exit}, Allure ${allure}`)
+  const { exit, allure, output, foreignWrites } = actual[i]
+  const ok = exit === expected.exit && allure === expected.allure && foreignWrites.length === 0
+  console.log(
+    `${ok ? 'ok  ' : 'FAIL'} ${expected.name}: exit ${exit}, Allure ${allure}${foreignWrites.map((m) => `, unexpected ${m}`).join('')}`
+  )
   if (!ok) {
     console.log(`     expected exit ${expected.exit}, Allure ${expected.allure}\n${output}`)
     process.exitCode = 1

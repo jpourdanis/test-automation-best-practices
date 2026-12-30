@@ -133,7 +133,7 @@ const App = () => {
       }
       const list = await fetchColors()
       loadRef.current++
-      setColors((current) => list ?? [...current, data])
+      setColors((current) => list ?? [...current.filter((c) => c.name !== data.name), data])
       setListState('loaded')
       setError(null)
       setBackgroundColor(data.hex)

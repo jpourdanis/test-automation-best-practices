@@ -3,7 +3,7 @@
 [← Back to the README](../../README.md)
 
 <p align="center">
-  <img src="mobile/mobile-demo.gif" alt="Mobile Demo Animation" />
+  <img src="../../mobile/mobile-demo.gif" alt="Mobile Demo Animation" />
 </p>
 
 ## Mobile Architecture
@@ -237,7 +237,7 @@ export class ColorPickerScreen {
 }
 ```
 
-**Test suite** — tests follow the same Arrange–Act–Assert pattern as the web suite. The `afterEach` hook calls the production API directly to delete any color created during the test, keeping the state clean without a reset/restart cycle:
+**Test suite** — tests follow the same Arrange–Act–Assert pattern as the web suite. The `afterEach` hook deletes any color created during the test through the API, and fails if it cannot. The API is the one in `EXPO_PUBLIC_API_URL`, or the live demo when that is not set:
 
 ```typescript
 // mobile/e2e/tests/colorPicker.test.ts
@@ -245,7 +245,7 @@ import { browser } from '@wdio/globals'
 import { ColorPickerScreen } from '../pageObjects/ColorPickerScreen'
 
 const screen = new ColorPickerScreen()
-const API_BASE = 'https://test-automation-best-practices.vercel.app'
+const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? 'https://test-automation-best-practices.vercel.app'
 const BUNDLE_ID = 'com.jpourdanis.colorpicker'
 const createdColors: string[] = []
 
@@ -257,7 +257,9 @@ describe('Color Picker App', () => {
   afterEach(async () => {
     // API-driven teardown — no UI interaction needed for cleanup
     for (const name of createdColors) {
-      await fetch(`${API_BASE}/api/colors/${name}`, { method: 'DELETE' }).catch(() => {})
+      const res = await fetch(`${API_BASE}/api/colors/${name}`, { method: 'DELETE' })
+      // 404: the color was never created
+      if (!res.ok && res.status !== 404) throw new Error(`Cleanup of "${name}" failed: HTTP ${res.status}`)
     }
     createdColors.length = 0
   })
