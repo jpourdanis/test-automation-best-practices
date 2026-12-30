@@ -86,6 +86,7 @@ const App = () => {
     void loadColors()
   }
 
+  // Keep <html lang> aligned with the active i18n locale on mount/reload, not only on manual dropdown changes.
   React.useEffect(() => {
     if (i18n.resolvedLanguage) {
       document.documentElement.lang = i18n.resolvedLanguage
@@ -278,6 +279,8 @@ const App = () => {
     return translated || name
   }
 
+  // Group colors by their rendered base label (case-insensitive) so we can detect collisions,
+  // e.g. seeded "Red" translated to "Rojo" in Spanish alongside a custom color literally named "Rojo".
   const labelGroups = new Map<string, Color[]>()
   for (const color of colors) {
     const key = baseLabelFor(color.name).toLowerCase()
@@ -286,6 +289,9 @@ const App = () => {
     else labelGroups.set(key, [color])
   }
 
+  // Returns the user-facing label for a color. When multiple colors share the same display label,
+  // append the hex code (and the original stored name if their hex values also match) so visible chips,
+  // ARIA labels, and delete confirmation dialogs remain unambiguous.
   const labelFor = (c: Pick<Color, 'name'> & Partial<Pick<Color, 'hex'>>): string => {
     const base = baseLabelFor(c.name)
     const group = labelGroups.get(base.toLowerCase())

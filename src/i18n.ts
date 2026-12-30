@@ -4,6 +4,8 @@ import LanguageDetector from 'i18next-browser-languagedetector'
 
 import { enTranslations, esTranslations, elTranslations } from '@color-app/shared'
 
+// Keep <html lang> in sync with i18next both after initial LanguageDetector restore (e.g. reload)
+// and on every subsequent language switch, so screen readers and browser semantics match the UI.
 const syncDocumentLang = (lng?: string) => {
   if (typeof document !== 'undefined' && lng) {
     document.documentElement.lang = lng
