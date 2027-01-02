@@ -1,0 +1,5 @@
+[NETWORK INFO] should create color via API and verify through UI: 204 GET https://test-automation-best-practices-eq9bfykzi-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] should create color via API and verify through UI: 200 GET https://test-automation-best-practices-eq9bfykzi-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] should create color via API and verify through UI: 200 POST https://vercel.live/login/validate?hostname=test-automation-best-practices-eq9bfykzi-jpourdanis-projects.vercel.app&deploymentId=dpl_DbcPLVuACkT63g4nE7cuhQxuU5Q7
+[NETWORK INFO] should create color via API and verify through UI: 204 HEAD https://test-automation-best-practices-eq9bfykzi-jpourdanis-projects.vercel.app/
+[NETWORK INFO] should create color via API and verify through UI: 200 GET https://test-automation-best-practices-eq9bfykzi-jpourdanis-projects.vercel.app/api/colors/O07X9MQu7m5EXZ6

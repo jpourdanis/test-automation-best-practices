@@ -1,0 +1,2 @@
+[API ERROR] The API rejects an update with status 409: 409 PUT http://localhost:3000/api/colors/Red
+[CONSOLE ERROR] The API rejects an update with status 409: Failed to load resource: the server responded with a status of 409 (Conflict)

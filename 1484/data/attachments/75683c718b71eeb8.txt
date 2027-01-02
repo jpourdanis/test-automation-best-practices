@@ -1,0 +1,2 @@
+[API ERROR] Background stays unchanged when fetching a specific color fails: 500 GET http://localhost:3000/api/colors/Red
+[CONSOLE ERROR] Background stays unchanged when fetching a specific color fails: Failed to load resource: the server responded with a status of 500 (Internal Server Error)

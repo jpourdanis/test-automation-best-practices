@@ -1,0 +1,35 @@
+     █ Catalog Browsing
+
+       ✓ List colors status is 200
+       ✓ Response is a non-empty array
+
+     █ Color Management
+
+       ✓ Color creation status is 201
+       ✓ Created hex matches
+       ✓ Retrieve color status is 200
+       ✓ Retrieved correct hex
+       ✓ Update color status is 200
+       ✓ Updated hex matches
+       ✓ Delete color status is 200
+
+   ✓ checks.........................: 100.00% ✓ 9        ✗ 0  
+     data_received..................: 2.0 kB  1.4 kB/s
+     data_sent......................: 801 B   563 B/s
+     group_duration.................: avg=23.29ms  min=5.16ms  med=23.29ms  max=41.41ms  p(90)=37.79ms  p(95)=39.6ms  
+     http_req_blocked...............: avg=248.25µs min=3.41µs  med=4.52µs   max=1.04ms   p(90)=736.52µs p(95)=891.83µs
+     http_req_connecting............: avg=172.3µs  min=0s      med=0s       max=718.94µs p(90)=516.91µs p(95)=617.93µs
+   ✓ http_req_duration..............: avg=9.39ms   min=2.69ms  med=8.31ms   max=20.8ms   p(90)=16.66ms  p(95)=18.73ms 
+       { expected_response:true }...: avg=9.39ms   min=2.69ms  med=8.31ms   max=20.8ms   p(90)=16.66ms  p(95)=18.73ms 
+   ✓ http_req_failed................: 0.00%   ✓ 0        ✗ 6  
+     http_req_receiving.............: avg=149.27µs min=67.13µs med=106.01µs max=403.29µs p(90)=270.96µs p(95)=337.12µs
+     http_req_sending...............: avg=113.07µs min=12.86µs med=30.08µs  max=469.85µs p(90)=295.34µs p(95)=382.59µs
+     http_req_tls_handshaking.......: avg=0s       min=0s      med=0s       max=0s       p(90)=0s       p(95)=0s      
+     http_req_waiting...............: avg=9.13ms   min=2.61ms  med=8.21ms   max=20.62ms  p(90)=16.31ms  p(95)=18.47ms 
+     http_reqs......................: 6       4.215385/s
+     iteration_duration.............: avg=1.4s     min=1.4s    med=1.4s     max=1.4s     p(90)=1.4s     p(95)=1.4s    
+     iterations.....................: 1       0.702564/s
+     successful_actions_count.......: 1       0.702564/s
+   ✓ successful_actions_rate........: 100.00% ✓ 1        ✗ 0  
+     vus............................: 1       min=1      max=1
+     vus_max........................: 1       min=1      max=1

@@ -1,0 +1,1 @@
+[NETWORK INFO] The preview follows the valid hex value #ABCDEF: 200 GET http://localhost:3000/api/colors

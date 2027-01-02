@@ -1,0 +1,1 @@
+[NETWORK INFO] pressing Enter while focused on Cancel closes confirm dialog without deleting: 200 GET http://localhost:3000/api/colors

@@ -1,0 +1,1 @@
+[NETWORK INFO] rejects renaming to another existing name: 200 GET http://localhost:3000/api/colors

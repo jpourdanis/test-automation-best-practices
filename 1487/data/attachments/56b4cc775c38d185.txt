@@ -1,0 +1,2 @@
+[NETWORK INFO] Color button remains functional after switching language: 200 GET http://localhost:3000/api/colors
+[NETWORK INFO] Color button remains functional after switching language: 200 GET http://localhost:3000/api/colors/Turquoise

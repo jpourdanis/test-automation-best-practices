@@ -1,0 +1,2 @@
+[NETWORK INFO] Add a new color and apply it as the background: 201 POST http://localhost:3000/api/colors
+[NETWORK INFO] Add a new color and apply it as the background: 200 GET http://localhost:3000/api/colors

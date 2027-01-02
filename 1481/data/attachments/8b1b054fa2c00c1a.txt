@@ -1,0 +1,1 @@
+[NETWORK INFO] first render on Dark side of mid gray passes axe (desktop): 200 GET http://localhost:3000/api/colors

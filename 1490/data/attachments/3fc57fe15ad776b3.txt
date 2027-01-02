@@ -1,0 +1,1 @@
+[NETWORK INFO] edit dialog shows its buttons without scrolling at 375x667: 200 GET http://localhost:3000/api/colors

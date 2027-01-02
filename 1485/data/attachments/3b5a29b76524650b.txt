@@ -1,0 +1,2 @@
+[API ERROR] The server error clears when the name is edited: 500 POST http://localhost:3000/api/colors
+[CONSOLE ERROR] The server error clears when the name is edited: Failed to load resource: the server responded with a status of 500 (Internal Server Error)

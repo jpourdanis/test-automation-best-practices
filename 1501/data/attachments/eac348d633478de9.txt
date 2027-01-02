@@ -1,0 +1,1 @@
+[NETWORK INFO] a network failure while deleting is reported in the chosen language: 200 GET http://localhost:3000/api/colors

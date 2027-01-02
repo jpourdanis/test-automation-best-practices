@@ -1,0 +1,35 @@
+     █ Catalog Browsing
+
+       ✓ List colors status is 200
+       ✓ Response is a non-empty array
+
+     █ Color Management
+
+       ✓ Color creation status is 201
+       ✓ Created hex matches
+       ✓ Retrieve color status is 200
+       ✓ Retrieved correct hex
+       ✓ Update color status is 200
+       ✓ Updated hex matches
+       ✓ Delete color status is 200
+
+   ✓ checks.........................: 100.00% ✓ 9        ✗ 0  
+     data_received..................: 2.0 kB  888 B/s
+     data_sent......................: 801 B   363 B/s
+     group_duration.................: avg=12.72ms min=2.46ms  med=12.72ms max=22.98ms  p(90)=20.93ms  p(95)=21.96ms 
+     http_req_blocked...............: avg=49.62µs min=2.57µs  med=2.87µs  max=168.9µs  p(90)=143.43µs p(95)=156.16µs
+     http_req_connecting............: avg=31.64µs min=0s      med=0s      max=107.93µs p(90)=94.94µs  p(95)=101.43µs
+   ✓ http_req_duration..............: avg=4.64ms  min=2.09ms  med=2.7ms   max=13.12ms  p(90)=9.1ms    p(95)=11.11ms 
+       { expected_response:true }...: avg=4.64ms  min=2.09ms  med=2.7ms   max=13.12ms  p(90)=9.1ms    p(95)=11.11ms 
+   ✓ http_req_failed................: 0.00%   ✓ 0        ✗ 6  
+     http_req_receiving.............: avg=40.12µs min=28.63µs med=39.94µs max=51.47µs  p(90)=51.31µs  p(95)=51.39µs 
+     http_req_sending...............: avg=17.84µs min=7.31µs  med=13.74µs max=41.06µs  p(90)=31.05µs  p(95)=36.06µs 
+     http_req_tls_handshaking.......: avg=0s      min=0s      med=0s      max=0s       p(90)=0s       p(95)=0s      
+     http_req_waiting...............: avg=4.58ms  min=2.05ms  med=2.64ms  max=13.06ms  p(90)=9.04ms   p(95)=11.05ms 
+     http_reqs......................: 6       2.722246/s
+     iteration_duration.............: avg=2.19s   min=2.19s   med=2.19s   max=2.19s    p(90)=2.19s    p(95)=2.19s   
+     iterations.....................: 1       0.453708/s
+     successful_actions_count.......: 1       0.453708/s
+   ✓ successful_actions_rate........: 100.00% ✓ 1        ✗ 0  
+     vus............................: 1       min=1      max=1
+     vus_max........................: 1       min=1      max=1

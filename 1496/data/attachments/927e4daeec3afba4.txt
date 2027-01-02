@@ -1,0 +1,6 @@
+[NETWORK INFO] preserves Greek html.lang across reload (L3) and wraps Greek edit footer within 320px viewport (L2): 204 GET https://test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] preserves Greek html.lang across reload (L3) and wraps Greek edit footer within 320px viewport (L2): 200 GET https://test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] preserves Greek html.lang across reload (L3) and wraps Greek edit footer within 320px viewport (L2): 204 GET https://test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] preserves Greek html.lang across reload (L3) and wraps Greek edit footer within 320px viewport (L2): 200 GET https://test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] preserves Greek html.lang across reload (L3) and wraps Greek edit footer within 320px viewport (L2): 200 POST https://vercel.live/login/validate?hostname=test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app&deploymentId=dpl_iW7BmxXK7rSGXLasds8hYKvAnXo9
+[NETWORK INFO] preserves Greek html.lang across reload (L3) and wraps Greek edit footer within 320px viewport (L2): 204 HEAD https://test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app/

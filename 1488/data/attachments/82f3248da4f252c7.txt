@@ -1,0 +1,6 @@
+[NETWORK INFO] an edit made in the UI is persisted: 204 GET https://test-automation-best-practices-efw62droq-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] an edit made in the UI is persisted: 200 GET https://test-automation-best-practices-efw62droq-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] an edit made in the UI is persisted: 200 POST https://vercel.live/login/validate?hostname=test-automation-best-practices-efw62droq-jpourdanis-projects.vercel.app&deploymentId=dpl_7pjQ348UnfRiYq7tXw34sAT6mW1P
+[NETWORK INFO] an edit made in the UI is persisted: 204 HEAD https://test-automation-best-practices-efw62droq-jpourdanis-projects.vercel.app/
+[NETWORK INFO] an edit made in the UI is persisted: 200 PUT https://test-automation-best-practices-efw62droq-jpourdanis-projects.vercel.app/api/colors/Teal%202VfrQaGZ
+[NETWORK INFO] an edit made in the UI is persisted: 200 GET https://test-automation-best-practices-efw62droq-jpourdanis-projects.vercel.app/api/colors

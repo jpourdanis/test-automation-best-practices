@@ -1,0 +1,4 @@
+[NETWORK INFO] first render on White passes axe (phone): 200 GET https://test-automation-best-practices-r1la8pzyw-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] first render on White passes axe (phone): 204 GET https://test-automation-best-practices-r1la8pzyw-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] first render on White passes axe (phone): 200 POST https://vercel.live/login/validate?hostname=test-automation-best-practices-r1la8pzyw-jpourdanis-projects.vercel.app&deploymentId=dpl_GHXGxiedf7UykKhwK8EG5Ke6r7UG
+[NETWORK INFO] first render on White passes axe (phone): 204 HEAD https://test-automation-best-practices-r1la8pzyw-jpourdanis-projects.vercel.app/

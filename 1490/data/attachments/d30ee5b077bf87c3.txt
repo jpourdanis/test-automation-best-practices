@@ -1,0 +1,1 @@
+[NETWORK INFO] Show the server error for HTTP 409 with an error message: 200 GET http://localhost:3000/api/colors

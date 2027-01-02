@@ -1,0 +1,1 @@
+[NETWORK INFO] first render on Navy passes axe (desktop): 200 GET http://localhost:3000/api/colors

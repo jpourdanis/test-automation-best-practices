@@ -1,0 +1,1 @@
+[NETWORK INFO] delete confirmation is announced by its title: 200 GET http://localhost:3000/api/colors

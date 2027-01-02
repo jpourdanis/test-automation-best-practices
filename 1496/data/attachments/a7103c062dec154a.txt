@@ -1,0 +1,1 @@
+[NETWORK ERROR] preserves Greek html.lang across reload (L3) and wraps Greek edit footer within 320px viewport (L2): POST https://vercel.live/login/validate?hostname=test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app&deploymentId=dpl_iW7BmxXK7rSGXLasds8hYKvAnXo9 - net::ERR_ABORTED

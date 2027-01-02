@@ -1,0 +1,1 @@
+[NETWORK INFO] focus stays in the dialog opened with "+ Add color" and returns to it: 200 GET http://localhost:3000/api/colors

@@ -1,0 +1,2 @@
+[NETWORK INFO] a long color name keeps its edit button on a phone screen: 200 GET https://test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] a long color name keeps its edit button on a phone screen: 204 GET https://test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app/.well-known/vercel/jwe

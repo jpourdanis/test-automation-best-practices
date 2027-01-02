@@ -1,0 +1,4 @@
+[NETWORK INFO] error messages follow the language (es): 200 GET https://test-automation-best-practices-efw62droq-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] error messages follow the language (es): 204 GET https://test-automation-best-practices-efw62droq-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] error messages follow the language (es): 200 POST https://vercel.live/login/validate?hostname=test-automation-best-practices-efw62droq-jpourdanis-projects.vercel.app&deploymentId=dpl_7pjQ348UnfRiYq7tXw34sAT6mW1P
+[NETWORK INFO] error messages follow the language (es): 204 HEAD https://test-automation-best-practices-efw62droq-jpourdanis-projects.vercel.app/

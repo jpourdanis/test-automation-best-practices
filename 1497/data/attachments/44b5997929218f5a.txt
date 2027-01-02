@@ -1,0 +1,2 @@
+[API ERROR] Show the server error for HTTP 409 with an error message: 409 POST http://localhost:3000/api/colors
+[CONSOLE ERROR] Show the server error for HTTP 409 with an error message: Failed to load resource: the server responded with a status of 409 (Conflict)

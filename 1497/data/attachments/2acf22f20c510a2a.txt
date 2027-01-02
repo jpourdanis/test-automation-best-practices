@@ -1,0 +1,1 @@
+[NETWORK INFO] a rejected rename keeps the original, and cleanup still removes it: 200 GET http://localhost:3000/api/colors

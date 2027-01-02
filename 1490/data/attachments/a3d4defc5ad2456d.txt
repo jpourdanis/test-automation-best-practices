@@ -1,0 +1,2 @@
+[API ERROR] A failed deletion is reported in the confirmation: 500 DELETE http://localhost:3000/api/colors/Red
+[CONSOLE ERROR] A failed deletion is reported in the confirmation: Failed to load resource: the server responded with a status of 500 (Internal Server Error)

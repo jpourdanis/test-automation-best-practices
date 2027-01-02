@@ -1,0 +1,1 @@
+[NETWORK INFO] The API rejects an update with status 409: 200 GET http://localhost:3000/api/colors

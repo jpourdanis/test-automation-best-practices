@@ -1,0 +1,2 @@
+[NETWORK INFO] The picker is locked while the color is saving: 201 POST http://localhost:3000/api/colors
+[NETWORK INFO] The picker is locked while the color is saving: 200 GET http://localhost:3000/api/colors

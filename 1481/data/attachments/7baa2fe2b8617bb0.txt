@@ -1,0 +1,4 @@
+[NETWORK INFO] a rejected rename keeps the original, and cleanup still removes it: 204 GET https://test-automation-best-practices-51kk6hd42-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] a rejected rename keeps the original, and cleanup still removes it: 200 GET https://test-automation-best-practices-51kk6hd42-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] a rejected rename keeps the original, and cleanup still removes it: 200 POST https://vercel.live/login/validate?hostname=test-automation-best-practices-51kk6hd42-jpourdanis-projects.vercel.app&deploymentId=dpl_Bv3rE9HWdMF5NcqDfmnh8SVaxH4G
+[NETWORK INFO] a rejected rename keeps the original, and cleanup still removes it: 204 HEAD https://test-automation-best-practices-51kk6hd42-jpourdanis-projects.vercel.app/

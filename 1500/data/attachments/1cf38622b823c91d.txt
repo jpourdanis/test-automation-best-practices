@@ -1,0 +1,6 @@
+[NETWORK INFO] renames a color and keeps its hex: 200 GET https://test-automation-best-practices-m8le3pwf7-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] renames a color and keeps its hex: 204 GET https://test-automation-best-practices-m8le3pwf7-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] renames a color and keeps its hex: 200 POST https://vercel.live/login/validate?hostname=test-automation-best-practices-m8le3pwf7-jpourdanis-projects.vercel.app&deploymentId=dpl_67QsVqQHFKd2REHxtBgEmB75Y957
+[NETWORK INFO] renames a color and keeps its hex: 204 HEAD https://test-automation-best-practices-m8le3pwf7-jpourdanis-projects.vercel.app/
+[NETWORK INFO] renames a color and keeps its hex: 200 PUT https://test-automation-best-practices-m8le3pwf7-jpourdanis-projects.vercel.app/api/colors/Red
+[NETWORK INFO] renames a color and keeps its hex: 200 GET https://test-automation-best-practices-m8le3pwf7-jpourdanis-projects.vercel.app/api/colors

@@ -1,0 +1,2 @@
+[API ERROR] a rejected rename keeps the original, and cleanup still removes it: 500 PUT https://test-automation-best-practices-eclkp0ajd-jpourdanis-projects.vercel.app/api/colors/Teal%2052NunyrS
+[CONSOLE ERROR] a rejected rename keeps the original, and cleanup still removes it: Failed to load resource: the server responded with a status of 500 (Internal Server Error)

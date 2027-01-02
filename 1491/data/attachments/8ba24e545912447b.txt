@@ -1,0 +1,1 @@
+[NETWORK INFO] Reject a name made only of spaces: 200 GET http://localhost:3000/api/colors

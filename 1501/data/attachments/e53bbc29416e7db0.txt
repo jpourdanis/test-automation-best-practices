@@ -1,0 +1,1 @@
+[NETWORK INFO] Reopening the picker discards the previous draft: 200 GET http://localhost:3000/api/colors

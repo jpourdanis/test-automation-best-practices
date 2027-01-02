@@ -1,0 +1,4 @@
+[NETWORK INFO] edit dialog shows its buttons without scrolling at 375x667: 200 GET https://test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] edit dialog shows its buttons without scrolling at 375x667: 204 GET https://test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] edit dialog shows its buttons without scrolling at 375x667: 200 POST https://vercel.live/login/validate?hostname=test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app&deploymentId=dpl_iW7BmxXK7rSGXLasds8hYKvAnXo9
+[NETWORK INFO] edit dialog shows its buttons without scrolling at 375x667: 204 HEAD https://test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app/

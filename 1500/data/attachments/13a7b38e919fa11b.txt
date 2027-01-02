@@ -1,0 +1,1 @@
+[NETWORK INFO] The edit dialog is translated to el: 200 GET http://localhost:3000/api/colors

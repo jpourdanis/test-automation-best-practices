@@ -1,0 +1,1 @@
+[NETWORK INFO] focus stays in the delete confirmation: 200 GET http://localhost:3000/api/colors

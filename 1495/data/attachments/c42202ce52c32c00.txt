@@ -1,0 +1,2 @@
+[NETWORK INFO] Pressing Enter in the name field submits the picker: 201 POST http://localhost:3000/api/colors
+[NETWORK INFO] Pressing Enter in the name field submits the picker: 200 GET http://localhost:3000/api/colors

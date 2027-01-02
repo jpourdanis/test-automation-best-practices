@@ -1,0 +1,4 @@
+[API ERROR] error messages follow the language (es): 500 GET https://test-automation-best-practices-eclkp0ajd-jpourdanis-projects.vercel.app/api/colors/Yellow
+[CONSOLE ERROR] error messages follow the language (es): Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+[API ERROR] error messages follow the language (es): 500 DELETE https://test-automation-best-practices-eclkp0ajd-jpourdanis-projects.vercel.app/api/colors/Red
+[CONSOLE ERROR] error messages follow the language (es): Failed to load resource: the server responded with a status of 500 (Internal Server Error)

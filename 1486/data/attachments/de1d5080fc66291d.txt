@@ -1,0 +1,3 @@
+[NETWORK INFO] Saving the selected color updates its chip and the background: 200 GET http://localhost:3000/api/colors
+[NETWORK INFO] Saving the selected color updates its chip and the background: 200 PUT http://localhost:3000/api/colors/Turquoise
+[NETWORK INFO] Saving the selected color updates its chip and the background: 200 GET http://localhost:3000/api/colors

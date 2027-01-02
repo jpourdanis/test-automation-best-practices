@@ -1,0 +1,3 @@
+[NETWORK INFO] Saving another color keeps the selection: 200 GET http://localhost:3000/api/colors
+[NETWORK INFO] Saving another color keeps the selection: 200 PUT http://localhost:3000/api/colors/Yellow
+[NETWORK INFO] Saving another color keeps the selection: 200 GET http://localhost:3000/api/colors

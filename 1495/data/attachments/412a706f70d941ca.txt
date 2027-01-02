@@ -1,0 +1,2 @@
+[NETWORK ERROR] a network failure while deleting is reported in the chosen language: DELETE https://test-automation-best-practices-r1la8pzyw-jpourdanis-projects.vercel.app/api/colors/Red - net::ERR_FAILED
+[CONSOLE ERROR] a network failure while deleting is reported in the chosen language: Failed to load resource: net::ERR_FAILED

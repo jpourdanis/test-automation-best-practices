@@ -1,0 +1,8 @@
+[NETWORK INFO] creates, reads, and deletes localized Spanish and Greek Unicode color names with persisted API verification (L1): 200 GET http://localhost:3000/api/colors
+[NETWORK INFO] creates, reads, and deletes localized Spanish and Greek Unicode color names with persisted API verification (L1): 201 POST http://localhost:3000/api/colors
+[NETWORK INFO] creates, reads, and deletes localized Spanish and Greek Unicode color names with persisted API verification (L1): 200 GET http://localhost:3000/api/colors
+[NETWORK INFO] creates, reads, and deletes localized Spanish and Greek Unicode color names with persisted API verification (L1): 201 POST http://localhost:3000/api/colors
+[NETWORK INFO] creates, reads, and deletes localized Spanish and Greek Unicode color names with persisted API verification (L1): 200 GET http://localhost:3000/api/colors
+[NETWORK INFO] creates, reads, and deletes localized Spanish and Greek Unicode color names with persisted API verification (L1): 200 GET http://localhost:3000/api/colors
+[NETWORK INFO] creates, reads, and deletes localized Spanish and Greek Unicode color names with persisted API verification (L1): 200 DELETE http://localhost:3000/api/colors/Oc%C3%A9ano%20EuESRU
+[NETWORK INFO] creates, reads, and deletes localized Spanish and Greek Unicode color names with persisted API verification (L1): 200 GET http://localhost:3000/api/colors

@@ -1,0 +1,1 @@
+[NETWORK INFO] Reject an invalid color name: duplicate, lower case: 200 GET http://localhost:3000/api/colors

@@ -1,0 +1,1 @@
+[NETWORK INFO] An invalid hex value is flagged and blocks submission: 200 GET http://localhost:3000/api/colors

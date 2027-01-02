@@ -1,0 +1,1 @@
+[NETWORK INFO] Cancelling the deletion keeps the unsaved changes: 200 GET http://localhost:3000/api/colors

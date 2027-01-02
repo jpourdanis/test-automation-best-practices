@@ -1,0 +1,4 @@
+[NETWORK INFO] first render on Navy passes axe (desktop): 200 GET https://test-automation-best-practices-eq9bfykzi-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] first render on Navy passes axe (desktop): 204 GET https://test-automation-best-practices-eq9bfykzi-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] first render on Navy passes axe (desktop): 200 POST https://vercel.live/login/validate?hostname=test-automation-best-practices-eq9bfykzi-jpourdanis-projects.vercel.app&deploymentId=dpl_DbcPLVuACkT63g4nE7cuhQxuU5Q7
+[NETWORK INFO] first render on Navy passes axe (desktop): 204 HEAD https://test-automation-best-practices-eq9bfykzi-jpourdanis-projects.vercel.app/

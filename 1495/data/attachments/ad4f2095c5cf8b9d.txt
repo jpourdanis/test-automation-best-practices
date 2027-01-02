@@ -1,0 +1,1 @@
+[NETWORK INFO] Clicking inside the picker card keeps it open: 200 GET http://localhost:3000/api/colors

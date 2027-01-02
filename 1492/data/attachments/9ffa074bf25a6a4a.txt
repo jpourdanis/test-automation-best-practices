@@ -1,0 +1,2 @@
+[NETWORK ERROR] a network failure while deleting is reported in the chosen language: DELETE http://localhost:3000/api/colors/Red - net::ERR_FAILED
+[CONSOLE ERROR] a network failure while deleting is reported in the chosen language: Failed to load resource: net::ERR_FAILED

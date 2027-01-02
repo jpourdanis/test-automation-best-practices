@@ -1,0 +1,2 @@
+[NETWORK ERROR] Show a network error when the API is unreachable: POST http://localhost:3000/api/colors - net::ERR_CONNECTION_REFUSED
+[CONSOLE ERROR] Show a network error when the API is unreachable: Failed to load resource: net::ERR_CONNECTION_REFUSED

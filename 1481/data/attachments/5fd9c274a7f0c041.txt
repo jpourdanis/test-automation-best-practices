@@ -1,0 +1,1 @@
+[NETWORK INFO] cancelling an edit changes nothing: 200 GET http://localhost:3000/api/colors

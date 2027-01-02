@@ -1,0 +1,2 @@
+[NETWORK INFO] should show the loading state only while the request is pending: 204 GET https://test-automation-best-practices-r1la8pzyw-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] should show the loading state only while the request is pending: 200 GET https://test-automation-best-practices-r1la8pzyw-jpourdanis-projects.vercel.app/api/colors

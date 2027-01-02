@@ -1,0 +1,1 @@
+[NETWORK INFO] The server error clears when the name is edited: 200 GET http://localhost:3000/api/colors

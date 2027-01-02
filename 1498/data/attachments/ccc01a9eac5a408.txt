@@ -1,0 +1,1 @@
+[NETWORK INFO] The lightness slider at 100% gives #FFFFFF: 200 GET http://localhost:3000/api/colors

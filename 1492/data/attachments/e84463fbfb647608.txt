@@ -1,0 +1,1 @@
+[NETWORK INFO] Show the empty state when the API returns an empty colors list: 200 GET http://localhost:3000/api/colors

@@ -1,0 +1,3 @@
+[NETWORK INFO] an edit made in the UI is persisted: 200 GET http://localhost:3000/api/colors
+[NETWORK INFO] an edit made in the UI is persisted: 200 PUT http://localhost:3000/api/colors/Teal%20cyNSgjBB
+[NETWORK INFO] an edit made in the UI is persisted: 200 GET http://localhost:3000/api/colors

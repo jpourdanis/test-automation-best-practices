@@ -1,0 +1,4 @@
+[NETWORK INFO] cancelling a delete returns to the edit dialog with the draft: 200 GET https://test-automation-best-practices-eclkp0ajd-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] cancelling a delete returns to the edit dialog with the draft: 204 GET https://test-automation-best-practices-eclkp0ajd-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] cancelling a delete returns to the edit dialog with the draft: 200 POST https://vercel.live/login/validate?hostname=test-automation-best-practices-eclkp0ajd-jpourdanis-projects.vercel.app&deploymentId=dpl_A4vkVU3xqPpashomiMnsiDxe3N31
+[NETWORK INFO] cancelling a delete returns to the edit dialog with the draft: 204 HEAD https://test-automation-best-practices-eclkp0ajd-jpourdanis-projects.vercel.app/

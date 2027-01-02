@@ -1,0 +1,1 @@
+[NETWORK INFO] delete confirmation passes axe: 200 GET http://localhost:3000/api/colors

@@ -1,0 +1,3 @@
+[NETWORK INFO] A renamed default color shows its new name: 200 GET http://localhost:3000/api/colors
+[NETWORK INFO] A renamed default color shows its new name: 200 PUT http://localhost:3000/api/colors/Red
+[NETWORK INFO] A renamed default color shows its new name: 200 GET http://localhost:3000/api/colors

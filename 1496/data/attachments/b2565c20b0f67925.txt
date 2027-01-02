@@ -1,0 +1,3 @@
+[NETWORK INFO] clicking a chip ignores colors whose name only contains the label: 200 GET https://test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] clicking a chip ignores colors whose name only contains the label: 204 GET https://test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] clicking a chip ignores colors whose name only contains the label: 200 GET https://test-automation-best-practices-86gsmto8d-jpourdanis-projects.vercel.app/api/colors/Red

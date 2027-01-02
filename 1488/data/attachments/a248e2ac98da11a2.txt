@@ -1,0 +1,4 @@
+[NETWORK INFO] focus stays in the dialog opened with "Edit color: Red" and returns to it: 200 GET https://test-automation-best-practices-efw62droq-jpourdanis-projects.vercel.app/api/colors
+[NETWORK INFO] focus stays in the dialog opened with "Edit color: Red" and returns to it: 204 GET https://test-automation-best-practices-efw62droq-jpourdanis-projects.vercel.app/.well-known/vercel/jwe
+[NETWORK INFO] focus stays in the dialog opened with "Edit color: Red" and returns to it: 200 POST https://vercel.live/login/validate?hostname=test-automation-best-practices-efw62droq-jpourdanis-projects.vercel.app&deploymentId=dpl_7pjQ348UnfRiYq7tXw34sAT6mW1P
+[NETWORK INFO] focus stays in the dialog opened with "Edit color: Red" and returns to it: 204 HEAD https://test-automation-best-practices-efw62droq-jpourdanis-projects.vercel.app/

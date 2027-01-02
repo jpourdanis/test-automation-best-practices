@@ -1,0 +1,3 @@
+[NETWORK INFO] delayed prior color selection response does not hijack newly created active color (S3): 201 POST http://localhost:3000/api/colors
+[NETWORK INFO] delayed prior color selection response does not hijack newly created active color (S3): 200 GET http://localhost:3000/api/colors
+[NETWORK INFO] delayed prior color selection response does not hijack newly created active color (S3): 200 GET http://localhost:3000/api/colors/Turquoise

@@ -1,0 +1,1 @@
+[NETWORK INFO] cancelling a delete returns to the edit dialog with the draft: 200 GET http://localhost:3000/api/colors
