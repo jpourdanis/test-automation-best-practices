@@ -88,23 +88,23 @@ test.describe('Color Management — Add & Delete', () => {
     await homePage.goto()
     await homePage.openColorPicker()
 
-    await expect(homePage.pickerCard).toBeVisible()
+    await expect(homePage.picker.card).toBeVisible()
     await expect(page.locator('.wheel-canvas')).toBeVisible()
-    await expect(homePage.pickerNameInput).toBeVisible()
+    await expect(homePage.picker.nameInput).toBeVisible()
   })
 
   test('Cancel button closes the picker', async ({ homePage }) => {
     await homePage.goto()
     await homePage.openColorPicker()
-    await homePage.pickerCancelBtn.click()
-    await expect(homePage.pickerCard).not.toBeVisible()
+    await homePage.picker.cancelBtn.click()
+    await expect(homePage.picker.card).not.toBeVisible()
   })
 
   test('close (×) button closes the picker', async ({ homePage, page }) => {
     await homePage.goto()
     await homePage.openColorPicker()
     await page.getByRole('button', { name: 'Close', exact: true }).click()
-    await expect(homePage.pickerCard).not.toBeVisible()
+    await expect(homePage.picker.card).not.toBeVisible()
   })
 
   test('clicking the backdrop closes the picker', async ({ homePage, page }) => {
@@ -112,7 +112,7 @@ test.describe('Color Management — Add & Delete', () => {
     await homePage.openColorPicker()
     // Click in the backdrop area (outside the card) using the backdrop element directly
     await page.locator('.picker-backdrop').click({ position: { x: 5, y: 5 } })
-    await expect(homePage.pickerCard).not.toBeVisible()
+    await expect(homePage.picker.card).not.toBeVisible()
   })
 
   // ── add color: success ───────────────────────────────────────────────────
@@ -138,10 +138,10 @@ test.describe('Color Management — Add & Delete', () => {
 
     await homePage.goto()
     await homePage.openColorPicker()
-    await homePage.pickerNameInput.fill('Ocean')
-    await homePage.pickerSubmitBtn.click()
+    await homePage.picker.nameInput.fill('Ocean')
+    await homePage.picker.submitBtn.click()
 
-    await expect(homePage.pickerCard).not.toBeVisible()
+    await expect(homePage.picker.card).not.toBeVisible()
     await expect(page.getByRole('button', { name: 'Change background to Ocean', exact: true })).toBeVisible()
     // background should switch to the new color
     await expect(homePage.header).toHaveCSS('background-color', 'rgb(0, 119, 190)')
@@ -152,16 +152,16 @@ test.describe('Color Management — Add & Delete', () => {
   test('shows client-side "Name is required" when submitting empty name', async ({ homePage }) => {
     await homePage.goto()
     await homePage.openColorPicker()
-    await homePage.pickerSubmitBtn.click()
-    await expect(homePage.pickerCard.getByText('Name is required')).toBeVisible()
+    await homePage.picker.submitBtn.click()
+    await expect(homePage.picker.card.getByText('Name is required')).toBeVisible()
   })
 
   test('shows client-side validation error for invalid name chars', async ({ homePage }) => {
     await homePage.goto()
     await homePage.openColorPicker()
-    await homePage.pickerNameInput.fill('!!!invalid')
-    await homePage.pickerSubmitBtn.click()
-    await expect(homePage.pickerCard.getByText('Letters, numbers and spaces only')).toBeVisible()
+    await homePage.picker.nameInput.fill('!!!invalid')
+    await homePage.picker.submitBtn.click()
+    await expect(homePage.picker.card.getByText('Letters, numbers and spaces only')).toBeVisible()
   })
 
   // ── add color: server errors ─────────────────────────────────────────────
@@ -181,12 +181,12 @@ test.describe('Color Management — Add & Delete', () => {
 
     await homePage.goto()
     await homePage.openColorPicker()
-    await homePage.pickerNameInput.fill('Unique')
-    await homePage.pickerSubmitBtn.click()
+    await homePage.picker.nameInput.fill('Unique')
+    await homePage.picker.submitBtn.click()
 
-    await expect(homePage.pickerCard.getByRole('alert')).toContainText('Color "Unique" already exists')
+    await expect(homePage.picker.card.getByRole('alert')).toContainText('Color "Unique" already exists')
     // picker stays open so the user can correct the name
-    await expect(homePage.pickerCard).toBeVisible()
+    await expect(homePage.picker.card).toBeVisible()
   })
 
   test('shows server-error message on 500 inside the picker', async ({ homePage, page }) => {
@@ -200,10 +200,10 @@ test.describe('Color Management — Add & Delete', () => {
 
     await homePage.goto()
     await homePage.openColorPicker()
-    await homePage.pickerNameInput.fill('Unique')
-    await homePage.pickerSubmitBtn.click()
+    await homePage.picker.nameInput.fill('Unique')
+    await homePage.picker.submitBtn.click()
 
-    await expect(homePage.pickerCard.getByRole('alert')).toContainText('Server error. Please try again.')
+    await expect(homePage.picker.card.getByRole('alert')).toContainText('Server error. Please try again.')
   })
 
   // ── edit color ───────────────────────────────────────────────────────────
@@ -224,11 +224,11 @@ test.describe('Color Management — Add & Delete', () => {
 
     await homePage.goto()
     await homePage.clickEditChip('Red')
-    await expect(homePage.pickerHexInput).toHaveValue('#e74c3c')
-    await homePage.pickerNameInput.fill('Crimson')
-    await homePage.pickerSaveBtn.click()
+    await expect(homePage.picker.hexInput).toHaveValue('#e74c3c')
+    await homePage.picker.nameInput.fill('Crimson')
+    await homePage.picker.saveBtn.click()
 
-    await expect(homePage.pickerCard).not.toBeVisible()
+    await expect(homePage.picker.card).not.toBeVisible()
     await expect(page.getByRole('button', { name: 'Change background to Crimson', exact: true })).toBeVisible()
     expect(sent).toEqual(renamed)
   })
@@ -236,32 +236,32 @@ test.describe('Color Management — Add & Delete', () => {
   test('rejects renaming to another existing name', async ({ homePage }) => {
     await homePage.goto()
     await homePage.clickEditChip('Red')
-    await homePage.pickerNameInput.fill('Yellow')
-    await homePage.pickerSaveBtn.click()
-    await expect(homePage.pickerCard.getByText('"Yellow" already exists')).toBeVisible()
+    await homePage.picker.nameInput.fill('Yellow')
+    await homePage.picker.saveBtn.click()
+    await expect(homePage.picker.card.getByText('"Yellow" already exists')).toBeVisible()
   })
 
   test('cancelling an edit changes nothing', async ({ homePage, page }) => {
     await homePage.goto()
     await homePage.clickEditChip('Red')
-    await homePage.pickerNameInput.fill('Crimson')
-    await homePage.pickerCancelBtn.click()
+    await homePage.picker.nameInput.fill('Crimson')
+    await homePage.picker.cancelBtn.click()
 
-    await expect(homePage.pickerCard).not.toBeVisible()
+    await expect(homePage.picker.card).not.toBeVisible()
     await expect(page.getByRole('button', { name: 'Change background to Red', exact: true })).toBeVisible()
   })
 
   test('cancelling a delete returns to the edit dialog with the draft', async ({ homePage }) => {
     await homePage.goto()
     await homePage.clickEditChip('Red')
-    await homePage.pickerNameInput.fill('Crimson')
+    await homePage.picker.nameInput.fill('Crimson')
     const deleteBtn = homePage.page.getByRole('button', { name: 'Delete color', exact: true })
     await deleteBtn.click()
-    await homePage.confirmCancelBtn.click()
+    await homePage.confirmDialog.cancelBtn.click()
 
-    await expect(homePage.confirmCard).not.toBeVisible()
-    await expect(homePage.pickerCard).toBeVisible()
-    await expect(homePage.pickerNameInput).toHaveValue('Crimson')
+    await expect(homePage.confirmDialog.card).not.toBeVisible()
+    await expect(homePage.picker.card).toBeVisible()
+    await expect(homePage.picker.nameInput).toHaveValue('Crimson')
     // Keyboard users return to where they were.
     await expect(deleteBtn).toBeFocused()
   })
@@ -301,18 +301,18 @@ test.describe('Color Management — Add & Delete', () => {
     await homePage.goto()
     await homePage.openDeleteConfirm('Red')
 
-    await expect(homePage.confirmCard).toBeVisible()
+    await expect(homePage.confirmDialog.card).toBeVisible()
     await expect(page.getByText('Delete color?')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeVisible()
-    await expect(homePage.confirmCancelBtn).toBeVisible()
+    await expect(homePage.confirmDialog.cancelBtn).toBeVisible()
   })
 
   test('cancel in confirm dialog closes it without deleting', async ({ homePage }) => {
     await homePage.goto()
     await homePage.openDeleteConfirm('Red')
-    await homePage.confirmCancelBtn.click()
+    await homePage.confirmDialog.cancelBtn.click()
 
-    await expect(homePage.confirmCard).not.toBeVisible()
+    await expect(homePage.confirmDialog.card).not.toBeVisible()
     await expect(homePage.redBtn).toBeVisible()
   })
 
@@ -320,7 +320,7 @@ test.describe('Color Management — Add & Delete', () => {
     await homePage.goto()
     await homePage.openDeleteConfirm('Red')
     await page.keyboard.press('Escape')
-    await expect(homePage.confirmCard).not.toBeVisible()
+    await expect(homePage.confirmDialog.card).not.toBeVisible()
   })
 
   test('pressing Enter while focused on Cancel closes confirm dialog without deleting', async ({ homePage, page }) => {
@@ -341,8 +341,8 @@ test.describe('Color Management — Add & Delete', () => {
     await test.step('Arrange: open confirm dialog and verify safe initial focus on Cancel', async () => {
       await homePage.goto()
       await homePage.openDeleteConfirm('Red')
-      await expect(homePage.confirmCard).toBeVisible()
-      await expect(homePage.confirmCancelBtn).toBeFocused()
+      await expect(homePage.confirmDialog.card).toBeVisible()
+      await expect(homePage.confirmDialog.cancelBtn).toBeFocused()
     })
 
     await test.step('Act: press Enter while Cancel is focused', async () => {
@@ -350,7 +350,7 @@ test.describe('Color Management — Add & Delete', () => {
     })
 
     await test.step('Assert: dialog closes, no DELETE is sent, and Red remains visible', async () => {
-      await expect(homePage.confirmCard).not.toBeVisible()
+      await expect(homePage.confirmDialog.card).not.toBeVisible()
       expect(deleteCallCount).toBe(0)
       await expect(homePage.redBtn).toBeVisible()
     })
@@ -386,9 +386,9 @@ test.describe('Color Management — Add & Delete', () => {
     await test.step('Arrange: open confirm dialog and move focus to Delete', async () => {
       await homePage.goto()
       await homePage.openDeleteConfirm('Red')
-      await expect(homePage.confirmCard).toBeVisible()
-      await homePage.confirmDeleteBtn.focus()
-      await expect(homePage.confirmDeleteBtn).toBeFocused()
+      await expect(homePage.confirmDialog.card).toBeVisible()
+      await homePage.confirmDialog.deleteBtn.focus()
+      await expect(homePage.confirmDialog.deleteBtn).toBeFocused()
     })
 
     await test.step('Act: press Enter on Delete button', async () => {
@@ -396,7 +396,7 @@ test.describe('Color Management — Add & Delete', () => {
     })
 
     await test.step('Assert: dialog closes, DELETE runs exactly once, and Red chip is removed', async () => {
-      await expect(homePage.confirmCard).not.toBeVisible()
+      await expect(homePage.confirmDialog.card).not.toBeVisible()
       expect(deleteCallCount).toBe(1)
       await expect(page.getByRole('button', { name: 'Change background to Red', exact: true })).not.toBeVisible()
     })
@@ -430,7 +430,7 @@ test.describe('Color Management — Add & Delete', () => {
     await homePage.goto()
     await homePage.deleteColor('Red')
 
-    await expect(homePage.confirmCard).not.toBeVisible()
+    await expect(homePage.confirmDialog.card).not.toBeVisible()
     await expect(page.getByRole('button', { name: 'Change background to Red', exact: true })).not.toBeVisible()
     await expect(homePage.turquoiseBtn).toBeVisible()
     await expect(homePage.yellowBtn).toBeVisible()
@@ -485,7 +485,7 @@ test.describe('Color Management — Add & Delete', () => {
 
     await homePage.goto()
     await homePage.openDeleteConfirm('Red')
-    await homePage.confirmDeleteBtn.click()
+    await homePage.confirmDialog.deleteBtn.click()
 
     await expect(page.getByRole('alert')).toContainText('Server error. Please try again.')
   })

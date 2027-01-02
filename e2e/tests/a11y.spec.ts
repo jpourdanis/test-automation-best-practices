@@ -129,14 +129,14 @@ test.describe('Accessibility by state', () => {
   test('edit dialog passes axe, also with invalid input', async ({ homePage, page }) => {
     await homePage.goto()
     await homePage.clickEditChip('Red')
-    await expect(homePage.pickerCard).toBeVisible()
+    await expect(homePage.picker.card).toBeVisible()
     // The app honours the reduced-motion setting, so there is no fade-in to scan half-way
-    await expect(homePage.pickerCard).toHaveCSS('animation-name', 'none')
+    await expect(homePage.picker.card).toHaveCSS('animation-name', 'none')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
-    await homePage.pickerNameInput.fill('')
-    await homePage.pickerSaveBtn.click()
-    await expect(homePage.pickerFieldErrors).toBeVisible()
+    await homePage.picker.nameInput.fill('')
+    await homePage.picker.saveBtn.click()
+    await expect(homePage.picker.fieldErrors).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
 
@@ -146,14 +146,14 @@ test.describe('Accessibility by state', () => {
     await homePage.goto()
     await homePage.openDeleteConfirm('Red')
     await expect(page.getByRole('alertdialog', { name: enTranslations.confirmTitle })).toBeVisible()
-    await expect(homePage.confirmCancelBtn).toBeFocused()
+    await expect(homePage.confirmDialog.cancelBtn).toBeFocused()
   })
 
   test('delete confirmation passes axe', async ({ homePage, page }) => {
     await homePage.goto()
     await homePage.openDeleteConfirm('Red')
-    await expect(homePage.confirmCard).toBeVisible()
-    await expect(homePage.confirmCard).toHaveCSS('animation-name', 'none')
+    await expect(homePage.confirmDialog.card).toBeVisible()
+    await expect(homePage.confirmDialog.card).toHaveCSS('animation-name', 'none')
 
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })

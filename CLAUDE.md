@@ -213,7 +213,9 @@ npm run generate:client    # Generate TypeScript API client from OpenAPI spec
 
 ### E2E Tests (`e2e/`)
 
-- `pages/` — Page Object Model (`HomePage.ts`)
+- `pages/` — Page Object Model, actions only (`HomePage.ts`)
+- `components/` — dialog components of the page (`ColorPickerDialog.ts`, `ConfirmDialog.ts`)
+- `locators/` — selectors only, one file for the page and one per component
 - `tests/` — 14 test suites:
   - `pom-refactored.spec.ts` — Page Object Model
   - `color-management.spec.ts` — color picker core functionality

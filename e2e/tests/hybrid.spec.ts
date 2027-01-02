@@ -71,8 +71,8 @@ test.describe('Hybrid E2E Testing', () => {
 
       await homePage.goto()
       await homePage.openDeleteConfirm(syntheticColor.name)
-      await expect(homePage.confirmCard).toBeVisible()
-      await expect(homePage.confirmCancelBtn).toBeFocused()
+      await expect(homePage.confirmDialog.card).toBeVisible()
+      await expect(homePage.confirmDialog.cancelBtn).toBeFocused()
     })
 
     await test.step('Act: press Enter while Cancel is focused', async () => {
@@ -80,7 +80,7 @@ test.describe('Hybrid E2E Testing', () => {
     })
 
     await test.step('Assert: dialog closes, zero DELETE sent, and GET /api/colors retains color', async () => {
-      await expect(homePage.confirmCard).not.toBeVisible()
+      await expect(homePage.confirmDialog.card).not.toBeVisible()
       expect(deleteRequests).toHaveLength(0)
       await expect(page.getByRole('button', { name: `Edit color: ${syntheticColor.name}`, exact: true })).toBeVisible()
 
@@ -105,10 +105,10 @@ test.describe('Hybrid E2E Testing', () => {
 
     await homePage.goto()
     await homePage.clickEditChip(color.name)
-    await homePage.pickerNameInput.fill(renamed)
-    await homePage.pickerHexInput.fill('#000080')
-    await homePage.pickerSaveBtn.click()
-    await expect(homePage.pickerCard).not.toBeVisible()
+    await homePage.picker.nameInput.fill(renamed)
+    await homePage.picker.hexInput.fill('#000080')
+    await homePage.picker.saveBtn.click()
+    await expect(homePage.picker.card).not.toBeVisible()
 
     const colors = (await (await request.get('/api/colors')).json()) as Array<{ name: string; hex: string }>
     expect(colors.find((c) => c.name === renamed)).toMatchObject({ name: renamed, hex: '#000080' })
@@ -125,9 +125,9 @@ test.describe('Hybrid E2E Testing', () => {
       )
       await homePage.goto()
       await homePage.clickEditChip(color.name)
-      await homePage.pickerNameInput.fill(renamed)
-      await homePage.pickerSaveBtn.click()
-      await expect(homePage.pickerServerError).toBeVisible()
+      await homePage.picker.nameInput.fill(renamed)
+      await homePage.picker.saveBtn.click()
+      await expect(homePage.picker.serverError).toBeVisible()
       expect((await request.get(`/api/colors/${encodeURIComponent(color.name)}`)).status()).toBe(200)
     } finally {
       await deleteColors(request, [color.name, renamed])
@@ -178,17 +178,17 @@ test.describe('Hybrid E2E Testing', () => {
       await turquoiseIntercepted
 
       await homePage.addColorBtn.click()
-      await expect(homePage.pickerCard).toBeVisible()
-      await homePage.pickerNameInput.fill(syntheticColor.name)
-      await homePage.pickerHexInput.fill(syntheticColor.hex)
+      await expect(homePage.picker.card).toBeVisible()
+      await homePage.picker.nameInput.fill(syntheticColor.name)
+      await homePage.picker.hexInput.fill(syntheticColor.hex)
 
       const createResponsePromise = page.waitForResponse(
         (resp) => new URL(resp.url()).pathname === '/api/colors' && resp.request().method() === 'POST'
       )
-      await homePage.pickerSubmitBtn.click()
+      await homePage.picker.submitBtn.click()
       const createResponse = await createResponsePromise
       expect(createResponse.status()).toBe(201)
-      await expect(homePage.pickerCard).not.toBeVisible()
+      await expect(homePage.picker.card).not.toBeVisible()
 
       const delayedSelectionResponse = page.waitForResponse(
         (resp) => new URL(resp.url()).pathname === '/api/colors/Turquoise' && resp.request().method() === 'GET'
@@ -230,16 +230,16 @@ test.describe('Hybrid E2E Testing', () => {
 
       for (const color of [esColor, elColor]) {
         await homePage.addColorBtn.click()
-        await expect(homePage.pickerCard).toBeVisible()
-        await homePage.pickerNameInput.fill(color.name)
-        await homePage.pickerHexInput.fill(color.hex)
+        await expect(homePage.picker.card).toBeVisible()
+        await homePage.picker.nameInput.fill(color.name)
+        await homePage.picker.hexInput.fill(color.hex)
 
         const createResponsePromise = page.waitForResponse(
           (resp) => new URL(resp.url()).pathname === '/api/colors' && resp.request().method() === 'POST'
         )
-        await homePage.pickerSubmitBtn.click()
+        await homePage.picker.submitBtn.click()
         expect((await createResponsePromise).status()).toBe(201)
-        await expect(homePage.pickerCard).not.toBeVisible()
+        await expect(homePage.picker.card).not.toBeVisible()
       }
     })
 
@@ -253,15 +253,15 @@ test.describe('Hybrid E2E Testing', () => {
       ).toBeVisible()
 
       await homePage.openDeleteConfirm(esColor.name)
-      await expect(homePage.confirmCard).toBeVisible()
+      await expect(homePage.confirmDialog.card).toBeVisible()
       const deleteResponsePromise = page.waitForResponse(
         (resp) =>
           new URL(resp.url()).pathname === `/api/colors/${encodeURIComponent(esColor.name)}` &&
           resp.request().method() === 'DELETE'
       )
-      await homePage.confirmDeleteBtn.click()
+      await homePage.confirmDialog.deleteBtn.click()
       expect((await deleteResponsePromise).status()).toBe(200)
-      await expect(homePage.confirmCard).not.toBeVisible()
+      await expect(homePage.confirmDialog.card).not.toBeVisible()
     })
 
     await test.step('Assert: Spanish color is 404 and Greek color persists in NFC via API', async () => {

@@ -227,10 +227,10 @@ When('I open the color picker', async () => {
 When('I close the color picker with the {string}', async ({}, method: string) => {
   switch (method) {
     case 'close button':
-      await homePage.pickerCloseBtn.click()
+      await homePage.picker.closeBtn.click()
       break
     case 'Cancel button':
-      await homePage.pickerCancelBtn.click()
+      await homePage.picker.cancelBtn.click()
       break
     case 'Escape key':
       await homePage.page.keyboard.press('Escape')
@@ -244,19 +244,19 @@ When('I close the color picker with the {string}', async ({}, method: string) =>
 })
 
 When('I click inside the color picker card', async () => {
-  await homePage.pickerCard.click({ position: { x: 10, y: 10 } })
+  await homePage.picker.card.click({ position: { x: 10, y: 10 } })
 })
 
 When('I enter the color name {string}', async ({}, name: string) => {
-  await homePage.pickerNameInput.fill(name)
+  await homePage.picker.nameInput.fill(name)
 })
 
 When('I enter the hex value {string}', async ({}, hex: string) => {
-  await homePage.pickerHexInput.fill(hex)
+  await homePage.picker.hexInput.fill(hex)
 })
 
 When('I set the lightness to {int}', async ({}, lightness: number) => {
-  await homePage.pickerLightnessSlider.fill(String(lightness))
+  await homePage.picker.lightnessSlider.fill(String(lightness))
 })
 
 /**
@@ -267,7 +267,7 @@ When('I submit the color picker', async () => {
 })
 
 When('I press Enter in the color name field', async () => {
-  await homePage.pickerNameInput.press('Enter')
+  await homePage.picker.nameInput.press('Enter')
 })
 
 When('the color creation request completes', async () => {
@@ -275,46 +275,46 @@ When('the color creation request completes', async () => {
 })
 
 Then('the color picker should be open', async () => {
-  await expect(homePage.pickerCard).toBeVisible()
+  await expect(homePage.picker.card).toBeVisible()
 })
 
 Then('the color picker should be closed', async () => {
-  await expect(homePage.pickerCard).toBeHidden()
+  await expect(homePage.picker.card).toBeHidden()
 })
 
 Then('the color picker title should be {string}', async ({}, title: string) => {
-  await expect(homePage.pickerTitle).toHaveText(title)
+  await expect(homePage.picker.title).toHaveText(title)
 })
 
 Then('the color name field should be empty', async () => {
-  await expect(homePage.pickerNameInput).toHaveValue('')
+  await expect(homePage.picker.nameInput).toHaveValue('')
 })
 
 Then('the color name field should contain {int} characters', async ({}, length: number) => {
-  expect((await homePage.pickerNameInput.inputValue()).length).toBe(length)
+  expect((await homePage.picker.nameInput.inputValue()).length).toBe(length)
 })
 
 Then('the color preview should show {string}', async ({}, hex: string) => {
-  await expect(homePage.pickerPreviewHex).toHaveText(hex)
+  await expect(homePage.picker.previewHex).toHaveText(hex)
 })
 
 Then('I should see the color picker error {string}', async ({}, message: string) => {
-  await expect(homePage.pickerFieldErrors).toHaveText(message)
+  await expect(homePage.picker.fieldErrors).toHaveText(message)
 })
 
 Then('the color picker should show no field errors', async () => {
-  await expect(homePage.pickerFieldErrors).toHaveCount(0)
+  await expect(homePage.picker.fieldErrors).toHaveCount(0)
 })
 
 /**
  * Then Step: The server error banner also renders an aria-hidden "!" icon, hence toContainText.
  */
 Then('I should see the color picker server error {string}', async ({}, message: string) => {
-  await expect(homePage.pickerServerError).toContainText(message)
+  await expect(homePage.picker.serverError).toContainText(message)
 })
 
 Then('the color picker server error should not be shown', async () => {
-  await expect(homePage.pickerServerError).toHaveCount(0)
+  await expect(homePage.picker.serverError).toHaveCount(0)
 })
 
 Then('the {string} color chip should be visible', async ({}, name: string) => {
@@ -329,7 +329,7 @@ Then('the color picker submit button should show {string} and be disabled', asyn
 })
 
 Then('the color picker Cancel button should be disabled', async () => {
-  await expect(homePage.pickerCancelBtn).toBeDisabled()
+  await expect(homePage.picker.cancelBtn).toBeDisabled()
 })
 
 /**
@@ -411,27 +411,27 @@ When('I ask to delete the color', async () => {
 })
 
 When('I confirm the deletion', async () => {
-  await homePage.confirmCard.locator('.btn-danger').click()
+  await homePage.confirmDialog.card.locator('.btn-danger').click()
 })
 
 When('I cancel the deletion', async () => {
-  await homePage.confirmCancelBtn.click()
+  await homePage.confirmDialog.cancelBtn.click()
 })
 
 Then('the delete confirmation should be closed', async () => {
-  await expect(homePage.confirmCard).toBeHidden()
+  await expect(homePage.confirmDialog.card).toBeHidden()
 })
 
 Then('I should see the delete error {string}', async ({}, message: string) => {
-  await expect(homePage.confirmCard.getByRole('alert')).toContainText(message)
+  await expect(homePage.confirmDialog.card.getByRole('alert')).toContainText(message)
 })
 
 Then('the color name field should contain {string}', async ({}, name: string) => {
-  await expect(homePage.pickerNameInput).toHaveValue(name)
+  await expect(homePage.picker.nameInput).toHaveValue(name)
 })
 
 Then('the hex field should contain {string}', async ({}, hex: string) => {
-  await expect(homePage.pickerHexInput).toHaveValue(hex)
+  await expect(homePage.picker.hexInput).toHaveValue(hex)
 })
 
 Then('the {string} color chip should not be visible', async ({}, name: string) => {
