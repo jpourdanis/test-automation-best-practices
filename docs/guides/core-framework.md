@@ -4,11 +4,13 @@
 
 ## 1. Page Object Model (POM)
 
-**Files:** [`e2e/pages/HomePage.ts`](../../e2e/pages/HomePage.ts) · [`e2e/baseFixtures.ts`](../../e2e/baseFixtures.ts) · [`e2e/tests/pom-refactored.spec.ts`](../../e2e/tests/pom-refactored.spec.ts)
+**Files:** [`e2e/locators/home.locators.ts`](../../e2e/locators/home.locators.ts) · [`e2e/pages/HomePage.ts`](../../e2e/pages/HomePage.ts) · [`e2e/baseFixtures.ts`](../../e2e/baseFixtures.ts) · [`e2e/tests/pom-refactored.spec.ts`](../../e2e/tests/pom-refactored.spec.ts)
 
 **The problem:** Selectors hardcoded across 50 test files. One UI redesign breaks dozens of tests — you spend days hunting them down.
 
-**The solution:** Define every selector once inside a class. Register it as a Playwright fixture so tests get a pre-wired instance, no manual `new` calls needed.
+**The solution:** Define every selector once in a locators class, and build the actions of the page and of each dialog component on it. Register the page object as a Playwright fixture so tests get a pre-wired instance, no manual `new` calls needed.
+
+Locators use roles and accessible names where the test is about what the user reads, and `data-testid` where it has to work in every language.
 
 **Why it matters:**
 
@@ -17,46 +19,48 @@
 - Fixtures eliminate boilerplate `beforeEach(() => new HomePage(page))` blocks
 
 ```typescript
-// e2e/pages/HomePage.ts
+// e2e/locators/home.locators.ts: selectors only
 import { Page, Locator } from '@playwright/test'
 
-export class HomePage {
-  readonly page: Page
+// The whole text, so "Red" does not match "Red Velvet"
+const exactly = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}$`)
+
+export class HomeLocators {
   readonly header: Locator
   readonly currentColorText: Locator
-  readonly turquoiseBtn: Locator
-  readonly redBtn: Locator
-  readonly yellowBtn: Locator
   readonly addColorBtn: Locator
-  readonly pickerCard: Locator
-  readonly confirmCard: Locator
-  readonly confirmDeleteBtn: Locator
 
-  constructor(page: Page) {
-    this.page = page
+  constructor(readonly page: Page) {
     this.header = page.locator('header')
     this.currentColorText = page.getByText('Current color:')
-    // Exact aria-label prevents matching the "Edit color: X" button next to it
-    this.turquoiseBtn = page.getByRole('button', { name: 'Change background to Turquoise', exact: true })
-    this.redBtn = page.getByRole('button', { name: 'Change background to Red', exact: true })
-    this.yellowBtn = page.getByRole('button', { name: 'Change background to Yellow', exact: true })
-    this.addColorBtn = page.getByRole('button', { name: '+ Add color', exact: true })
-    this.pickerCard = page.locator('.picker-card')
-    this.confirmCard = page.locator('.confirm-card')
-    this.confirmDeleteBtn = page.getByRole('button', { name: 'Delete', exact: true })
+    // A test id stays valid when the UI language changes
+    this.addColorBtn = page.getByTestId('add-color')
+  }
+
+  colorChip(label: string): Locator {
+    return this.page.getByTestId('color-chip-apply').filter({ hasText: exactly(label) })
+  }
+}
+```
+
+```typescript
+// e2e/pages/HomePage.ts: user actions, with each dialog as a component
+export class HomePage extends HomeLocators {
+  readonly picker: ColorPickerDialog
+  readonly confirmDialog: ConfirmDialog
+
+  constructor(page: Page) {
+    super(page)
+    this.picker = new ColorPickerDialog(page)
+    this.confirmDialog = new ConfirmDialog(page)
   }
 
   async goto() {
     await this.page.goto('/')
   }
 
-  // The whole label, so "Red" does not match "Red Velvet"
   async clickColorButton(colorName: string) {
-    await this.page.locator('button.chip-main', { hasText: new RegExp(`^${colorName}$`) }).click()
-  }
-
-  async clickEditChip(colorName: string) {
-    await this.page.getByRole('button', { name: `Edit color: ${colorName}`, exact: true }).click()
+    await this.colorChip(colorName).click()
   }
 }
 ```

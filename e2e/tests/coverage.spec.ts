@@ -8,8 +8,8 @@ import { convertHexToRGB } from '../helper'
  * and that the background color logic works as expected. It also serves
  * as a baseline for Istanbul code coverage collection.
  */
-test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+test.beforeEach(async ({ homePage }) => {
+  await homePage.goto()
 })
 
 interface Color {
@@ -32,7 +32,7 @@ const colors: Color[] = [
  * 4. Convert hex to RGB for CSS validation
  * 5. Verify the header background color of the page matches the RGB values
  */
-test('check Turquoise ( #1abc9c) is the default background color.', async ({ page }) => {
+test('check Turquoise ( #1abc9c) is the default background color.', async ({ homePage, page }) => {
   await page.route('**/api/colors', (route) =>
     route.fulfill({
       status: 200,
@@ -40,12 +40,12 @@ test('check Turquoise ( #1abc9c) is the default background color.', async ({ pag
       body: JSON.stringify(colors)
     })
   )
-  await page.goto('/')
+  await homePage.goto()
   const turquoiseHex = colors.find((c) => c.name === 'Turquoise')?.hex || '1abc9c'
-  await expect(page.locator('text=Current color:')).toContainText(turquoiseHex)
+  await expect(homePage.currentColorText).toContainText(turquoiseHex)
 
   const rgbColors = convertHexToRGB(`#${turquoiseHex}`)
-  await expect(page.locator('header')).toHaveCSS(
+  await expect(homePage.header).toHaveCSS(
     'background-color',
     `rgb(${rgbColors.red}, ${rgbColors.green}, ${rgbColors.blue})`
   )
@@ -61,18 +61,18 @@ test('check Turquoise ( #1abc9c) is the default background color.', async ({ pag
  */
 test.describe('Background color tests', () => {
   for (const color of colors) {
-    test(`verify ${color.name} ( #${color.hex} ) is applied as the background color`, async ({ page }) => {
+    test(`verify ${color.name} ( #${color.hex} ) is applied as the background color`, async ({ homePage }) => {
       // Click the color name to change the background color
-      await page.click(`text=${color.name}`)
+      await homePage.clickColorButton(color.name)
 
       // Wait for React to fetch and update DOM
-      await expect(page.locator('text=Current color:')).toContainText(color.hex)
+      await expect(homePage.currentColorText).toContainText(color.hex)
 
       // Convert hex to RGB for CSS validation
       const rgb = convertHexToRGB(`#${color.hex}`)
 
       // Verify the header background color matches the expected RGB value
-      await expect(page.locator('header')).toHaveCSS('background-color', `rgb(${rgb.red}, ${rgb.green}, ${rgb.blue})`)
+      await expect(homePage.header).toHaveCSS('background-color', `rgb(${rgb.red}, ${rgb.green}, ${rgb.blue})`)
     })
   }
 })
@@ -80,13 +80,13 @@ test.describe('Background color tests', () => {
 /**
  * Test: Verify language switcher correctly updates the document's lang attribute
  */
-test('verify language switcher changes document language', async ({ page }) => {
+test('verify language switcher changes document language', async ({ homePage, page }) => {
   // Select Spanish
-  await page.selectOption('select', 'es')
+  await homePage.languageSelect.selectOption('es')
   await expect(page.locator('html')).toHaveAttribute('lang', 'es')
 
   // Select Greek
-  await page.selectOption('select', 'el')
+  await homePage.languageSelect.selectOption('el')
   await expect(page.locator('html')).toHaveAttribute('lang', 'el')
 })
 
@@ -94,14 +94,14 @@ test('verify language switcher changes document language', async ({ page }) => {
  * Test Suite: Edge cases and error handling for coverage
  */
 test.describe('Edge cases and error handling', () => {
-  test('handle initial fetch error', async ({ page }) => {
+  test('handle initial fetch error', async ({ homePage, page }) => {
     // Mock 500 error for initial colors fetch
     await page.route('/api/colors', (route) => route.fulfill({ status: 500 }))
-    await page.goto('/')
-    await expect(page.locator('.error-message')).toContainText('Failed to load colors')
+    await homePage.goto()
+    await expect(homePage.errorBanner).toContainText('Failed to load colors')
   })
 
-  test('handle initial fetch with empty data', async ({ page }) => {
+  test('handle initial fetch with empty data', async ({ homePage, page }) => {
     // Mock empty array response
     await page.route('/api/colors', (route) =>
       route.fulfill({
@@ -110,18 +110,18 @@ test.describe('Edge cases and error handling', () => {
         body: JSON.stringify([])
       })
     )
-    await page.goto('/')
+    await homePage.goto()
     await expect(page.getByText('No colors yet. Add the first one.')).toBeVisible()
   })
 
-  test('handle color selection fetch error', async ({ page }) => {
+  test('handle color selection fetch error', async ({ homePage, page }) => {
     // Mock 500 error for specific color fetch
     await page.route('/api/colors/Red', (route) => route.fulfill({ status: 500 }))
-    await page.click('text=Red')
-    await expect(page.locator('.error-message')).toHaveText('Failed to load color: Red')
+    await homePage.clickColorButton('Red')
+    await expect(homePage.errorBanner).toHaveText('Failed to load color: Red')
   })
 
-  test('handle color response missing hex property', async ({ page }) => {
+  test('handle color response missing hex property', async ({ homePage, page }) => {
     // Mock response missing hex property
     await page.route('/api/colors/Yellow', (route) =>
       route.fulfill({
@@ -130,8 +130,8 @@ test.describe('Edge cases and error handling', () => {
         body: JSON.stringify({ name: 'Yellow' })
       })
     )
-    await page.click('text=Yellow')
+    await homePage.clickColorButton('Yellow')
     // Expect no crash and current color text to remain unchanged (or still be default)
-    await expect(page.locator('text=Current color:')).not.toContainText('undefined')
+    await expect(homePage.currentColorText).not.toContainText('undefined')
   })
 })

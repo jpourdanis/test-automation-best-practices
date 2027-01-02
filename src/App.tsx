@@ -287,7 +287,12 @@ const App = () => {
       <main inert={pickerOpen || editTarget !== null}>
         <header className='App-header' style={{ backgroundColor, color: textColor }}>
           <div className='language-selector'>
-            <select aria-label={t('languageSelector')} value={i18n.resolvedLanguage} onChange={changeLanguage}>
+            <select
+              data-testid='language-select'
+              aria-label={t('languageSelector')}
+              value={i18n.resolvedLanguage}
+              onChange={changeLanguage}
+            >
               <option value='en'>English</option>
               <option value='es'>Español</option>
               <option value='el'>Ελληνικά</option>
@@ -298,10 +303,10 @@ const App = () => {
           <h1>{t('title')}</h1>
 
           {error && (
-            <div className='error-message' role='alert'>
+            <div data-testid='error-banner' className='error-message' role='alert'>
               {say(error)}
               {listState === 'failed' && (
-                <button type='button' className='btn-retry' onClick={retryLoad}>
+                <button data-testid='retry' type='button' className='btn-retry' onClick={retryLoad}>
                   {t('retry')}
                 </button>
               )}
@@ -326,8 +331,13 @@ const App = () => {
             {listState === 'loading' && <output>{t('loading')}</output>}
             {listState === 'loaded' && colors.length === 0 && <output>{t('empty')}</output>}
             {colors.map((c) => (
-              <span key={c.name} className={`color-chip${activeName === c.name ? ' is-active' : ''}`}>
+              <span
+                data-testid='color-chip'
+                key={c.name}
+                className={`color-chip${activeName === c.name ? ' is-active' : ''}`}
+              >
                 <button
+                  data-testid='color-chip-apply'
                   onClick={() => handleColorClick(c.name)}
                   aria-label={`${t('changeColor')} ${labelFor(c)}`}
                   aria-pressed={activeName === c.name}
@@ -338,6 +348,7 @@ const App = () => {
                   {labelFor(c)}
                 </button>
                 <button
+                  data-testid='color-chip-edit'
                   className='chip-edit'
                   // One save at a time: a second editor would be closed by the first one's reply.
                   disabled={saving}
@@ -359,6 +370,7 @@ const App = () => {
               </span>
             ))}
             <button
+              data-testid='add-color'
               className='btn-add'
               disabled={saving}
               onClick={() => {

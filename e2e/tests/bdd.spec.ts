@@ -4,7 +4,6 @@
 import { createBdd } from 'playwright-bdd'
 import type { Page } from '@playwright/test'
 import { test, expect } from '../baseFixtures'
-import { HomePage } from '../pages/HomePage'
 
 /**
  * BDD Step Definitions
@@ -18,14 +17,11 @@ import { HomePage } from '../pages/HomePage'
  */
 const { Given, When, Then } = createBdd(test)
 
-let homePage: HomePage
-
 /**
  * Given Step: Navigation
  * Ensures the user is on the home page before proceeding with the scenario.
  */
-Given('I am on the home page', async ({ page }) => {
-  homePage = new HomePage(page)
+Given('I am on the home page', async ({ homePage }) => {
   await homePage.goto()
 })
 
@@ -33,7 +29,7 @@ Given('I am on the home page', async ({ page }) => {
  * When Step: Interaction
  * Simulates a user clicking a color button.
  */
-When('I click the {string} color button', async ({}, color: string) => {
+When('I click the {string} color button', async ({ homePage }, color: string) => {
   await homePage.clickColorButton(color)
 })
 
@@ -41,7 +37,7 @@ When('I click the {string} color button', async ({}, color: string) => {
  * Then Step: UI Verification (Text)
  * Asserts that the current color text displayed matches the expected hex code.
  */
-Then('the active color text should be {string}', async ({}, hex: string) => {
+Then('the active color text should be {string}', async ({ homePage }, hex: string) => {
   await expect(homePage.currentColorText).toContainText(hex)
 })
 
@@ -49,7 +45,7 @@ Then('the active color text should be {string}', async ({}, hex: string) => {
  * Then Step: UI Verification (Style)
  * Asserts that the background color of the header actually changes in the DOM.
  */
-Then('the background color should be {string}', async ({}, rgb: string) => {
+Then('the background color should be {string}', async ({ homePage }, rgb: string) => {
   await expect(homePage.header).toHaveCSS('background-color', rgb)
 })
 
@@ -101,18 +97,18 @@ Given('the API returns a server error for the {string} color', async ({ page }, 
 /**
  * Then Step: Assert that the .error-message element contains the expected text.
  */
-Then('I should see the error message {string}', async ({}, message: string) => {
-  await expect(homePage.page.locator('.error-message')).toContainText(message)
+Then('I should see the error message {string}', async ({ homePage }, message: string) => {
+  await expect(homePage.errorBanner).toContainText(message)
 })
 
 /**
  * Then Step: Assert that any visible text on the page matches the expected string.
  */
-Then('I should see the text {string}', async ({}, text: string) => {
+Then('I should see the text {string}', async ({ homePage }, text: string) => {
   await expect(homePage.page.getByText(text)).toBeVisible()
 })
 
-Then('I should not see the text {string}', async ({}, text: string) => {
+Then('I should not see the text {string}', async ({ homePage }, text: string) => {
   await expect(homePage.page.getByText(text)).toBeHidden()
 })
 
@@ -123,14 +119,14 @@ Then('I should not see the text {string}', async ({}, text: string) => {
 /**
  * When Step: Select a language from the language-selector dropdown.
  */
-When('I select the language {string}', async ({}, code: string) => {
-  await homePage.page.selectOption('select', code)
+When('I select the language {string}', async ({ homePage }, code: string) => {
+  await homePage.languageSelect.selectOption(code)
 })
 
 /**
  * Then Step: Assert the page <h1> heading matches the translated title.
  */
-Then('the page title should be {string}', async ({}, title: string) => {
+Then('the page title should be {string}', async ({ homePage }, title: string) => {
   await expect(homePage.page.getByRole('heading', { name: title })).toBeVisible()
 })
 
@@ -139,8 +135,8 @@ Then('the page title should be {string}', async ({}, title: string) => {
  * The first argument is the logical color name (used only for readable Gherkin);
  * the second argument is the translated label to look up in the DOM.
  */
-Then('the {string} button label should be {string}', async ({}, _color: string, label: string) => {
-  await expect(homePage.page.locator('button.chip-main', { hasText: label })).toBeVisible()
+Then('the {string} button label should be {string}', async ({ homePage }, _color: string, label: string) => {
+  await expect(homePage.colorChip(label)).toBeVisible()
 })
 
 // ---------------------------------------------------------------------------
@@ -215,22 +211,22 @@ Given('the API is unreachable for color creation', async ({ page }) => {
 })
 
 /**
- * When Step: Open the picker. Uses the class rather than the label so it works in every language.
+ * When Step: Open the picker. Works in every language.
  */
-When('I open the color picker', async () => {
-  await homePage.page.locator('.btn-add').click()
+When('I open the color picker', async ({ homePage }) => {
+  await homePage.openColorPicker()
 })
 
 /**
  * When Step: Close the picker through one of its dismissal paths.
  */
-When('I close the color picker with the {string}', async ({}, method: string) => {
+When('I close the color picker with the {string}', async ({ homePage }, method: string) => {
   switch (method) {
     case 'close button':
-      await homePage.pickerCloseBtn.click()
+      await homePage.picker.closeBtn.click()
       break
     case 'Cancel button':
-      await homePage.pickerCancelBtn.click()
+      await homePage.picker.cancelBtn.click()
       break
     case 'Escape key':
       await homePage.page.keyboard.press('Escape')
@@ -243,106 +239,104 @@ When('I close the color picker with the {string}', async ({}, method: string) =>
   }
 })
 
-When('I click inside the color picker card', async () => {
-  await homePage.pickerCard.click({ position: { x: 10, y: 10 } })
+When('I click inside the color picker card', async ({ homePage }) => {
+  await homePage.picker.card.click({ position: { x: 10, y: 10 } })
 })
 
-When('I enter the color name {string}', async ({}, name: string) => {
-  await homePage.pickerNameInput.fill(name)
+When('I enter the color name {string}', async ({ homePage }, name: string) => {
+  await homePage.picker.nameInput.fill(name)
 })
 
-When('I enter the hex value {string}', async ({}, hex: string) => {
-  await homePage.pickerHexInput.fill(hex)
+When('I enter the hex value {string}', async ({ homePage }, hex: string) => {
+  await homePage.picker.hexInput.fill(hex)
 })
 
-When('I set the lightness to {int}', async ({}, lightness: number) => {
-  await homePage.pickerLightnessSlider.fill(String(lightness))
+When('I set the lightness to {int}', async ({ homePage }, lightness: number) => {
+  await homePage.picker.lightnessSlider.fill(String(lightness))
 })
 
 /**
- * When Step: Click the primary picker button. Uses the class so it works in every language.
+ * When Step: Click the primary picker button. Works in every language.
  */
-When('I submit the color picker', async () => {
-  await homePage.page.locator('.picker-card .btn-primary').click()
+When('I submit the color picker', async ({ homePage }) => {
+  await homePage.picker.primaryBtn.click()
 })
 
-When('I press Enter in the color name field', async () => {
-  await homePage.pickerNameInput.press('Enter')
+When('I press Enter in the color name field', async ({ homePage }) => {
+  await homePage.picker.nameInput.press('Enter')
 })
 
 When('the color creation request completes', async () => {
   releaseCreation()
 })
 
-Then('the color picker should be open', async () => {
-  await expect(homePage.pickerCard).toBeVisible()
+Then('the color picker should be open', async ({ homePage }) => {
+  await expect(homePage.picker.card).toBeVisible()
 })
 
-Then('the color picker should be closed', async () => {
-  await expect(homePage.pickerCard).toBeHidden()
+Then('the color picker should be closed', async ({ homePage }) => {
+  await expect(homePage.picker.card).toBeHidden()
 })
 
-Then('the color picker title should be {string}', async ({}, title: string) => {
-  await expect(homePage.pickerTitle).toHaveText(title)
+Then('the color picker title should be {string}', async ({ homePage }, title: string) => {
+  await expect(homePage.picker.title).toHaveText(title)
 })
 
-Then('the color name field should be empty', async () => {
-  await expect(homePage.pickerNameInput).toHaveValue('')
+Then('the color name field should be empty', async ({ homePage }) => {
+  await expect(homePage.picker.nameInput).toHaveValue('')
 })
 
-Then('the color name field should contain {int} characters', async ({}, length: number) => {
-  expect((await homePage.pickerNameInput.inputValue()).length).toBe(length)
+Then('the color name field should contain {int} characters', async ({ homePage }, length: number) => {
+  expect((await homePage.picker.nameInput.inputValue()).length).toBe(length)
 })
 
-Then('the color preview should show {string}', async ({}, hex: string) => {
-  await expect(homePage.pickerPreviewHex).toHaveText(hex)
+Then('the color preview should show {string}', async ({ homePage }, hex: string) => {
+  await expect(homePage.picker.previewHex).toHaveText(hex)
 })
 
-Then('I should see the color picker error {string}', async ({}, message: string) => {
-  await expect(homePage.pickerFieldErrors).toHaveText(message)
+Then('I should see the color picker error {string}', async ({ homePage }, message: string) => {
+  await expect(homePage.picker.fieldErrors).toHaveText(message)
 })
 
-Then('the color picker should show no field errors', async () => {
-  await expect(homePage.pickerFieldErrors).toHaveCount(0)
+Then('the color picker should show no field errors', async ({ homePage }) => {
+  await expect(homePage.picker.fieldErrors).toHaveCount(0)
 })
 
 /**
  * Then Step: The server error banner also renders an aria-hidden "!" icon, hence toContainText.
  */
-Then('I should see the color picker server error {string}', async ({}, message: string) => {
-  await expect(homePage.pickerServerError).toContainText(message)
+Then('I should see the color picker server error {string}', async ({ homePage }, message: string) => {
+  await expect(homePage.picker.serverError).toContainText(message)
 })
 
-Then('the color picker server error should not be shown', async () => {
-  await expect(homePage.pickerServerError).toHaveCount(0)
+Then('the color picker server error should not be shown', async ({ homePage }) => {
+  await expect(homePage.picker.serverError).toHaveCount(0)
 })
 
-Then('the {string} color chip should be visible', async ({}, name: string) => {
-  // A regular expression: a plain string would ignore case, so "Red" would pass for "RED".
-  await expect(homePage.page.locator('button.chip-main', { hasText: new RegExp(`^${name}$`) })).toBeVisible()
+Then('the {string} color chip should be visible', async ({ homePage }, name: string) => {
+  await expect(homePage.colorChip(name)).toBeVisible()
 })
 
-Then('the color picker submit button should show {string} and be disabled', async ({}, label: string) => {
-  const submit = homePage.page.locator('.picker-card .btn-primary')
-  await expect(submit).toHaveText(label)
-  await expect(submit).toBeDisabled()
+Then('the color picker submit button should show {string} and be disabled', async ({ homePage }, label: string) => {
+  await expect(homePage.picker.primaryBtn).toHaveText(label)
+  await expect(homePage.picker.primaryBtn).toBeDisabled()
 })
 
-Then('the color picker Cancel button should be disabled', async () => {
-  await expect(homePage.pickerCancelBtn).toBeDisabled()
+Then('the color picker Cancel button should be disabled', async ({ homePage }) => {
+  await expect(homePage.picker.cancelBtn).toBeDisabled()
 })
 
 /**
  * Then Step: Counts intercepted POSTs. The request is held open, so there is no
  * network-idle signal; a short settle lets any duplicate submissions arrive.
  */
-Then('{int} color creation request(s) should have been sent', async ({}, count: number) => {
+Then('{int} color creation request(s) should have been sent', async ({ homePage }, count: number) => {
   await homePage.page.waitForTimeout(500)
   expect(creationRequests).toBe(count)
 })
 
-Then('focus should be inside the color picker', async () => {
-  await expect.poll(() => homePage.page.evaluate(() => !!document.activeElement?.closest('.picker-card'))).toBe(true)
+Then('focus should be inside the color picker', async ({ homePage }) => {
+  await expect.poll(() => homePage.picker.card.evaluate((el) => el.contains(document.activeElement))).toBe(true)
 })
 
 // ---------------------------------------------------------------------------
@@ -399,43 +393,42 @@ Given('the API rejects color deletion with status {int}', async ({ page }, statu
 })
 
 /**
- * When Step: Open a color from its chip. Uses classes so it works in every language.
+ * When Step: Open a color from its chip. Works in every language.
  */
-When('I edit the {string} color', async ({}, label: string) => {
-  const main = homePage.page.locator('.chip-main', { hasText: new RegExp(`^${label}$`) })
-  await homePage.page.locator('.color-chip').filter({ has: main }).locator('.chip-edit').click()
+When('I edit the {string} color', async ({ homePage }, label: string) => {
+  await homePage.editButtonOfChip(label).click()
 })
 
-When('I ask to delete the color', async () => {
-  await homePage.page.locator('.picker-delete').click()
+When('I ask to delete the color', async ({ homePage }) => {
+  await homePage.picker.requestDelete()
 })
 
-When('I confirm the deletion', async () => {
-  await homePage.confirmCard.locator('.btn-danger').click()
+When('I confirm the deletion', async ({ homePage }) => {
+  await homePage.confirmDialog.confirm()
 })
 
-When('I cancel the deletion', async () => {
-  await homePage.confirmCancelBtn.click()
+When('I cancel the deletion', async ({ homePage }) => {
+  await homePage.confirmDialog.cancelBtn.click()
 })
 
-Then('the delete confirmation should be closed', async () => {
-  await expect(homePage.confirmCard).toBeHidden()
+Then('the delete confirmation should be closed', async ({ homePage }) => {
+  await expect(homePage.confirmDialog.card).toBeHidden()
 })
 
-Then('I should see the delete error {string}', async ({}, message: string) => {
-  await expect(homePage.confirmCard.getByRole('alert')).toContainText(message)
+Then('I should see the delete error {string}', async ({ homePage }, message: string) => {
+  await expect(homePage.confirmDialog.card.getByRole('alert')).toContainText(message)
 })
 
-Then('the color name field should contain {string}', async ({}, name: string) => {
-  await expect(homePage.pickerNameInput).toHaveValue(name)
+Then('the color name field should contain {string}', async ({ homePage }, name: string) => {
+  await expect(homePage.picker.nameInput).toHaveValue(name)
 })
 
-Then('the hex field should contain {string}', async ({}, hex: string) => {
-  await expect(homePage.pickerHexInput).toHaveValue(hex)
+Then('the hex field should contain {string}', async ({ homePage }, hex: string) => {
+  await expect(homePage.picker.hexInput).toHaveValue(hex)
 })
 
-Then('the {string} color chip should not be visible', async ({}, name: string) => {
-  await expect(homePage.page.locator('.chip-main', { hasText: new RegExp(`^${name}$`) })).toHaveCount(0)
+Then('the {string} color chip should not be visible', async ({ homePage }, name: string) => {
+  await expect(homePage.colorChip(name)).toHaveCount(0)
 })
 
 Then('{int} color update requests should have been sent', async ({}, count: number) => {

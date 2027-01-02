@@ -26,7 +26,7 @@ test.describe('Network Mocking & Interception', () => {
     await homePage.goto()
 
     // The image won't load, but it should still be in the DOM
-    const logoImg = page.getByRole('img', { name: 'logo' })
+    const logoImg = homePage.logo
 
     // We expect the image element to exist
     await expect(logoImg).toBeVisible()
@@ -63,7 +63,7 @@ test.describe('Network Mocking & Interception', () => {
     await homePage.goto()
 
     // The button for our mocked color should be visible
-    const customBtn = page.getByRole('button', { name: 'Change background to Magenta', exact: true })
+    const customBtn = homePage.changeBackgroundButton('Magenta')
     await expect(customBtn).toBeVisible()
 
     // Click the mocked color button

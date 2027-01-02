@@ -114,7 +114,13 @@ function ColorWheel({ hue, sat, onChange, size = 220, disabled = false }: ColorW
 
   return (
     <div className='wheel-wrap' style={{ width: size, height: size }}>
-      <canvas ref={canvasRef} onMouseDown={onDown} onTouchStart={onDown} className='wheel-canvas' />
+      <canvas
+        data-testid='color-wheel'
+        ref={canvasRef}
+        onMouseDown={onDown}
+        onTouchStart={onDown}
+        className='wheel-canvas'
+      />
       <div className='wheel-cursor' style={{ left: cx, top: cy }} />
     </div>
   )
@@ -262,7 +268,7 @@ export function ColorPicker({
   const sliderBg = `linear-gradient(to right, #000 0%, rgb(${gradRgbMid.join(',')}) 50%, #fff 100%)`
 
   return (
-    <div className='picker-backdrop' inert={covered}>
+    <div data-testid='picker-backdrop' className='picker-backdrop' inert={covered}>
       <button
         type='button'
         className='picker-backdrop-dismiss'
@@ -272,6 +278,7 @@ export function ColorPicker({
         onClick={onCancel}
       />
       <dialog
+        data-testid='color-picker'
         ref={dialogRef}
         tabIndex={-1}
         className='picker-card'
@@ -279,8 +286,9 @@ export function ColorPicker({
         open
       >
         <div className='picker-head'>
-          <h2>{t(initial ? 'colorPicker.editTitle' : 'colorPicker.title')}</h2>
+          <h2 data-testid='picker-title'>{t(initial ? 'colorPicker.editTitle' : 'colorPicker.title')}</h2>
           <button
+            data-testid='picker-close'
             type='button'
             className='picker-x'
             onClick={onCancel}
@@ -297,6 +305,7 @@ export function ColorPicker({
             <div className='slider-row'>
               <span className='slider-label'>{t('colorPicker.lightnessLabel')}</span>
               <input
+                data-testid='picker-lightness'
                 type='range'
                 min='0'
                 max='100'
@@ -316,12 +325,15 @@ export function ColorPicker({
 
           <div className='picker-right'>
             <div className='preview' style={{ background: hex, color: readableOn(hex) }}>
-              <span className='preview-hex'>{hex.toUpperCase()}</span>
+              <span data-testid='picker-preview-hex' className='preview-hex'>
+                {hex.toUpperCase()}
+              </span>
             </div>
 
             <label className='field'>
               <span>{t('colorPicker.nameLabel')}</span>
               <input
+                data-testid='picker-name'
                 type='text'
                 value={name}
                 placeholder={t('colorPicker.namePlaceholder')}
@@ -334,12 +346,17 @@ export function ColorPicker({
                 aria-invalid={!!nameError}
                 disabled={saving}
               />
-              {nameError && <em className='err'>{nameError}</em>}
+              {nameError && (
+                <em data-testid='picker-field-error' className='err'>
+                  {nameError}
+                </em>
+              )}
             </label>
 
             <label className='field'>
               <span>{t('colorPicker.hexLabel')}</span>
               <input
+                data-testid='picker-hex'
                 type='text'
                 value={hexInput}
                 onChange={(e) => onHexChange(e.target.value)}
@@ -348,7 +365,11 @@ export function ColorPicker({
                 aria-invalid={!!hexError}
                 disabled={saving}
               />
-              {hexError && <em className='err'>{hexError}</em>}
+              {hexError && (
+                <em data-testid='picker-field-error' className='err'>
+                  {hexError}
+                </em>
+              )}
             </label>
           </div>
         </div>
@@ -357,20 +378,38 @@ export function ColorPicker({
         <div className='picker-foot'>
           <div className='picker-actions'>
             {onDelete && (
-              <button type='button' className='btn-danger picker-delete' onClick={onDelete} disabled={saving}>
+              <button
+                data-testid='picker-delete'
+                type='button'
+                className='btn-danger picker-delete'
+                onClick={onDelete}
+                disabled={saving}
+              >
                 {t('colorPicker.delete')}
               </button>
             )}
-            <button type='button' className='btn-ghost' onClick={onCancel} disabled={saving}>
+            <button
+              data-testid='picker-cancel'
+              type='button'
+              className='btn-ghost'
+              onClick={onCancel}
+              disabled={saving}
+            >
               {t('colorPicker.cancel')}
             </button>
-            <button type='button' className='btn-primary' onClick={submit} disabled={saving}>
+            <button
+              data-testid='picker-submit'
+              type='button'
+              className='btn-primary'
+              onClick={submit}
+              disabled={saving}
+            >
               {saving ? t('colorPicker.saving') : submitLabel}
             </button>
           </div>
 
           {serverError && (
-            <div className='server-error' role='alert'>
+            <div data-testid='picker-server-error' className='server-error' role='alert'>
               <span className='server-error-icon' aria-hidden='true'>
                 !
               </span>
