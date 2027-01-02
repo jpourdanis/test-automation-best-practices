@@ -10,6 +10,8 @@
 
 **The solution:** Define every selector once in a locators class, and build the actions of the page and of each dialog component on it. Register the page object as a Playwright fixture so tests get a pre-wired instance, no manual `new` calls needed.
 
+Locators use roles and accessible names where the test is about what the user reads, and `data-testid` where it has to work in every language.
+
 **Why it matters:**
 
 - One selector change = one file change
@@ -18,16 +20,25 @@
 
 ```typescript
 // e2e/locators/home.locators.ts: selectors only
+import { Page, Locator } from '@playwright/test'
+
+// The whole text, so "Red" does not match "Red Velvet"
+const exactly = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}$`)
+
 export class HomeLocators {
+  readonly header: Locator
+  readonly currentColorText: Locator
   readonly addColorBtn: Locator
 
   constructor(readonly page: Page) {
-    this.addColorBtn = page.getByRole('button', { name: '+ Add color', exact: true })
+    this.header = page.locator('header')
+    this.currentColorText = page.getByText('Current color:')
+    // A test id stays valid when the UI language changes
+    this.addColorBtn = page.getByTestId('add-color')
   }
 
-  // The whole label, so "Red" does not match "Red Velvet"
   colorChip(label: string): Locator {
-    return this.page.locator('button.chip-main', { hasText: exactly(label) })
+    return this.page.getByTestId('color-chip-apply').filter({ hasText: exactly(label) })
   }
 }
 ```

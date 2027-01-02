@@ -9,8 +9,8 @@ export class ConfirmDialogLocators {
 
   constructor(page: Page) {
     this.page = page
-    this.card = page.locator('.confirm-card')
-    this.deleteBtn = this.card.getByRole('button', { name: 'Delete', exact: true })
+    this.card = page.getByTestId('confirm-dialog')
+    this.deleteBtn = this.card.getByTestId('confirm-accept')
     this.cancelBtn = this.card.getByRole('button', { name: 'Cancel', exact: true })
   }
 }

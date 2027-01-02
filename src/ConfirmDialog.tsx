@@ -64,6 +64,7 @@ export function ConfirmDialog({
       />
       <div
         ref={cardRef}
+        data-testid='confirm-dialog'
         className='confirm-card'
         role='alertdialog'
         aria-modal='true'
@@ -85,7 +86,7 @@ export function ConfirmDialog({
           <button ref={cancelBtnRef} type='button' className='btn-ghost' onClick={onCancel} disabled={busy}>
             {cancelLabel}
           </button>
-          <button type='button' className='btn-danger' onClick={onConfirm} disabled={busy}>
+          <button type='button' data-testid='confirm-accept' className='btn-danger' onClick={onConfirm} disabled={busy}>
             {confirmLabel}
           </button>
         </div>

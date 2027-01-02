@@ -76,7 +76,7 @@ for (const vp of snapshotViewports) {
       const screenshot = await page.screenshot({
         fullPage: true,
         animations: 'disabled',
-        mask: [page.locator('.App-logo')]
+        mask: [homePage.logo]
       })
       expect(screenshot).toMatchSnapshot(vp.snapshot, { maxDiffPixels: MAX_DIFF_PIXELS })
     })
@@ -123,7 +123,7 @@ for (const vp of responsiveViewports) {
       const screenshot = await page.screenshot({
         fullPage: true,
         animations: 'disabled',
-        mask: [page.locator('.App-logo')]
+        mask: [homePage.logo]
       })
       expect(screenshot).toMatchSnapshot(vp.snapshot, { maxDiffPixels: MAX_DIFF_PIXELS })
     })

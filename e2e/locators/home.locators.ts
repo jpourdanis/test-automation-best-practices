@@ -16,6 +16,11 @@ export class HomeLocators {
   readonly redBtn: Locator
   readonly yellowBtn: Locator
   readonly addColorBtn: Locator
+  readonly logo: Locator
+  readonly languageSelect: Locator
+  readonly errorBanner: Locator
+  readonly retryBtn: Locator
+  readonly editButtons: Locator
 
   constructor(page: Page) {
     this.page = page
@@ -25,7 +30,13 @@ export class HomeLocators {
     this.turquoiseBtn = this.changeBackgroundButton('Turquoise')
     this.redBtn = this.changeBackgroundButton('Red')
     this.yellowBtn = this.changeBackgroundButton('Yellow')
-    this.addColorBtn = page.getByRole('button', { name: '+ Add color', exact: true })
+    this.logo = page.getByRole('img', { name: 'logo' })
+    // Test ids below stay valid when the UI language changes
+    this.addColorBtn = page.getByTestId('add-color')
+    this.languageSelect = page.getByTestId('language-select')
+    this.errorBanner = page.getByTestId('error-banner')
+    this.retryBtn = page.getByTestId('retry')
+    this.editButtons = page.getByTestId('color-chip-edit')
   }
 
   /** The chip that applies a color (English UI). The exact name keeps it apart from "Edit color: X". */
@@ -40,6 +51,14 @@ export class HomeLocators {
 
   /** A chip by its whole visible label, in any language: "Red" must not match "Red Velvet". */
   colorChip(label: string): Locator {
-    return this.page.locator('button.chip-main', { hasText: exactly(label) })
+    return this.page.getByTestId('color-chip-apply').filter({ hasText: exactly(label) })
+  }
+
+  /** The pencil button of the chip with this label, in any language. */
+  editButtonOfChip(label: string): Locator {
+    return this.page
+      .getByTestId('color-chip')
+      .filter({ has: this.colorChip(label) })
+      .getByTestId('color-chip-edit')
   }
 }

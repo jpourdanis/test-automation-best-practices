@@ -38,7 +38,7 @@ test.describe('Random Data Testing with faker.js', () => {
 
     // Since this random string isn't in en.json, labelFor() falls back to the raw
     // color name. The chip-main aria-label is `Change background to <name>`.
-    const customBtn = page.getByRole('button', { name: `Change background to ${newColor.name}`, exact: true })
+    const customBtn = homePage.changeBackgroundButton(newColor.name)
 
     // We use Playwright's waitForResponse to avoid static waits natively,
     // ensuring fast and deterministic execution.

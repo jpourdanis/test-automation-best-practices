@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test'
+import type { Locator, Page, Route } from '@playwright/test'
 import { test, expect } from '../baseFixtures'
 import { elTranslations, esTranslations } from '@color-app/shared'
 
@@ -35,18 +35,18 @@ test.describe('Color Management — Add & Delete', () => {
 
   // ── chips & active state ─────────────────────────────────────────────────
 
-  test('shows a chip for each color with a swatch, name, and edit button', async ({ homePage, page }) => {
+  test('shows a chip for each color with a swatch, name, and edit button', async ({ homePage }) => {
     await homePage.goto()
 
     for (const color of INITIAL_COLORS) {
-      await expect(page.getByRole('button', { name: `Change background to ${color.name}`, exact: true })).toBeVisible()
-      await expect(page.getByRole('button', { name: `Edit color: ${color.name}`, exact: true })).toBeVisible()
+      await expect(homePage.changeBackgroundButton(color.name)).toBeVisible()
+      await expect(homePage.editColorButton(color.name)).toBeVisible()
     }
   })
 
-  test('first color chip is active on load (aria-pressed=true)', async ({ homePage, page }) => {
+  test('first color chip is active on load (aria-pressed=true)', async ({ homePage }) => {
     await homePage.goto()
-    const firstBtn = page.getByRole('button', { name: 'Change background to Turquoise', exact: true })
+    const firstBtn = homePage.changeBackgroundButton('Turquoise')
     await expect(firstBtn).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -62,10 +62,7 @@ test.describe('Color Management — Add & Delete', () => {
 
     await homePage.clickColorButton('Red')
 
-    await expect(page.getByRole('button', { name: 'Change background to Red', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    )
+    await expect(homePage.changeBackgroundButton('Red')).toHaveAttribute('aria-pressed', 'true')
     await expect(homePage.header).toHaveCSS('background-color', 'rgb(231, 76, 60)')
   })
 
@@ -84,12 +81,12 @@ test.describe('Color Management — Add & Delete', () => {
 
   // ── add color picker ─────────────────────────────────────────────────────
 
-  test('clicking "+ Add color" opens the picker modal', async ({ homePage, page }) => {
+  test('clicking "+ Add color" opens the picker modal', async ({ homePage }) => {
     await homePage.goto()
     await homePage.openColorPicker()
 
     await expect(homePage.picker.card).toBeVisible()
-    await expect(page.locator('.wheel-canvas')).toBeVisible()
+    await expect(homePage.picker.wheel).toBeVisible()
     await expect(homePage.picker.nameInput).toBeVisible()
   })
 
@@ -107,11 +104,11 @@ test.describe('Color Management — Add & Delete', () => {
     await expect(homePage.picker.card).not.toBeVisible()
   })
 
-  test('clicking the backdrop closes the picker', async ({ homePage, page }) => {
+  test('clicking the backdrop closes the picker', async ({ homePage }) => {
     await homePage.goto()
     await homePage.openColorPicker()
     // Click in the backdrop area (outside the card) using the backdrop element directly
-    await page.locator('.picker-backdrop').click({ position: { x: 5, y: 5 } })
+    await homePage.picker.backdrop.click({ position: { x: 5, y: 5 } })
     await expect(homePage.picker.card).not.toBeVisible()
   })
 
@@ -142,7 +139,7 @@ test.describe('Color Management — Add & Delete', () => {
     await homePage.picker.submitBtn.click()
 
     await expect(homePage.picker.card).not.toBeVisible()
-    await expect(page.getByRole('button', { name: 'Change background to Ocean', exact: true })).toBeVisible()
+    await expect(homePage.changeBackgroundButton('Ocean')).toBeVisible()
     // background should switch to the new color
     await expect(homePage.header).toHaveCSS('background-color', 'rgb(0, 119, 190)')
   })
@@ -229,7 +226,7 @@ test.describe('Color Management — Add & Delete', () => {
     await homePage.picker.saveBtn.click()
 
     await expect(homePage.picker.card).not.toBeVisible()
-    await expect(page.getByRole('button', { name: 'Change background to Crimson', exact: true })).toBeVisible()
+    await expect(homePage.changeBackgroundButton('Crimson')).toBeVisible()
     expect(sent).toEqual(renamed)
   })
 
@@ -241,21 +238,21 @@ test.describe('Color Management — Add & Delete', () => {
     await expect(homePage.picker.card.getByText('"Yellow" already exists')).toBeVisible()
   })
 
-  test('cancelling an edit changes nothing', async ({ homePage, page }) => {
+  test('cancelling an edit changes nothing', async ({ homePage }) => {
     await homePage.goto()
     await homePage.clickEditChip('Red')
     await homePage.picker.nameInput.fill('Crimson')
     await homePage.picker.cancelBtn.click()
 
     await expect(homePage.picker.card).not.toBeVisible()
-    await expect(page.getByRole('button', { name: 'Change background to Red', exact: true })).toBeVisible()
+    await expect(homePage.changeBackgroundButton('Red')).toBeVisible()
   })
 
   test('cancelling a delete returns to the edit dialog with the draft', async ({ homePage }) => {
     await homePage.goto()
     await homePage.clickEditChip('Red')
     await homePage.picker.nameInput.fill('Crimson')
-    const deleteBtn = homePage.page.getByRole('button', { name: 'Delete color', exact: true })
+    const deleteBtn = homePage.picker.deleteBtn
     await deleteBtn.click()
     await homePage.confirmDialog.cancelBtn.click()
 
@@ -269,12 +266,12 @@ test.describe('Color Management — Add & Delete', () => {
   test('a network failure while deleting is reported in the chosen language', async ({ homePage, page }) => {
     await page.route('**/api/colors/Red', (route: Route) => route.abort())
     await homePage.goto()
-    await page.locator('.language-selector select').selectOption('es')
-    await page.locator('.chip-edit').nth(1).click()
-    await page.locator('.picker-delete').click()
-    await page.locator('.confirm-card .btn-danger').click()
+    await homePage.languageSelect.selectOption('es')
+    await homePage.editButtons.nth(1).click()
+    await homePage.picker.requestDelete()
+    await homePage.confirmDialog.confirm()
 
-    await expect(page.locator('.confirm-card').getByRole('alert')).toContainText(esTranslations.errors.deleteNetwork)
+    await expect(homePage.confirmDialog.card.getByRole('alert')).toContainText(esTranslations.errors.deleteNetwork)
   })
 
   for (const size of [
@@ -303,7 +300,7 @@ test.describe('Color Management — Add & Delete', () => {
 
     await expect(homePage.confirmDialog.card).toBeVisible()
     await expect(page.getByText('Delete color?')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeVisible()
+    await expect(homePage.confirmDialog.deleteBtn).toHaveText('Delete')
     await expect(homePage.confirmDialog.cancelBtn).toBeVisible()
   })
 
@@ -398,7 +395,7 @@ test.describe('Color Management — Add & Delete', () => {
     await test.step('Assert: dialog closes, DELETE runs exactly once, and Red chip is removed', async () => {
       await expect(homePage.confirmDialog.card).not.toBeVisible()
       expect(deleteCallCount).toBe(1)
-      await expect(page.getByRole('button', { name: 'Change background to Red', exact: true })).not.toBeVisible()
+      await expect(homePage.changeBackgroundButton('Red')).not.toBeVisible()
     })
   })
 
@@ -431,7 +428,7 @@ test.describe('Color Management — Add & Delete', () => {
     await homePage.deleteColor('Red')
 
     await expect(homePage.confirmDialog.card).not.toBeVisible()
-    await expect(page.getByRole('button', { name: 'Change background to Red', exact: true })).not.toBeVisible()
+    await expect(homePage.changeBackgroundButton('Red')).not.toBeVisible()
     await expect(homePage.turquoiseBtn).toBeVisible()
     await expect(homePage.yellowBtn).toBeVisible()
   })
@@ -511,32 +508,31 @@ test.describe('Color Management — Add & Delete', () => {
       await page.route('**/api/colors/Red', (route: Route) => route.fulfill({ status: 500, json: { error: 'x' } }))
       await homePage.goto()
       await homePage.yellowBtn.click()
-      const banner = page.locator('.App-header .error-message')
+      const banner = homePage.errorBanner
       await expect(banner).toHaveText('Failed to load color: Yellow')
 
       // The message already on screen is translated too, color name included.
-      await page.locator('.language-selector select').selectOption(code)
+      await homePage.languageSelect.selectOption(code)
       await expect(banner).toHaveText(locale.errors.loadColor.replace('{{name}}', locale.colors.yellow))
 
-      await page.locator('.chip-edit').nth(1).click()
-      await page.locator('.picker-delete').click()
-      await page.locator('.confirm-card .btn-danger').click()
-      await expect(page.locator('.confirm-card').getByRole('alert')).toContainText(locale.errors.server)
+      await homePage.editButtons.nth(1).click()
+      await homePage.picker.requestDelete()
+      await homePage.confirmDialog.confirm()
+      await expect(homePage.confirmDialog.card.getByRole('alert')).toContainText(locale.errors.server)
     })
 
     test(`a failed list load is reported in the language (${code})`, async ({ homePage, page }) => {
       await page.route('**/api/colors', (route: Route) => route.fulfill({ status: 500, json: {} }))
       await homePage.goto()
-      await page.locator('.language-selector select').selectOption(code)
-      await expect(page.locator('.App-header .error-message')).toContainText(locale.errors.loadColors)
-      await expect(page.getByRole('button', { name: locale.retry, exact: true })).toBeVisible()
+      await homePage.languageSelect.selectOption(code)
+      await expect(homePage.errorBanner).toContainText(locale.errors.loadColors)
+      await expect(homePage.retryBtn).toHaveText(locale.retry)
     })
   }
 
   // ── keyboard focus ───────────────────────────────────────────────────────
 
-  const focusIsIn = (page: Page, selector: string) =>
-    page.evaluate((s) => !!document.activeElement?.closest(s), selector)
+  const focusIsIn = (dialog: Locator) => dialog.evaluate((el) => el.contains(document.activeElement))
 
   for (const opener of ['+ Add color', 'Edit color: Red']) {
     test(`focus stays in the dialog opened with "${opener}" and returns to it`, async ({ homePage, page }) => {
@@ -544,12 +540,12 @@ test.describe('Color Management — Add & Delete', () => {
       const button = page.getByRole('button', { name: opener, exact: true })
       await button.focus()
       await page.keyboard.press('Enter')
-      await expect.poll(() => focusIsIn(page, '.picker-card')).toBe(true)
+      await expect.poll(() => focusIsIn(homePage.picker.card)).toBe(true)
 
       for (const key of ['Tab', 'Shift+Tab']) {
         for (let i = 0; i < 10; i++) {
           await page.keyboard.press(key)
-          expect(await focusIsIn(page, '.picker-card')).toBe(true)
+          expect(await focusIsIn(homePage.picker.card)).toBe(true)
         }
       }
 
@@ -563,7 +559,7 @@ test.describe('Color Management — Add & Delete', () => {
     await homePage.openDeleteConfirm('Red')
     for (let i = 0; i < 5; i++) {
       await page.keyboard.press('Tab')
-      expect(await focusIsIn(page, '.confirm-card')).toBe(true)
+      expect(await focusIsIn(homePage.confirmDialog.card)).toBe(true)
     }
   })
 })
