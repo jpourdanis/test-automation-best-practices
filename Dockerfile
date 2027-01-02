@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/playwright:v1.65.2-noble AS base
+FROM mcr.microsoft.com/playwright:v1.66.0-noble AS base
 
 WORKDIR /app
 ENV CI=true

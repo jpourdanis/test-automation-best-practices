@@ -12,6 +12,14 @@ services:
         - type=gha,mode=max,scope=app
     ports:
       - "3000:3000"
+    # Chromium 160 (Playwright 1.66) upgrades http://web:3000 to https, which
+    # this plain-HTTP nginx cannot serve (net::ERR_SSL_PROTOCOL_ERROR). The bare
+    # name "web" behaves like "app", a preloaded-HSTS TLD; other single-label
+    # names and dotted names are not upgraded. A .test alias avoids the upgrade.
+    networks:
+      default:
+        aliases:
+          - web.test
     depends_on:
       api:
         condition: service_healthy
@@ -76,7 +84,7 @@ services:
     depends_on:
       - web
     environment:
-      - BASE_URL=http://web:3000
+      - BASE_URL=http://web.test:3000
       - CI=true
       - HOST_WORKSPACE_PATH=${GITHUB_WORKSPACE}
       - RESEED_API_TOKEN=${RESEED_API_TOKEN}
