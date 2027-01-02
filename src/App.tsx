@@ -86,6 +86,13 @@ const App = () => {
     void loadColors()
   }
 
+  // Keep <html lang> aligned with the active i18n locale on mount/reload, not only on manual dropdown changes.
+  React.useEffect(() => {
+    if (i18n.resolvedLanguage) {
+      document.documentElement.lang = i18n.resolvedLanguage
+    }
+  }, [i18n.resolvedLanguage])
+
   const changeLanguage = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const lang = e.target.value
     i18n.changeLanguage(lang)
@@ -265,11 +272,34 @@ const App = () => {
     }
   }
 
-  const labelFor = (c: Pick<Color, 'name'>): string => {
+  const baseLabelFor = (name: string): string => {
     // Only the default colors, spelled exactly as seeded, have translated labels.
-    if (!SEEDED_NAMES.has(c.name)) return c.name
-    const translated = t(`colors.${c.name.toLowerCase()}`, { defaultValue: '' })
-    return translated || c.name
+    if (!SEEDED_NAMES.has(name)) return name
+    const translated = t(`colors.${name.toLowerCase()}`, { defaultValue: '' })
+    return translated || name
+  }
+
+  // Group colors by their rendered base label (case-insensitive) so we can detect collisions,
+  // e.g. seeded "Red" translated to "Rojo" in Spanish alongside a custom color literally named "Rojo".
+  const labelGroups = new Map<string, Color[]>()
+  for (const color of colors) {
+    const key = baseLabelFor(color.name).toLowerCase()
+    const group = labelGroups.get(key)
+    if (group) group.push(color)
+    else labelGroups.set(key, [color])
+  }
+
+  // Returns the user-facing label for a color. When multiple colors share the same display label,
+  // append the hex code (and the original stored name if their hex values also match) so visible chips,
+  // ARIA labels, and delete confirmation dialogs remain unambiguous.
+  const labelFor = (c: Pick<Color, 'name'> & Partial<Pick<Color, 'hex'>>): string => {
+    const base = baseLabelFor(c.name)
+    const group = labelGroups.get(base.toLowerCase())
+    if (!group || group.length <= 1) return base
+    const resolvedHex = c.hex ?? group.find((item) => item.name === c.name)?.hex
+    if (!resolvedHex) return `${base} (${c.name})`
+    const hexCollides = group.filter((item) => item.hex.toLowerCase() === resolvedHex.toLowerCase()).length > 1
+    return hexCollides ? `${base} (${c.name}, ${resolvedHex})` : `${base} (${resolvedHex})`
   }
 
   const say = (message: Message | null): string | null => {
